@@ -379,17 +379,33 @@ class OIDCBackend(OIDCAuthenticationBackend):
         claims = {**payload, **userinfo}
         subject = payload["sub"]
         groups = get_groups(claims)
-        if not login_allowed(groups):
-            logger.info("OIDC login rejected: subject %s is in none of OIDC_ALLOWED_GROUPS.", subject)
-            return None
 
         with transaction.atomic():
+            identity = OIDCIdentity.objects.select_related("user").filter(
+                issuer=settings.OIDC_ISSUER,
+                subject=subject,
+            ).first()
+
+            if not login_allowed(groups):
+                if identity is not None:
+                    # Remove stale privileges from existing accounts.
+                    apply_group_claims(identity.user, groups)
+
+                logger.info(
+                    "OIDC login rejected: subject %s is in none of OIDC_ALLOWED_GROUPS.",
+                    subject,
+                )
+                return None
+
             user = self.get_or_link_user(claims, subject)
             if user is None:
                 return None
+
             self.update_user(user, claims)
             apply_group_claims(user, groups)
+
             return user
+
 
     def get_or_link_user(self, claims, subject):
         """Return the account linked to issuer + subject, linking or creating one on the first login."""
