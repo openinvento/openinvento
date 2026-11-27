@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from inventory.models import Inventory, InventoryEntry, is_prefix_group
 from openinvento.settings_utils import group_inventories_env
 
-from .models import CustomUser
+from .models import CustomUser, UserAPIKey
 from .oidc_groups import get_groups
 from .tests_oidc import OIDCTestCase
 
@@ -355,6 +355,18 @@ class AllowedGroupsTests(GroupSyncTestCase):
 
 		with override_settings(OIDC_ALLOWED_GROUPS=['staff']):
 			self.assert_login_failed(self.login_with_groups(['family']))
+
+	def test_api_keys_are_revoked_when_existing_user_leaves_the_group(self):
+		self.login_with_groups(['staff'])
+		api_key, secret = UserAPIKey.objects.create_key(name='automation', user=self.alice())
+
+		with override_settings(OIDC_ALLOWED_GROUPS=['staff']):
+			self.assert_login_failed(self.login_with_groups(['family']))
+
+		api_key.refresh_from_db()
+		self.assertTrue(api_key.revoked)
+		self.client.credentials(HTTP_AUTHORIZATION=f'Api-Key {secret}')
+		self.assertEqual(self.client.get('/api/entries/?type=area').status_code, 401)
 
 	@override_settings(**{**NO_GROUP_SETTINGS, 'OIDC_ALLOWED_GROUPS': ['staff']})
 	def test_works_without_group_sync(self):

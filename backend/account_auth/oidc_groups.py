@@ -5,8 +5,9 @@ Inventory.oidc_managed): a group in OIDC_GROUP_INVENTORIES binds the mapped inve
 matching OIDC_INVENTORY_GROUP_PREFIX gets its own inventory. Members of managed inventories come
 from the provider only; inventories without a binding are never touched.
 
-Everything runs on login only. Sessions and API keys keep their access until the next login;
-real-time deprovisioning would need SCIM (RFC 7643/7644).
+Group synchronization runs on login only. Sessions remain active after group removal, and API keys
+are revoked when the user next logs in and is denied; real-time deprovisioning would need SCIM
+(RFC 7643/7644).
 """
 
 import logging

@@ -390,6 +390,7 @@ class OIDCBackend(OIDCAuthenticationBackend):
                 if identity is not None:
                     # Remove stale privileges from existing accounts.
                     apply_group_claims(identity.user, groups)
+                    identity.user.api_keys.filter(revoked=False).update(revoked=True)
 
                 logger.info(
                     "OIDC login rejected: subject %s is in none of OIDC_ALLOWED_GROUPS.",
