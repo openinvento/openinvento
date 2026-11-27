@@ -20,12 +20,14 @@ from urllib.parse import quote_plus, urljoin, urlsplit
 import jwt
 import requests
 from django.conf import settings
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.decorators import login_not_required
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousOperation
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponseRedirect
+from django.contrib.sessions.models import Session
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
@@ -74,6 +76,16 @@ NAME_MAX_LENGTH = CustomUser._meta.get_field("name").max_length
 
 # Errors that end a login attempt with a redirect to the login page instead of a server error.
 LOGIN_ERRORS = (SuspiciousOperation, requests.RequestException, jwt.PyJWTError, ValueError, KeyError)
+
+
+def revoke_user_sessions(user):
+    session_keys = [
+        session.session_key
+        for session in Session.objects.all().iterator()
+        if session.get_decoded().get(SESSION_KEY) == str(user.pk)
+    ]
+    if session_keys:
+        Session.objects.filter(session_key__in=session_keys).delete()
 
 
 class OIDCConfigurationError(ValueError):
@@ -391,6 +403,7 @@ class OIDCBackend(OIDCAuthenticationBackend):
                     # Remove stale privileges from existing accounts.
                     apply_group_claims(identity.user, groups)
                     identity.user.api_keys.filter(revoked=False).update(revoked=True)
+                    revoke_user_sessions(identity.user)
 
                 logger.info(
                     "OIDC login rejected: subject %s is in none of OIDC_ALLOWED_GROUPS.",
