@@ -2,6 +2,7 @@
 import logging
 import os
 import sys
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,6 +15,7 @@ from .settings_utils import (
     _normalize_app_url,
     _normalize_scan_base_url,
     group_inventories_env,
+    usable_cache_directory,
 )
 
 configure_early_logging()
@@ -72,16 +74,23 @@ DATABASE_PATH = Path(
 # Rate limit counters (DRF throttles) live in the cache. The default per-process LocMemCache would count
 # per gunicorn worker and forget everything on restart, so use a file cache that all workers share.
 # The directory is excluded from the instance backup.
-CACHE_DIR = DATA_DIR / "cache"
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-        "LOCATION": str(CACHE_DIR),
-    }
-}
-if DEBUG or os.name == "nt" or sys.argv[1:2] == ["test"]:
+CACHE_DIR = Path(os.getenv("CACHE_DIR") or DATA_DIR / "cache")
+USE_LOCAL_CACHE = DEBUG or os.name == "nt" or sys.argv[1:2] == ["test"]
+if USE_LOCAL_CACHE:
     # Local, Windows, and test runs should not depend on writable shared cache files.
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+else:
+    CACHE_DIR = usable_cache_directory(
+        CACHE_DIR,
+        Path(tempfile.gettempdir()) / "openinvento-cache",
+        logger=logger,
+    )
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": str(CACHE_DIR),
+        }
+    }
 
 
 # Quick-start development settings - unsuitable for production
