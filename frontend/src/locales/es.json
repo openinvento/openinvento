@@ -475,7 +475,9 @@
     "errors": {
       "generate": "No se pudieron generar los códigos.",
       "load": "No se pudieron cargar los elementos del inventario.",
-      "selectItem": "Selecciona al menos un elemento primero."
+      "selectItem": "Selecciona al menos un elemento primero.",
+      "label": "No se pudieron crear las etiquetas.",
+      "tooManyLabels": "Como máximo {{max}} etiquetas a la vez. Hay {{count}} elementos seleccionados."
     },
     "externalScanner": {
       "close": "Cerrar el escáner",
@@ -508,7 +510,37 @@
       "box": "Caja",
       "shelf": "Estante"
     },
-    "useExternalBarcodeScanner": "Escáner de códigos de barras externo"
+    "useExternalBarcodeScanner": "Escáner de códigos de barras externo",
+    "output": "Salida",
+    "outputs": {
+      "sheet": "Hoja de etiquetas (PDF)",
+      "tape": "Etiqueta para impresoras de etiquetas (PNG)"
+    },
+    "labelMedia": "Cinta",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelLayout": "Diseño de la etiqueta",
+    "labelLayouts": {
+      "large": {
+        "name": "Código grande",
+        "description": "Código QR a todo el ancho de la cinta, código girado al lado"
+      },
+      "compact": {
+        "name": "Compacto",
+        "description": "Código QR más pequeño, código debajo"
+      },
+      "narrow": {
+        "name": "Lado a lado",
+        "description": "Código QR a lo ancho de la cinta, código derecho al lado en dos líneas"
+      }
+    },
+    "labelDetails": "{{length}} mm de largo · corrección de errores {{level}}",
+    "labelPreview": "Vista previa de {{identifier}}",
+    "labelPreviewEmpty": "Selecciona un elemento para ver una vista previa.",
+    "labelPreviewSampleCode": "El código de etiqueta se crea en la primera descarga; hasta entonces la vista previa muestra un código de ejemplo.",
+    "printName": "Imprimir el nombre de la entrada",
+    "printNameHint": "La etiqueta se alarga para el nombre, como máximo dos líneas.",
+    "labelHint": "La imagen tiene los {{dpi}} ppp de la impresora. Imprímela al 100 % en cinta de {{width}} mm, por ejemplo con el software de la impresora.",
+    "downloadLabels": "Descargar etiquetas"
   },
   "navActions": {
     "area": "área",

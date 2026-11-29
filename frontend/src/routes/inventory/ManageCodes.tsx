@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
-import { ChevronDown, Printer, ScanBarcode, ScanLine } from "lucide-react"
+import { ChevronDown, Download, Printer, ScanBarcode, ScanLine } from "lucide-react"
 
 import Scanner from "@/components/qr-bar-code/Scanner"
 import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
-import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelCodeGrouping, type QrCodeSettings } from "@/utils/api/inventory"
+import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
 import { LABEL_CODE_GROUPINGS, formatLabelCode, groupingPattern } from "@/utils/label-code"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -48,6 +48,13 @@ async function loadCodeItems(): Promise<CodeItem[]> {
 	]
 }
 
+type Output = "sheet" | "tape"
+
+// Preview scale: 36 mm tape comes out 80 px high.
+const PREVIEW_PX_PER_MM = 2.2
+
+type LabelPreview = { url: string; errorCorrection: string; lengthMm: number }
+
 export default function ManageCodes() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
@@ -70,6 +77,13 @@ export default function ManageCodes() {
 	})
 
 	const latestReload = useRef(0)
+
+	const [output, setOutput] = useState<Output>("sheet")
+	const [labelOptions, setLabelOptions] = useState<LabelOptions | null>(null)
+	const [labelMediaId, setLabelMediaId] = useState("")
+	const [labelLayout, setLabelLayout] = useState<LabelLayout>("large")
+	const [printName, setPrintName] = useState(false)
+	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
 	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
@@ -125,6 +139,52 @@ export default function ManageCodes() {
 		void reloadItems()
 	}, [])
 
+	// The tapes the server renders labels for; without them the page offers only the PDF.
+	useEffect(() => {
+		inventoryApi.getCodeLabelOptions().then(setLabelOptions).catch(() => setLabelOptions(null))
+	}, [])
+	const labelMedia = labelOptions?.media.find((media) => media.id === (labelMediaId || labelOptions.default_media)) ?? labelOptions?.media[0]
+	// A layout picked for another tape falls back to the first one that fits this tape.
+	const activeLayout = labelMedia && !labelMedia.layouts.includes(labelLayout) ? labelMedia.layouts[0] : labelLayout
+
+	// The preview shows the real label of the first selected entry in each layout of the tape.
+	const firstSelectedId = selectedIds.values().next().value
+	const previewItem = items.find((item) => item.uuid === firstSelectedId)
+	const previewUuid = output === "tape" ? previewItem?.uuid : undefined
+	// Content and grouping change the printed code; a label code created by a download replaces the sample code.
+	const previewContent = options.content
+	const previewLabelCode = previewItem?.label_code ?? ""
+	const previewKey = previewUuid && labelMedia ? `${previewUuid}|${labelMedia.id}|${printName}|${previewContent}|${grouping}|${previewLabelCode}` : ""
+	const previewUsesSampleCode = previewContent === "label_code" && !previewLabelCode
+	const labelPreviews = labelPreview && labelPreview.key === previewKey ? labelPreview.labels : {}
+	useEffect(() => {
+		if (!previewUuid || !labelMedia) return
+		let cancelled = false
+		let shown: Partial<Record<LabelLayout, LabelPreview>> | null = null
+		const media = labelMedia
+		void Promise.all(media.layouts.map(async (layout) => {
+			const { image, errorCorrection } = await inventoryApi.generateCodeLabel({ uuid: previewUuid, media: media.id, layout, name: printName, content: previewContent, grouping, preview: true })
+			const { width } = await createImageBitmap(image)
+			// The image runs along the tape at the printer's resolution.
+			return { layout, image, errorCorrection, lengthMm: Math.round(width / media.dpi * 25.4) }
+		})).then((results) => {
+			// Object URLs are only created for previews that are still wanted, so cleanup can revoke all of them.
+			if (cancelled) return
+			shown = Object.fromEntries(results.map(({ layout, image, ...label }) => [layout, { ...label, url: URL.createObjectURL(image) }]))
+			setLabelPreview({ key: previewKey, labels: shown })
+		}).catch(() => {
+			// Only a preview: without it the layouts are still described in words.
+		})
+		return () => {
+			cancelled = true
+			const revoked = shown
+			if (!revoked) return
+			Object.values(revoked).forEach((label) => URL.revokeObjectURL(label.url))
+			// Drop the revoked previews, unless a newer effect has replaced them already.
+			setLabelPreview((current) => (current?.labels === revoked ? null : current))
+		}
+	}, [previewKey, previewUuid, labelMedia, printName, previewContent, grouping])
+
 	function toggleSelected(uuid: string) {
 		setSelectedIds((current) => {
 			const next = new Set(current)
@@ -160,6 +220,36 @@ export default function ManageCodes() {
 			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 		} catch (reason) {
 			setError(reason instanceof Error ? reason.message : t("manageCodes.errors.generate"))
+		} finally {
+			setIsGenerating(false)
+		}
+	}
+
+	async function downloadLabels() {
+		if (selectedIds.size === 0) {
+			setError(t("manageCodes.errors.selectItem"))
+			return
+		}
+		if (labelOptions && selectedIds.size > labelOptions.max_labels) {
+			setError(t("manageCodes.errors.tooManyLabels", { max: labelOptions.max_labels, count: selectedIds.size }))
+			return
+		}
+
+		setError("")
+		setIsGenerating(true)
+		try {
+			if (!labelMedia) return
+			const file = await inventoryApi.generateCodeLabels({ uuids: [...selectedIds], media: labelMedia.id, layout: activeLayout, name: printName, content: options.content, grouping: options.grouping })
+			// Codes created for the download show up in the list and replace the preview's sample code.
+			if (options.content === "label_code") void reloadItems()
+			const url = URL.createObjectURL(file)
+			const link = document.createElement("a")
+			link.href = url
+			link.download = file.type === "application/zip" ? "openinvento-labels.zip" : `${previewItem?.identifier ?? "openinvento"}-label.png`
+			link.click()
+			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+		} catch (reason) {
+			setError(reason instanceof Error ? reason.message : t("manageCodes.errors.label"))
 		} finally {
 			setIsGenerating(false)
 		}
@@ -226,6 +316,14 @@ export default function ManageCodes() {
 						<h2 className="font-semibold">{t("manageCodes.options")}</h2>
 						<div className="mt-4 grid min-w-0 gap-4">
 							<label className="grid gap-1.5 text-sm font-medium">
+								{t("manageCodes.output")}
+								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={output} onChange={(event) => setOutput(event.target.value as Output)}>
+									<option value="sheet">{t("manageCodes.outputs.sheet")}</option>
+									{/* Labels need the tapes from the server; without them only the PDF is offered. */}
+									{labelOptions && <option value="tape">{t("manageCodes.outputs.tape")}</option>}
+								</select>
+							</label>
+							<label className="grid gap-1.5 text-sm font-medium">
 								{t("manageCodes.content")}
 								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.content} onChange={(event) => setOptions({ ...options, content: event.target.value as CodePdfOptions["content"] })}>
 									{contents.map((content) => <option key={content} value={content}>{t(`manageCodes.contents.${content}`)}</option>)}
@@ -238,72 +336,171 @@ export default function ManageCodes() {
 							) : (
 								<p className="text-xs text-muted-foreground">{t("manageCodes.identifierHint")}</p>
 							)}
-							<label className="grid gap-1.5 text-sm font-medium">
-								{t("manageCodes.codeType")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => setOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
-									{codeTypes.map((type) => <option key={type} value={type}>{t(`manageCodes.codeTypes.${type}`)}</option>)}
-								</select>
-							</label>
-							<label className="grid gap-1.5 text-sm font-medium">
-								{t("manageCodes.paperSize")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.size} onChange={(event) => setOptions({ ...options, size: event.target.value as CodePdfOptions["size"] })}>
-									<option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option>
-								</select>
-							</label>
-							<label className="grid gap-1.5 text-sm font-medium">
-								{t("manageCodes.layout")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => setOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
-									<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
-								</select>
-							</label>
-							{options.code_type === "qr" && qrSettings?.include_url && (
-								<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-									{t("manageCodes.urlHint", { url: qrSettings.base_url })}
-								</p>
-							)}
-							{(options.content === "label_code" || options.code_type === "qr") && (
-								<Collapsible className="grid gap-3">
-									<CollapsibleTrigger className="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-										<ChevronDown className="size-4 transition-transform group-data-[panel-open]:rotate-180" />
-										{t("manageCodes.advanced")}
-									</CollapsibleTrigger>
-									<CollapsibleContent className="grid gap-4">
-										{options.content === "label_code" && (
-											<div className="grid gap-1.5">
-												<label className="grid gap-1.5 text-sm font-medium">
-													{t("manageCodes.grouping")}
-													<select
-														className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
-														value={options.grouping ?? ""}
-														onChange={(event) => setOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
-													>
-														<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
-														{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
-													</select>
-												</label>
-												<p className="text-xs text-muted-foreground">
-													{t("manageCodes.groupingHint")}{" "}
-													<Link to="/app/inventory-settings#label-codes" className="underline underline-offset-2">{t("manageCodes.changeDefaultGrouping")}</Link>
-												</p>
-											</div>
-										)}
-										{options.code_type === "qr" && (
-											<label className="grid gap-1.5 text-sm font-medium">
-												{t("manageCodes.errorCorrection")}
-												<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
-													<option value="M">{t("manageCodes.errorCorrections.M")}</option>
-													<option value="L">{t("manageCodes.errorCorrections.L")}</option>
-												</select>
+							{output === "tape" ? (
+								<>
+									{labelOptions && labelMedia && (
+										<label className="grid gap-1.5 text-sm font-medium">
+											{t("manageCodes.labelMedia")}
+											<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => setLabelMediaId(event.target.value)}>
+												{labelOptions.media.map((media) => (
+													<option key={media.id} value={media.id}>{t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })}</option>
+												))}
+											</select>
+										</label>
+									)}
+									<fieldset className="grid min-w-0 gap-2">
+										<legend className="mb-1.5 text-sm font-medium">{t("manageCodes.labelLayout")}</legend>
+										{(labelMedia?.layouts ?? []).map((layout) => (
+											<label key={layout} className={`grid cursor-pointer gap-2 rounded-lg border p-3 transition-colors hover:bg-muted/50 ${activeLayout === layout ? "border-primary ring-1 ring-primary" : ""}`}>
+												<span className="flex items-start gap-2">
+													<input type="radio" name="label-layout" className="mt-1" checked={activeLayout === layout} onChange={() => setLabelLayout(layout)} />
+													<span className="min-w-0">
+														<span className="block text-sm font-medium">{t(`manageCodes.labelLayouts.${layout}.name`)}</span>
+														<span className="block text-xs text-muted-foreground">{t(`manageCodes.labelLayouts.${layout}.description`)}</span>
+														{labelPreviews[layout] && (
+															<span className="block text-xs text-muted-foreground">
+																{t("manageCodes.labelDetails", { length: labelPreviews[layout].lengthMm, level: labelPreviews[layout].errorCorrection })}
+															</span>
+														)}
+													</span>
+												</span>
+												{labelPreviews[layout] && (
+													// White tape around the printable part, which the printer can't reach.
+													<span className="block w-fit max-w-full overflow-x-auto rounded-sm border bg-white px-1 py-[0.35rem]">
+														<img
+															src={labelPreviews[layout].url}
+															alt={t("manageCodes.labelPreview", { identifier: previewItem?.identifier })}
+															// As high as the tape is wide, so labels on different tapes compare, but legible on narrow tape.
+															style={{ height: `${Math.max(labelMedia ? labelMedia.width_mm * PREVIEW_PX_PER_MM : 80, 40)}px` }}
+															className="block w-auto max-w-none [image-rendering:pixelated]"
+														/>
+													</span>
+												)}
 											</label>
-										)}
-									</CollapsibleContent>
-								</Collapsible>
+										))}
+										<p className="text-xs text-muted-foreground">
+											{previewItem ? t("manageCodes.labelPreview", { identifier: previewItem.identifier }) : t("manageCodes.labelPreviewEmpty")}
+											{previewItem && previewUsesSampleCode && <> {t("manageCodes.labelPreviewSampleCode")}</>}
+										</p>
+									</fieldset>
+									<label className="flex items-start gap-2 text-sm">
+										<input type="checkbox" className="mt-1" checked={printName} onChange={(event) => setPrintName(event.target.checked)} />
+										<span className="min-w-0">
+											<span className="block font-medium">{t("manageCodes.printName")}</span>
+											<span className="block text-xs text-muted-foreground">{t("manageCodes.printNameHint")}</span>
+										</span>
+									</label>
+									{qrSettings?.include_url && (
+										<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
+										</p>
+									)}
+									{labelMedia && <p className="text-xs text-muted-foreground">{t("manageCodes.labelHint", { width: labelMedia.width_mm, dpi: labelMedia.dpi })}</p>}
+									{options.content === "label_code" && (
+										<Collapsible className="grid gap-3">
+											<CollapsibleTrigger className="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+												<ChevronDown className="size-4 transition-transform group-data-[panel-open]:rotate-180" />
+												{t("manageCodes.advanced")}
+											</CollapsibleTrigger>
+											<CollapsibleContent className="grid gap-4">
+												{options.content === "label_code" && (
+													<div className="grid gap-1.5">
+														<label className="grid gap-1.5 text-sm font-medium">
+															{t("manageCodes.grouping")}
+															<select
+																className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
+																value={options.grouping ?? ""}
+																onChange={(event) => setOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
+															>
+																<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
+																{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
+															</select>
+														</label>
+														<p className="text-xs text-muted-foreground">
+															{t("manageCodes.groupingHint")}{" "}
+															<Link to="/app/inventory-settings#label-codes" className="underline underline-offset-2">{t("manageCodes.changeDefaultGrouping")}</Link>
+														</p>
+													</div>
+												)}
+											</CollapsibleContent>
+										</Collapsible>
+									)}
+									<div className="grid gap-2 pt-2">
+										<Button variant="outline" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0 || !labelMedia}>
+											<Download /> {t("manageCodes.downloadLabels")}
+										</Button>
+									</div>
+								</>
+							) : (
+								<>
+									<label className="grid gap-1.5 text-sm font-medium">
+										{t("manageCodes.codeType")}
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => setOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
+											{codeTypes.map((type) => <option key={type} value={type}>{t(`manageCodes.codeTypes.${type}`)}</option>)}
+										</select>
+									</label>
+									<label className="grid gap-1.5 text-sm font-medium">
+										{t("manageCodes.paperSize")}
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.size} onChange={(event) => setOptions({ ...options, size: event.target.value as CodePdfOptions["size"] })}>
+											<option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option>
+										</select>
+									</label>
+									<label className="grid gap-1.5 text-sm font-medium">
+										{t("manageCodes.layout")}
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => setOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
+											<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
+										</select>
+									</label>
+									{options.code_type === "qr" && qrSettings?.include_url && (
+										<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
+										</p>
+									)}
+									{(options.content === "label_code" || options.code_type === "qr") && (
+										<Collapsible className="grid gap-3">
+											<CollapsibleTrigger className="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+												<ChevronDown className="size-4 transition-transform group-data-[panel-open]:rotate-180" />
+												{t("manageCodes.advanced")}
+											</CollapsibleTrigger>
+											<CollapsibleContent className="grid gap-4">
+												{options.content === "label_code" && (
+													<div className="grid gap-1.5">
+														<label className="grid gap-1.5 text-sm font-medium">
+															{t("manageCodes.grouping")}
+															<select
+																className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
+																value={options.grouping ?? ""}
+																onChange={(event) => setOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
+															>
+																<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
+																{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
+															</select>
+														</label>
+														<p className="text-xs text-muted-foreground">
+															{t("manageCodes.groupingHint")}{" "}
+															<Link to="/app/inventory-settings#label-codes" className="underline underline-offset-2">{t("manageCodes.changeDefaultGrouping")}</Link>
+														</p>
+													</div>
+												)}
+												{options.code_type === "qr" && (
+													<label className="grid gap-1.5 text-sm font-medium">
+														{t("manageCodes.errorCorrection")}
+														<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
+															<option value="M">{t("manageCodes.errorCorrections.M")}</option>
+															<option value="L">{t("manageCodes.errorCorrections.L")}</option>
+														</select>
+													</label>
+												)}
+											</CollapsibleContent>
+										</Collapsible>
+									)}
+									<div className="grid gap-2 pt-2">
+										<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>
+											<Printer /> {t("manageCodes.print")}
+										</Button>
+									</div>
+								</>
 							)}
-							<div className="grid gap-2 pt-2">
-								<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>
-									<Printer /> {t("manageCodes.print")}
-								</Button>
-							</div>
 						</div>
 					</aside>
 				</div>
