@@ -2,6 +2,11 @@
 
 set -e
 
+if [ "$(id -u)" -eq 0 ]; then
+    chown -R app:app "${DATA_DIRECTORY:-/data}" /tmp/nginx
+    exec gosu app "$0" "$@"
+fi
+
 echo "Running database migrations..."
 python manage.py migrate --noinput
 python manage.py create_initial_admin
