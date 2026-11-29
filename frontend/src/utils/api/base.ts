@@ -2,6 +2,8 @@ type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
 type RequestOptions = Omit<RequestInit, "body" | "method"> & {
   body?: unknown
+  // Called with a successful response, for callers that need its headers.
+  onResponse?: (response: Response) => void
 }
 
 export class ApiError extends Error {
@@ -135,7 +137,8 @@ async function request<T>(
   options: RequestOptions = {},
   csrfRetried = false,
 ): Promise<T> {
-  const headers = new Headers(options.headers)
+  const { onResponse, ...init } = options
+  const headers = new Headers(init.headers)
 
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     const csrfToken = getCookie("csrftoken")
@@ -156,19 +159,19 @@ async function request<T>(
   }
 
   const response = await fetch(buildUrl(path), {
-    ...options,
+    ...init,
     method,
     credentials: "include",
     headers,
-    body: options.body === undefined || options.body instanceof FormData
-      ? options.body as BodyInit | undefined
-      : JSON.stringify(options.body),
+    body: init.body === undefined || init.body instanceof FormData
+      ? init.body as BodyInit | undefined
+      : JSON.stringify(init.body),
   })
 
   const contentType = response.headers.get("content-type") ?? ""
   const payload = contentType.includes("application/json")
     ? await response.json()
-    : contentType.includes("application/pdf")
+    : ["application/pdf", "application/zip", "image/png"].some((type) => contentType.includes(type))
       ? await response.blob()
     : await response.text()
 
@@ -197,6 +200,7 @@ async function request<T>(
     throw new ApiError(message, payload, response.status)
   }
 
+  onResponse?.(response)
   return payload as T
 }
 
