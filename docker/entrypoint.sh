@@ -3,7 +3,11 @@
 set -e
 
 if [ "$(id -u)" -eq 0 ]; then
-    chown -R app:app "${DATA_DIRECTORY:-/data}" /tmp/nginx
+    data_directory=${DATA_DIRECTORY:-/data}
+    mkdir -p "$data_directory/cache"
+    chown app:app "$data_directory/cache"
+    chmod u+rwx "$data_directory/cache"
+    chown -R app:app /tmp/nginx
     exec gosu app "$0" "$@"
 fi
 
