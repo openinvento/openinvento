@@ -24,7 +24,7 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y libcap2-bin nginx \
+    && apt-get install --no-install-recommends -y gosu libcap2-bin nginx \
     && setcap 'cap_net_bind_service=+ep' /usr/sbin/nginx \
     && rm -rf /etc/nginx/sites-enabled/* /etc/nginx/sites-available/* \
     && rm -f /etc/nginx/conf.d/*.conf \
@@ -58,5 +58,4 @@ ENV DATA_DIRECTORY=/data
 
 EXPOSE 80
 
-USER app
 ENTRYPOINT ["/entrypoint.sh"]
