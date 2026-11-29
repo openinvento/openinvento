@@ -201,7 +201,8 @@ if HAS_CORSHEADERS:
         [],
     )
     # Downloads read the server's filename from this header, e.g. the date of an instance backup.
-    CORS_EXPOSE_HEADERS = ["Content-Disposition"]
+    # The code page shows the error correction that a tape label got.
+    CORS_EXPOSE_HEADERS = ["Content-Disposition", "X-Label-Error-Correction"]
 
 if APP_URL or APP_URLS:
     CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(([APP_URL] if APP_URL else []) + APP_URLS))
