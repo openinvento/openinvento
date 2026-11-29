@@ -476,7 +476,9 @@
     "errors": {
       "generate": "Impossible de générer les codes.",
       "load": "Impossible de charger les éléments de l’inventaire.",
-      "selectItem": "Sélectionnez d’abord au moins un élément."
+      "selectItem": "Sélectionnez d’abord au moins un élément.",
+      "label": "Impossible de créer les étiquettes.",
+      "tooManyLabels": "{{max}} étiquettes au maximum à la fois. {{count}} éléments sont sélectionnés."
     },
     "externalScanner": {
       "close": "Fermer le scanner",
@@ -509,7 +511,37 @@
       "box": "Boîte",
       "shelf": "Étagère"
     },
-    "useExternalBarcodeScanner": "Scanner de codes-barres externe"
+    "useExternalBarcodeScanner": "Scanner de codes-barres externe",
+    "output": "Sortie",
+    "outputs": {
+      "sheet": "Planche d’étiquettes (PDF)",
+      "tape": "Étiquette pour imprimantes d’étiquettes (PNG)"
+    },
+    "labelMedia": "Ruban",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelLayout": "Disposition de l’étiquette",
+    "labelLayouts": {
+      "large": {
+        "name": "Grand code",
+        "description": "Code QR sur toute la largeur du ruban, code tourné à côté"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Code QR plus petit, code en dessous"
+      },
+      "narrow": {
+        "name": "Côte à côte",
+        "description": "Code QR sur toute la largeur du ruban, code droit à côté sur deux lignes"
+      }
+    },
+    "labelDetails": "{{length}} mm de long · correction d’erreurs {{level}}",
+    "labelPreview": "Aperçu de {{identifier}}",
+    "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
+    "labelPreviewSampleCode": "Le code d’étiquette est créé au premier téléchargement ; d’ici là, l’aperçu montre un code d’exemple.",
+    "printName": "Imprimer le nom de l’entrée",
+    "printNameHint": "L’étiquette s’allonge pour le nom, sur deux lignes au maximum.",
+    "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
+    "downloadLabels": "Télécharger les étiquettes"
   },
   "navActions": {
     "area": "zone",
