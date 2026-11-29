@@ -1,0 +1,402 @@
+"""Labels for label printers as images, drawn directly in printer dots.
+
+A label printer prints whole dots, so every QR module is a whole number of dots: a module of
+13.4 dots would come out as a mix of 13 and 14 and make the code harder to read. That's why the
+label is drawn here dot by dot instead of being scaled from a vector drawing like the PDF.
+
+The image covers the printable part of the tape and is oriented as the label lies on the tape:
+the feed direction runs left to right, the tape width top to bottom.
+"""
+
+import re
+import textwrap
+import zipfile
+from dataclasses import dataclass
+from functools import cache
+from io import BytesIO
+from math import ceil, floor
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+from reportlab.graphics.barcode import qrencoder
+from reportlab.pdfbase.ttfonts import TTFontFile
+
+FONT_PATH = Path(__file__).resolve().parent / "fonts" / "JetBrainsMono-ExtraBold.ttf"
+# JetBrains Mono metrics per em: every character advances 0.6 em, capitals are 0.73 em high.
+# The fixed width makes identifiers of the same length come out the same size.
+ADVANCE = 0.6
+CAP_HEIGHT = 0.73
+# Top of capitals with round letters like G or O, a little above CAP_HEIGHT, in em.
+CAP_TOP = 0.74
+# Two lines of the identifier: from one baseline to the next, in em. The identifier has no accents.
+IDENTIFIER_PITCH = CAP_HEIGHT + 0.3
+# Two lines of the name: room for accents above capitals (Ä reaches 1 em) and tails below the line.
+NAME_ASCENT = 1.01
+NAME_DESCENT = 0.2
+NAME_PITCH = NAME_ASCENT + NAME_DESCENT
+# Identifiers shorter than this are drawn as large as one of this length, not larger.
+MIN_TEXT_CHARACTERS = 7
+# Smallest capital height of the identifier below the QR code in the compact layout.
+MIN_CAP_MM = 3.0
+# Modules of blank space around the code that scanners need (ISO/IEC 18004).
+QUIET_ZONE = 4
+# On narrow tape the code fills the tape width, and the blank space up to the tape edge may be a
+# little less than QUIET_ZONE: 3.5 modules read reliably in the test prints on 9 mm tape.
+NARROW_EDGE_QUIET_ZONE = 3.5
+# Blank tape before the code in the narrow layout, about the printer's 1 mm feed margin.
+NARROW_LEAD_MM = 1.0
+# The entry's name: at most two lines of this length, with capitals at most this high.
+MAX_NAME_LINE_MM = 60.0
+MAX_NAME_CAP_MM = 4.0
+# Capitals of the identifier in the narrow layout at most this high, so on wider tape it stays
+# about as large as on 36 mm instead of growing with the tape.
+MAX_IDENTIFIER_CAP_MM = 4.0
+
+
+@dataclass(frozen=True)
+class Media:
+    """A tape on a printer: how many dots fit across it and how many of them the printer can print."""
+
+    system: str
+    width_mm: int
+    dpi: int
+    tape_dots: int
+    print_dots: int
+    # The layouts that fit on this tape, the first one is the default.
+    layouts: tuple[str, ...]
+    # Blank tape after the content, on top of the printer's own feed margin.
+    trailing_dots: int = 28
+
+    @property
+    def offset(self) -> int:
+        """Dots on each tape edge that the printer can't reach. Blank, so they count as quiet zone."""
+        return (self.tape_dots - self.print_dots) // 2
+
+    def dots(self, mm: float) -> int:
+        return round(mm * self.dpi / 25.4)
+
+
+WIDE_LAYOUTS = ("large", "compact")
+MEDIUM_LAYOUTS = ("large", "narrow")
+NARROW_LAYOUTS = ("narrow",)
+
+# Brother TZe tape on a P-touch with a 360 dpi head, like the PT-P900W (Raster Command Reference,
+# 2.3.2). The IDs name the tape, its width and the printer's resolution, so the same tape on a
+# 180 dpi P-touch would be another entry. On 24 and 18 mm an identifier below or beside the code
+# gets smaller than 3 mm, so these tapes offer the narrow layout instead of compact. On 12 and 9 mm
+# the code needs the whole tape width, so the identifier goes next to it.
+MEDIA = {
+    "tze-36-360": Media("tze", 36, 360, tape_dots=512, print_dots=454, layouts=WIDE_LAYOUTS),
+    "tze-24-360": Media("tze", 24, 360, tape_dots=340, print_dots=320, layouts=MEDIUM_LAYOUTS),
+    "tze-18-360": Media("tze", 18, 360, tape_dots=255, print_dots=234, layouts=MEDIUM_LAYOUTS),
+    "tze-12-360": Media("tze", 12, 360, tape_dots=170, print_dots=150, layouts=NARROW_LAYOUTS),
+    "tze-9-360": Media("tze", 9, 360, tape_dots=128, print_dots=106, layouts=NARROW_LAYOUTS),
+}
+DEFAULT_MEDIA = "tze-36-360"
+# Labels in one request, so a download stays a few megabytes and a few seconds.
+MAX_LABELS = 200
+
+# Error correction levels from the most to the least robust. Each label gets the first one whose
+# code still fits with modules of at least MIN_MODULE_DOTS: labels get scratched and partly
+# covered, and on tape a higher level often costs nothing. On 36 mm, for example, version 3 with
+# H is as large as version 2 with M.
+ERROR_CORRECTIONS = ("H", "Q", "M", "L")
+# Smallest module that phone cameras read reliably in the test prints: 4 dots, 0.28 mm at 360 dpi.
+MIN_MODULE_DOTS = 4
+
+
+@dataclass(frozen=True)
+class LabelContent:
+    # What the QR code holds, see qr_code_value().
+    value: str
+    # The code as printed: the label code in its grouping, or the identifier, see printed_code().
+    identifier: str
+    # The entry's name, printed after the code and identifier when set.
+    name: str = ""
+
+
+class LabelError(ValueError):
+    pass
+
+
+def qr_matrix(value: str, error_correction: str) -> list[list[bool]]:
+    """The QR code's modules, encoded like the PDF's QrCodeWidget (alphanumeric mode when possible)."""
+    code = qrencoder.QRCode(None, getattr(qrencoder.QRErrorCorrectLevel, error_correction))
+    code.addData(value)
+    code.make()
+    count = code.getModuleCount()
+    return [[bool(code.isDark(row, col)) for col in range(count)] for row in range(count)]
+
+
+@cache
+def font(size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONT_PATH), size)
+
+
+def descender(text: str) -> float:
+    """How far the text reaches below its baseline, in em."""
+    return max(font(1000).getbbox(text, anchor="ls")[3], 0) / 1000
+
+
+def font_size_for_width(width: int, text: str) -> int:
+    return floor(width / (max(len(text), MIN_TEXT_CHARACTERS) * ADVANCE))
+
+
+def module_size_across(count: int, profile: Media, quiet_zone: float = QUIET_ZONE) -> int:
+    """Largest dots per module for a code centred across the whole tape width.
+
+    The code stays in the printable part, and the blank tape edge counts towards its quiet zone.
+    """
+    best = 0
+    for dots in range(1, profile.print_dots // count + 1):
+        size = count * dots
+        start = (profile.tape_dots - size) // 2
+        if start >= profile.offset and start >= quiet_zone * dots and profile.tape_dots - start - size >= quiet_zone * dots:
+            best = dots
+    return best
+
+
+def module_size_with_text_below(count: int, profile: Media, text_room: int) -> int:
+    """Largest dots per module that leaves text_room dots below the code's quiet zone on the tape."""
+    best = 0
+    for dots in range(1, profile.print_dots // count + 1):
+        top = max(QUIET_ZONE * dots, profile.offset)
+        if top + count * dots + QUIET_ZONE * dots + text_room <= profile.offset + profile.print_dots:
+            best = dots
+    return best
+
+
+def fit_code(value: str, module_size) -> tuple[list[list[bool]], int, str]:
+    """The QR code with the highest error correction whose modules get at least MIN_MODULE_DOTS.
+
+    module_size gives the largest dots per module for a code of that many modules on the label.
+    """
+    for level in ERROR_CORRECTIONS:
+        matrix = qr_matrix(value, level)
+        dots = module_size(len(matrix))
+        if dots >= MIN_MODULE_DOTS:
+            return matrix, dots, level
+    raise LabelError("The code doesn't fit on this tape.")
+
+
+def draw_modules(draw: ImageDraw.ImageDraw, matrix: list[list[bool]], dots: int, left: int, top: int) -> None:
+    for row, cells in enumerate(matrix):
+        for col, dark in enumerate(cells):
+            if dark:
+                x, y = left + col * dots, top + row * dots
+                draw.rectangle([x, y, x + dots - 1, y + dots - 1], fill=0)
+
+
+def render_large(value: str, identifier: str, profile: Media) -> tuple[Image.Image, str]:
+    """The code across the whole tape width, the identifier next to it along the tape."""
+    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile))
+    size = len(matrix) * dots
+    # Drawn with the tape running top to bottom, then turned, so the identifier reads along the tape.
+    left = (profile.tape_dots - size) // 2
+    top = QUIET_ZONE * dots
+    font_size = font_size_for_width(size, identifier)
+    baseline = top + size + QUIET_ZONE * dots + CAP_HEIGHT * font_size
+    length = round(baseline + max(profile.trailing_dots, descender(identifier) * font_size))
+    image = Image.new("L", (profile.tape_dots, length), 255)
+    draw = ImageDraw.Draw(image)
+    draw_modules(draw, matrix, dots, left, top)
+    draw.text((profile.tape_dots / 2, baseline), identifier, font=font(font_size), fill=0, anchor="ms")
+    printable = image.crop((profile.offset, 0, profile.offset + profile.print_dots, length))
+    return printable.rotate(90, expand=True), level
+
+
+def render_compact(value: str, identifier: str, profile: Media) -> tuple[Image.Image, str]:
+    """The code at the start of the label, the identifier below it."""
+    # The module size mustn't depend on the identifier, so all compact labels share one code size.
+    # It leaves room for the tail of Q (in CODE_CHARACTERS) below the baseline, so the tape edge
+    # can't cut it off and make Q look like 0.
+    text_room = round(profile.dots(MIN_CAP_MM) * (CAP_HEIGHT + descender("Q")) / CAP_HEIGHT)
+    matrix, dots, level = fit_code(value, lambda count: module_size_with_text_below(count, profile, text_room))
+    size = len(matrix) * dots
+    top = max(QUIET_ZONE * dots, profile.offset)
+    text_top = top + size + QUIET_ZONE * dots
+    # One dot of air to the edge of the printable part, so even a descender ends on the tape.
+    room = profile.offset + profile.print_dots - text_top - 1
+    # Every identifier is placed as if it had a Q, so labels side by side line up.
+    reserved = max(descender(identifier), descender("Q"))
+    font_size = min(font_size_for_width(size, identifier), floor(room / (CAP_HEIGHT + reserved)))
+    cap = CAP_HEIGHT * font_size
+    baseline = text_top + cap + (room - cap - reserved * font_size) / 2
+    length = size + 2 * QUIET_ZONE * dots
+    image = Image.new("L", (length, profile.tape_dots), 255)
+    draw = ImageDraw.Draw(image)
+    draw_modules(draw, matrix, dots, QUIET_ZONE * dots, top)
+    draw.text((length / 2, baseline), identifier, font=font(font_size), fill=0, anchor="ms")
+    return image.crop((0, profile.offset, length, profile.offset + profile.print_dots)), level
+
+
+def fit_lines(lines: list[str], font_size: int, pitch: float, height: int) -> tuple[int, float, float]:
+    """Font size, first baseline and line pitch in dots for lines centred across height.
+
+    Measures the real glyphs, so accents above capitals and tails below the baseline stay on the
+    tape with a dot of air to its edge, and shrinks the font if they wouldn't.
+    """
+    while font_size > 1:
+        top = max(-font(font_size).getbbox(lines[0], anchor="ls")[1], CAP_TOP * font_size)
+        bottom = max(font(font_size).getbbox(lines[-1], anchor="ls")[3], descender("Q") * font_size)
+        block = top + (len(lines) - 1) * pitch * font_size + bottom
+        if block <= height - 2:
+            return font_size, (height - block) / 2 + top, pitch * font_size
+        font_size -= 1
+    raise LabelError("The text doesn't fit on this tape.")
+
+
+def draw_lines(draw: ImageDraw.ImageDraw, lines: list[str], font_size: int, pitch: float, centre_x: float, height: int) -> None:
+    """Lines of text, each centred on centre_x, the block centred across the printable tape."""
+    font_size, baseline, step = fit_lines(lines, font_size, pitch, height)
+    for index, line in enumerate(lines):
+        draw.text((centre_x, baseline + index * step), line, font=font(font_size), fill=0, anchor="ms")
+
+
+def identifier_lines(identifier: str) -> list[str]:
+    """The identifier in two lines, which make the label shorter than one at the same size.
+
+    A grouped label code breaks between its groups, as evenly as they allow: G65J-JKSX gives G65J
+    above JKSX, G6-5J-JK-SX gives G6-5J above JK-SX. Anything else breaks in the middle: G65J above JKS.
+    """
+    if len(identifier) <= 4:
+        return [identifier]
+    groups = identifier.split("-")
+    if len(groups) > 1:
+        splits = [("-".join(groups[:index]), "-".join(groups[index:])) for index in range(1, len(groups))]
+        return list(min(splits, key=lambda lines: max(len(line) for line in lines)))
+    middle = ceil(len(identifier) / 2)
+    return [identifier[:middle], identifier[middle:]]
+
+
+def render_narrow(value: str, identifier: str, profile: Media) -> tuple[Image.Image, str]:
+    """The code across the whole tape width, the identifier in two lines next to it."""
+    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile, NARROW_EDGE_QUIET_ZONE))
+    size = len(matrix) * dots
+    left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
+    text_x = left + size + QUIET_ZONE * dots
+    lines = identifier_lines(identifier)
+    # The size of two lines of capitals with the tail of Q, the same for every identifier.
+    font_size = min(
+        floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
+        floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
+    )
+    width = max(len(line) for line in lines) * ADVANCE * font_size
+    length = round(text_x + width + profile.trailing_dots)
+    image = Image.new("L", (length, profile.print_dots), 255)
+    draw = ImageDraw.Draw(image)
+    draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
+    draw_lines(draw, lines, font_size, IDENTIFIER_PITCH, text_x + width / 2, profile.print_dots)
+    return image, level
+
+
+def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
+    """The name in one or two lines, wrapped so the label gets as short as possible.
+
+    A name longer than two lines of MAX_NAME_LINE_MM ends in an ellipsis.
+    """
+    name = " ".join(name.split())
+    if not name:
+        return []
+    characters = max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1)
+    for width in range(1, characters + 1):
+        lines = textwrap.wrap(name, width, break_long_words=False)
+        if len(lines) <= 2 and max(len(line) for line in lines) <= width:
+            return lines
+    # Words longer than a line are broken; only what doesn't fit in two lines is cut off.
+    lines = textwrap.wrap(name, characters)
+    if len(lines) <= 2:
+        return lines
+    rest = " ".join(lines[1:])
+    return [lines[0], rest[:characters - 1].rstrip() + "…"]
+
+
+def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
+    """The label with the name after it, in one or two lines along the tape."""
+    # The same size for every name on this tape, whether it has accents or not.
+    font_size = min(
+        floor((profile.print_dots - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
+        floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
+    )
+    lines = name_lines(name, font_size, profile)
+    if not lines:
+        return image
+    width = max(len(line) for line in lines) * ADVANCE * font_size
+    # The label already ends in blank tape; half a character more keeps the name apart from the identifier.
+    left = image.width + round(ADVANCE * font_size / 2)
+    labelled = Image.new("L", (round(left + width + profile.trailing_dots), image.height), 255)
+    labelled.paste(image, (0, 0))
+    draw_lines(ImageDraw.Draw(labelled), lines, font_size, NAME_PITCH, left + width / 2, image.height)
+    return labelled
+
+
+RENDERERS = {"large": render_large, "compact": render_compact, "narrow": render_narrow}
+
+
+@dataclass(frozen=True)
+class Label:
+    image: Image.Image
+    # The QR code's error correction level, chosen per label (see ERROR_CORRECTIONS).
+    error_correction: str
+
+
+@cache
+def printable_characters() -> frozenset[int]:
+    """The characters the label font has glyphs for, read from its character map."""
+    return frozenset(TTFontFile(str(FONT_PATH)).charToGlyph)
+
+
+def check_printable(text: str, part: str) -> None:
+    """Refuse text the font can't draw, like CJK, instead of printing empty boxes in its place."""
+    missing = dict.fromkeys(char for char in text if not char.isspace() and ord(char) not in printable_characters())
+    if missing:
+        raise LabelError(f"The label font can't print these characters of the {part}: {''.join(missing)}")
+
+
+def render_label(content: LabelContent, layout: str, media: str) -> Label:
+    """One label as a black and white image: the code, the identifier and optionally the name."""
+    profile = MEDIA[media]
+    if layout not in profile.layouts:
+        raise LabelError(f"The layout {layout} doesn't fit on this tape.")
+    check_printable(content.identifier, "code")
+    check_printable(content.name, "name")
+    image, level = RENDERERS[layout](content.value, content.identifier, profile)
+    if content.name:
+        image = append_name(image, content.name, profile)
+    # Anti-aliased text edges become black or white: the printer has no grey.
+    return Label(image.point(lambda grey: 255 if grey >= 128 else 0).convert("1"), level)
+
+
+def check_label(content: LabelContent, layout: str, media: str) -> None:
+    """Raise LabelError if this label can't be rendered, without keeping the image."""
+    render_label(content, layout, media)
+
+
+def png(label: Label, media: str) -> bytes:
+    profile = MEDIA[media]
+    buffer = BytesIO()
+    label.image.save(buffer, format="PNG", dpi=(profile.dpi, profile.dpi))
+    return buffer.getvalue()
+
+
+def label_png(content: LabelContent, layout: str, media: str) -> bytes:
+    return png(render_label(content, layout, media), media)
+
+
+def labels_zip(contents: list[LabelContent], layout: str, media: str) -> bytes:
+    """Several labels as PNG files in one ZIP archive, each named after its printed code."""
+    buffer = BytesIO()
+    names: set[str] = set()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for content in contents:
+            stem = re.sub(r"[^0-9A-Za-z_-]+", "_", content.identifier) or "label"
+            name, number = f"{stem}.png", 2
+            while name in names:
+                name, number = f"{stem}-{number}.png", number + 1
+            names.add(name)
+            try:
+                archive.writestr(name, label_png(content, layout, media))
+            except LabelError as error:
+                # Several labels: say which one failed.
+                raise LabelError(f"{content.identifier}: {error}") from error
+    return buffer.getvalue()
