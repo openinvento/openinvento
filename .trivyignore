@@ -1,0 +1,3 @@
+# The entrypoint starts as root only to migrate mounted volume ownership, then
+# immediately re-executes itself as the non-root app user via gosu.
+DS-0002
