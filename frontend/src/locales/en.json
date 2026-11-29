@@ -535,6 +535,7 @@
     "close": "Close quick actions",
     "createArticle": "Create article",
     "createArticleFromBarcode": "Create article from barcode",
+    "title": "Create an article",
     "magicComingSoonMessage": "AI powered article import is coming soon.",
     "magicImport": "Magic article import",
     "magicImportPage": {

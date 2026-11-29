@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 import { Barcode, FilePlus2, Plus, Sparkles, X } from "lucide-react"
@@ -12,6 +12,7 @@ type InventoryQuickActionsProps = {
 export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuickActionsProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -22,42 +23,56 @@ export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuic
     return () => window.removeEventListener("keydown", closeOnEscape)
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick)
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick)
+  }, [open])
+
   const importQuery = new URLSearchParams()
   if (areaId) importQuery.set("area", areaId)
   if (boxId) importQuery.set("box", boxId)
   const importSuffix = importQuery.size ? `?${importQuery}` : ""
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 sm:bottom-8 sm:right-8">
-      <div className={`flex flex-col items-end gap-3 transition-all duration-200 motion-reduce:transition-none ${open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`} aria-hidden={!open}>
-        <Link
-          to={`/app/magic-article-import${importSuffix}`}
-          tabIndex={open ? 0 : -1}
+    <div
+      data-floating-create-button
+      className="fixed bottom-6 right-6 z-50 sm:bottom-8 sm:right-8"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.stopPropagation()}
+      onTouchStart={(event) => event.stopPropagation()}
+    >
+      {open && <>
+        <button
+          type="button"
+          aria-label={t("quickActions.close")}
+          className="fixed inset-0 z-[-1] cursor-default"
           onClick={() => setOpen(false)}
-          className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Sparkles className="size-4" />
-          <span>{t("quickActions.magicImport")}</span>
-        </Link>
-        <Link
-          to={`/app/barcode-article-import${importSuffix}`}
-          tabIndex={open ? 0 : -1}
-          onClick={() => setOpen(false)}
-          className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Barcode className="size-4" />
-          {t("quickActions.createArticleFromBarcode")}
-        </Link>
-        <Link
-          to={articleTo}
-          tabIndex={open ? 0 : -1}
-          onClick={() => setOpen(false)}
-          className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-3 text-sm font-medium text-foreground shadow-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <FilePlus2 className="size-4" />
-          {t("quickActions.createArticle")}
-        </Link>
-      </div>
+        />
+        <div ref={menuRef} role="menu" aria-label={t("quickActions.title")} className="absolute right-0 bottom-full mb-3 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border bg-popover p-2 text-popover-foreground shadow-2xl ring-1 ring-foreground/10">
+          <div className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("quickActions.title")}
+          </div>
+          <Link role="menuitem" to={`/app/magic-article-import${importSuffix}`} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Sparkles className="size-4" /></span>
+            <span className="min-w-0 truncate">{t("quickActions.magicImport")}</span>
+          </Link>
+          <Link role="menuitem" to={`/app/barcode-article-import${importSuffix}`} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Barcode className="size-4" /></span>
+            <span className="min-w-0 truncate">{t("quickActions.createArticleFromBarcode")}</span>
+          </Link>
+          <Link role="menuitem" to={articleTo} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><FilePlus2 className="size-4" /></span>
+            <span className="min-w-0 truncate">{t("quickActions.createArticle")}</span>
+          </Link>
+        </div>
+      </>}
       <button
         type="button"
         aria-label={open ? t("quickActions.close") : t("quickActions.open")}
