@@ -32,6 +32,7 @@ export DJANGO_WSGI_MODULE=openinvento.wsgi:application
 echo "Starting Django..."
 gunicorn \
     --bind 0.0.0.0:8000 \
+    --control-socket /tmp/gunicorn.ctl \
     --workers "${GUNICORN_WORKERS:-3}" \
     --access-logfile "-" \
     --error-logfile "-" \
