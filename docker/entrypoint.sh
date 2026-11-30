@@ -2,6 +2,32 @@
 
 set -e
 
+try_chown() {
+    chown "$@" 2>/dev/null || true
+}
+
+try_chmod() {
+    chmod "$@" 2>/dev/null || true
+}
+
+if [ "$(id -u)" -eq 0 ]; then
+    data_directory=${DATA_DIRECTORY:-/data}
+    mkdir -p "$data_directory"
+    try_chown app:app "$data_directory"
+    try_chmod u+rwx "$data_directory"
+    for database_file in "$data_directory"/*.sqlite3 "$data_directory"/*.sqlite3-wal "$data_directory"/*.sqlite3-shm; do
+        [ -e "$database_file" ] || continue
+        try_chown app:app "$database_file"
+        try_chmod u+rw "$database_file"
+    done
+    if [ -d "$data_directory/cache" ]; then
+        try_chown -R app:app "$data_directory/cache"
+        try_chmod -R u+rwx "$data_directory/cache"
+    fi
+    chown -R app:app /tmp/nginx
+    exec gosu app "$0" "$@"
+fi
+
 echo "Running database migrations..."
 python manage.py migrate --noinput
 python manage.py create_initial_admin
@@ -10,14 +36,14 @@ echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
 echo "Configuring trusted proxy addresses..."
-: > /etc/nginx/trusted-proxies.conf
+: > /tmp/trusted-proxies.conf
 trusted_proxy_ips=${TRUSTED_PROXY_IPS:-127.0.0.1}
 old_ifs=$IFS
 IFS=','
 for proxy_ip in $trusted_proxy_ips; do
     proxy_ip=$(printf '%s' "$proxy_ip" | tr -d '[:space:]')
     if [ -n "$proxy_ip" ]; then
-        printf 'set_real_ip_from %s;\n' "$proxy_ip" >> /etc/nginx/trusted-proxies.conf
+        printf 'set_real_ip_from %s;\n' "$proxy_ip" >> /tmp/trusted-proxies.conf
     fi
 done
 IFS=$old_ifs
@@ -27,6 +53,7 @@ export DJANGO_WSGI_MODULE=openinvento.wsgi:application
 echo "Starting Django..."
 gunicorn \
     --bind 0.0.0.0:8000 \
+    --control-socket /tmp/gunicorn.ctl \
     --workers "${GUNICORN_WORKERS:-3}" \
     --access-logfile "-" \
     --error-logfile "-" \

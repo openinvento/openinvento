@@ -2,10 +2,43 @@
 
 import json
 import os
+from pathlib import Path
 import uuid
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
+
+
+def is_writable_directory(directory):
+    """Return whether the current process can create and remove files in a directory."""
+    directory = Path(directory)
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        probe = directory / f".write-probe-{os.getpid()}"
+        probe.touch()
+        probe.unlink()
+    except OSError:
+        return False
+    return True
+
+
+def usable_cache_directory(preferred, fallback, logger=None):
+    """Pick a writable cache directory, falling back to local temporary storage."""
+    preferred = Path(preferred)
+    fallback = Path(fallback)
+    if is_writable_directory(preferred):
+        return preferred
+    if logger:
+        logger.warning(
+            "Cache directory %s is not writable by this user. Falling back to %s; rate limit "
+            "counters reset when the process restarts.",
+            preferred, fallback,
+        )
+    if is_writable_directory(fallback):
+        return fallback
+    raise ImproperlyConfigured(
+        f"Neither {preferred} nor {fallback} is writable. Set CACHE_DIR to a writable directory."
+    )
 
 
 def group_inventories_env(name):

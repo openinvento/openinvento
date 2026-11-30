@@ -26,7 +26,10 @@ export function EntityContextMenu({ children, label, onRename, onDelete }: Props
   return (
     <div
       className="relative"
-      onContextMenu={(event) => { if (hasActions) { event.preventDefault(); setOpen(true) } }}
+      onContextMenu={(event) => {
+        if (event.target instanceof Element && event.target.closest("[data-floating-create-button]")) return
+        if (hasActions) { event.preventDefault(); setOpen(true) }
+      }}
       onTouchStart={() => { hold.current = window.setTimeout(() => setOpen(true), 550) }}
       onTouchEnd={clearHold}
       onTouchCancel={clearHold}
