@@ -2,11 +2,12 @@ import os
 import uuid
 from unittest.mock import patch
 
+from django.contrib.sessions.models import Session
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
-from inventory.models import Inventory, InventoryEntry, is_prefix_group
+from inventory.models import Inventory, InventoryEntry, UserAPIKey, is_prefix_group
 from openinvento.settings_utils import group_inventories_env
 from test_support import CREDENTIAL
 
@@ -356,6 +357,22 @@ class AllowedGroupsTests(GroupSyncTestCase):
 
 		with override_settings(OIDC_ALLOWED_GROUPS=['staff']):
 			self.assert_login_failed(self.login_with_groups(['family']))
+
+	def test_api_keys_are_revoked_when_existing_user_leaves_the_group(self):
+		self.login_with_groups(['staff'])
+		api_key, secret = UserAPIKey.objects.create_key(name='automation', user=self.alice())
+		authenticated_client = self.client
+		session_key = authenticated_client.session.session_key
+
+		with override_settings(OIDC_ALLOWED_GROUPS=['staff']):
+			self.assert_login_failed(self.login_with_groups(['family']))
+
+		api_key.refresh_from_db()
+		self.assertTrue(api_key.revoked)
+		self.assertFalse(Session.objects.filter(session_key=session_key).exists())
+		self.assertEqual(authenticated_client.get('/api/entries/?type=area').status_code, 401)
+		self.client.credentials(HTTP_AUTHORIZATION=f'Api-Key {secret}')
+		self.assertEqual(self.client.get('/api/entries/?type=area').status_code, 401)
 
 	@override_settings(**{**NO_GROUP_SETTINGS, 'OIDC_ALLOWED_GROUPS': ['staff']})
 	def test_works_without_group_sync(self):
