@@ -7,11 +7,11 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
-from inventory.models import Inventory, InventoryEntry, UserAPIKey, is_prefix_group
+from inventory.models import Inventory, InventoryEntry, is_prefix_group
 from openinvento.settings_utils import group_inventories_env
 from test_support import CREDENTIAL
 
-from ..models import CustomUser
+from ..models import CustomUser, UserAPIKey
 from ..oidc_groups import get_groups
 from .tests_oidc import OIDCTestCase
 
