@@ -188,7 +188,13 @@ const router = createBrowserRouter([
     ],
   },
   {
-    /* URL in QR codes; printed on labels, so it has to stay stable. */
+    /* URL in QR codes with a label code; printed on labels, so it has to stay stable. */
+    path: "/i/:code",
+    element: <PublicPageScanRoute />,
+    children: [{ index: true, element: <ScanCode /> }],
+  },
+  {
+    /* URL in QR codes with the identifier; printed on labels, so it has to stay stable. */
     path: "/i/:inventory/:identifier",
     // Shows the public page instead of the login when the module and the entry allow it.
     element: <PublicPageScanRoute />,

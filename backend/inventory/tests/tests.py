@@ -822,12 +822,12 @@ class QrCodeUrlTests(TestCase):
 
 	def test_pdf_uses_the_instance_setting_and_error_correction_m(self):
 		with patch("inventory.code_utils.QrCodeWidget", wraps=QrCodeWidget) as widget:
-			self.assertEqual(self.pdf().status_code, 200)
+			self.assertEqual(self.pdf(content="identifier").status_code, 200)
 		widget.assert_called_once_with("https://inventory.example/i/AbC23/box1", barLevel="M")
 
 		InstanceSettings.objects.update_or_create(pk=1, defaults={"qr_codes_include_url": False})
 		with patch("inventory.code_utils.QrCodeWidget", wraps=QrCodeWidget) as widget:
-			self.assertEqual(self.pdf(error_correction="L").status_code, 200)
+			self.assertEqual(self.pdf(error_correction="L", content="identifier").status_code, 200)
 		widget.assert_called_once_with("box1", barLevel="L")
 
 	def test_pdf_rejects_other_error_correction_levels(self):
@@ -835,5 +835,5 @@ class QrCodeUrlTests(TestCase):
 
 	def test_barcode_keeps_the_identifier(self):
 		with patch("inventory.code_utils.createBarcodeDrawing", wraps=createBarcodeDrawing) as drawing:
-			self.assertEqual(self.pdf(code_type="barcode").status_code, 200)
+			self.assertEqual(self.pdf(code_type="barcode", content="identifier").status_code, 200)
 		self.assertEqual(drawing.call_args.kwargs["value"], "box1")

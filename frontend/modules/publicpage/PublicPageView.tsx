@@ -5,16 +5,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-import { publicPageApi, type PublicEntry } from "./api"
+import { publicPageApi, type PublicEntry, type PublicScan } from "./api"
 
 type PublicPageViewProps = {
-  inventory: string
-  identifier: string
+  scan: PublicScan
   entry: PublicEntry
 }
 
 /** Public contact page for someone who scans an entry and is not signed in. Shows only what the owner enabled. */
-export default function PublicPageView({ inventory, identifier, entry }: PublicPageViewProps) {
+export default function PublicPageView({ scan, entry }: PublicPageViewProps) {
   const { t } = useTranslation()
   const [message, setMessage] = useState("")
   const [contact, setContact] = useState("")
@@ -27,7 +26,7 @@ export default function PublicPageView({ inventory, identifier, entry }: PublicP
     setSending(true)
     setError("")
     try {
-      await publicPageApi.contact(inventory, identifier, message.trim(), contact.trim())
+      await publicPageApi.contact(scan, message.trim(), contact.trim())
       setSent(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : t("publicpage.view.error"))
@@ -44,7 +43,7 @@ export default function PublicPageView({ inventory, identifier, entry }: PublicP
       </header>
       {entry.has_photo && (
         <img
-          src={publicPageApi.photoUrl(inventory, identifier)}
+          src={publicPageApi.photoUrl(scan)}
           alt={entry.name ?? t("publicpage.view.photo")}
           className="mx-auto max-h-64 rounded-xl border object-contain"
         />

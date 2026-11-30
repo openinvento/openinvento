@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react"
-import { useNavigate } from "react-router"
-import { Printer, ScanBarcode, ScanLine } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Link, useNavigate } from "react-router"
+import { ChevronDown, Printer, ScanBarcode, ScanLine } from "lucide-react"
 
 import Scanner from "@/components/qr-bar-code/Scanner"
 import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
-import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
+import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelCodeGrouping, type QrCodeSettings } from "@/utils/api/inventory"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
+import { LABEL_CODE_GROUPINGS, formatLabelCode, groupingPattern } from "@/utils/label-code"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
@@ -16,6 +18,7 @@ import { Input } from "@/components/ui/input"
 type CodeItem = {
 	uuid: string
 	identifier: string
+	label_code?: string | null
 	name: string
 	type: "area" | "shelf" | "box" | "article"
 }
@@ -25,6 +28,26 @@ const codeTypes: CodePdfOptions["code_type"][] = [
 	"barcode",
 ]
 
+const contents: CodePdfOptions["content"][] = [
+	"label_code",
+	"identifier",
+]
+
+async function loadCodeItems(): Promise<CodeItem[]> {
+	const [areas, shelves, boxes, articles] = await Promise.all([
+		inventoryApi.listAreas(),
+		inventoryApi.listShelves(),
+		inventoryApi.listBoxes(),
+		inventoryApi.listArticles(),
+	])
+	return [
+		...areas.map((item) => ({ ...item, type: "area" as const })),
+		...shelves.map((item) => ({ ...item, type: "shelf" as const })),
+		...boxes.map((item) => ({ ...item, type: "box" as const })),
+		...articles.map((item) => ({ ...item, type: "article" as const })),
+	]
+}
+
 export default function ManageCodes() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
@@ -32,12 +55,16 @@ export default function ManageCodes() {
 	const [items, setItems] = useState<CodeItem[]>([])
 	const [filteredItems, setFilteredItems] = useState<CodeItem[]>([])
 	const [searchQuery, setSearchQuery] = useState("")
+	// For the list reloaded after printing, which can arrive after the search changed.
+	const searchQueryRef = useRef("")
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 	const [options, setOptions] = useState<Omit<CodePdfOptions, "uuids">>({
 		code_type: "qr",
 		size: "a4",
 		layout: "vertical",
 		error_correction: "M",
+		// Per print job, never stored: label codes stay valid when the identifier changes.
+		content: "label_code",
 	})
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
@@ -49,7 +76,10 @@ export default function ManageCodes() {
 	const [isGenerating, setIsGenerating] = useState(false)
 	const [error, setError] = useState("")
 	const [qrSettings, setQrSettings] = useState<QrCodeSettings | null>(null)
-	const { selectedInventoryUuid: selectedInventory } = useSelectedInventory()
+	const { selectedInventoryUuid: selectedInventory, selectedInventory: inventory } = useSelectedInventory()
+	const defaultGrouping = inventory?.label_code_grouping ?? "4-4"
+	// The grouping can suit the label size, so it can be changed per print job without changing the default.
+	const grouping = options.grouping ?? defaultGrouping
 
 	// Camera and external scanner both end up here, with a bare identifier, a scan URL or a product barcode.
 	async function handleCodeDetected(code: string) {
@@ -74,29 +104,22 @@ export default function ManageCodes() {
 		inventoryApi.getQrCodeSettings().then(setQrSettings).catch(() => setQrSettings(null))
 	}, [])
 
+	function showItems(allItems: CodeItem[]) {
+		const query = searchQueryRef.current.trim().toLowerCase()
+		setFilteredItems(query ? allItems.filter((item) => item.name.toLowerCase().includes(query)) : allItems)
+		setItems(allItems)
+	}
+
+	// Also after printing with label codes, so codes created for the print show up in the list.
+	function reloadItems() {
+		return loadCodeItems()
+			.then(showItems)
+			.catch((reason) => setError(reason instanceof Error ? reason.message : t("manageCodes.errors.load")))
+			.finally(() => setIsLoading(false))
+	}
+
 	useEffect(() => {
-		void (async () => {
-			try {
-				const [areas, shelves, boxes, articles] = await Promise.all([
-					inventoryApi.listAreas(),
-					inventoryApi.listShelves(),
-					inventoryApi.listBoxes(),
-					inventoryApi.listArticles(),
-				])
-				const allItems = [
-					...areas.map((item) => ({ ...item, type: "area" as const })),
-					...shelves.map((item) => ({ ...item, type: "shelf" as const })),
-					...boxes.map((item) => ({ ...item, type: "box" as const })),
-					...articles.map((item) => ({ ...item, type: "article" as const })),
-				]
-				setFilteredItems(allItems)
-				setItems(allItems)
-			} catch (reason) {
-				setError(reason instanceof Error ? reason.message : t("manageCodes.errors.load"))
-			} finally {
-				setIsLoading(false)
-			}
-		})()
+		void reloadItems()
 	}, [])
 
 	useEffect(() => {
@@ -134,6 +157,7 @@ export default function ManageCodes() {
 				...options,
 				uuids: [...selectedIds],
 			})
+			if (options.content === "label_code") void reloadItems()
 			const url = URL.createObjectURL(pdf)
 			const pdfWindow = window.open(url, "_blank", "noopener,noreferrer")
 			if (print && pdfWindow) {
@@ -179,7 +203,7 @@ export default function ManageCodes() {
 							</Button>
 						</div>
 						<div className="flex items-center justify-between gap-3 border-b p-4">
-							<Input placeholder={t("manageCodes.searchPlaceholder")} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+							<Input placeholder={t("manageCodes.searchPlaceholder")} value={searchQuery} onChange={(e) => { searchQueryRef.current = e.target.value; setSearchQuery(e.target.value) }} />
 						</div>
 						{error && <p className="border-b bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 						{isLoading ? (
@@ -193,7 +217,10 @@ export default function ManageCodes() {
 										<input type="checkbox" checked={selectedIds.has(item.uuid)} onChange={() => toggleSelected(item.uuid)} />
 										<span className="min-w-0 flex-1">
 											<span className="block truncate font-medium">{item.name}</span>
-											<span className="block text-xs text-muted-foreground">{t(`manageCodes.types.${item.type}`)} · {item.identifier}</span>
+											<span className="block text-xs text-muted-foreground">
+												{t(`manageCodes.types.${item.type}`)} · {item.identifier}
+												{item.label_code && <> · <span className="font-mono">{formatLabelCode(item.label_code, grouping)}</span></>}
+											</span>
 										</span>
 									</label>
 								))}
@@ -204,6 +231,19 @@ export default function ManageCodes() {
 					<aside className="min-w-0 h-fit rounded-xl border bg-card p-4">
 						<h2 className="font-semibold">{t("manageCodes.options")}</h2>
 						<div className="mt-4 grid min-w-0 gap-4">
+							<label className="grid gap-1.5 text-sm font-medium">
+								{t("manageCodes.content")}
+								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.content} onChange={(event) => setOptions({ ...options, content: event.target.value as CodePdfOptions["content"] })}>
+									{contents.map((content) => <option key={content} value={content}>{t(`manageCodes.contents.${content}`)}</option>)}
+								</select>
+							</label>
+							{options.content === "label_code" ? (
+								<p className="text-xs text-muted-foreground">
+									{t("manageCodes.labelCodeHint", { grouping: groupingPattern(grouping) })}
+								</p>
+							) : (
+								<p className="text-xs text-muted-foreground">{t("manageCodes.identifierHint")}</p>
+							)}
 							<label className="grid gap-1.5 text-sm font-medium">
 								{t("manageCodes.codeType")}
 								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => setOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
@@ -222,19 +262,48 @@ export default function ManageCodes() {
 									<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
 								</select>
 							</label>
-							{options.code_type === "qr" && (
-								<label className="grid gap-1.5 text-sm font-medium">
-									{t("manageCodes.errorCorrection")}
-									<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
-										<option value="M">{t("manageCodes.errorCorrections.M")}</option>
-										<option value="L">{t("manageCodes.errorCorrections.L")}</option>
-									</select>
-								</label>
-							)}
 							{options.code_type === "qr" && qrSettings?.include_url && (
 								<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
 									{t("manageCodes.urlHint", { url: qrSettings.base_url })}
 								</p>
+							)}
+							{(options.content === "label_code" || options.code_type === "qr") && (
+								<Collapsible className="grid gap-3">
+									<CollapsibleTrigger className="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+										<ChevronDown className="size-4 transition-transform group-data-[panel-open]:rotate-180" />
+										{t("manageCodes.advanced")}
+									</CollapsibleTrigger>
+									<CollapsibleContent className="grid gap-4">
+										{options.content === "label_code" && (
+											<div className="grid gap-1.5">
+												<label className="grid gap-1.5 text-sm font-medium">
+													{t("manageCodes.grouping")}
+													<select
+														className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
+														value={options.grouping ?? ""}
+														onChange={(event) => setOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
+													>
+														<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
+														{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
+													</select>
+												</label>
+												<p className="text-xs text-muted-foreground">
+													{t("manageCodes.groupingHint")}{" "}
+													<Link to="/app/inventory-settings#label-codes" className="underline underline-offset-2">{t("manageCodes.changeDefaultGrouping")}</Link>
+												</p>
+											</div>
+										)}
+										{options.code_type === "qr" && (
+											<label className="grid gap-1.5 text-sm font-medium">
+												{t("manageCodes.errorCorrection")}
+												<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
+													<option value="M">{t("manageCodes.errorCorrections.M")}</option>
+													<option value="L">{t("manageCodes.errorCorrections.L")}</option>
+												</select>
+											</label>
+										)}
+									</CollapsibleContent>
+								</Collapsible>
 							)}
 							<div className="grid gap-2 pt-2">
 								<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>

@@ -14,8 +14,13 @@ export type PublicEntry = {
   note: string
 }
 
-const publicPath = (inventory: string, identifier: string) =>
-  `/api/publicpage/scan/${encodeURIComponent(inventory)}/${encodeURIComponent(identifier)}/`
+// What a scan URL names: a label code (/i/{code}) or an inventory and identifier (/i/{inventory}/{identifier}).
+export type PublicScan = { code: string } | { inventory: string; identifier: string }
+
+const publicPath = (scan: PublicScan) =>
+  "code" in scan
+    ? `/api/publicpage/label/${encodeURIComponent(scan.code)}/`
+    : `/api/publicpage/scan/${encodeURIComponent(scan.inventory)}/${encodeURIComponent(scan.identifier)}/`
 
 export const publicPageApi = {
   // 404 when the entry has no public page.
@@ -25,8 +30,8 @@ export const publicPageApi = {
   remove: (entryUuid: string) => deleteData<void>(`/api/publicpage/entries/${entryUuid}/`),
 
   // Public, for people who are not signed in.
-  view: (inventory: string, identifier: string) => fetchData<PublicEntry>(publicPath(inventory, identifier)),
-  photoUrl: (inventory: string, identifier: string) => getApiUrl(`${publicPath(inventory, identifier)}photo/`),
-  contact: (inventory: string, identifier: string, message: string, contact: string) =>
-    postData<void>(`${publicPath(inventory, identifier)}contact/`, { message, contact }),
+  view: (scan: PublicScan) => fetchData<PublicEntry>(publicPath(scan)),
+  photoUrl: (scan: PublicScan) => getApiUrl(`${publicPath(scan)}photo/`),
+  contact: (scan: PublicScan, message: string, contact: string) =>
+    postData<void>(`${publicPath(scan)}contact/`, { message, contact }),
 }
