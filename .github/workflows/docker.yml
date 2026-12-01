@@ -10,6 +10,11 @@ on:
         description: "Version to publish, for example v0.4.0"
         required: true
         type: string
+      add_latest:
+        description: "Also tag the image as latest"
+        required: true
+        default: true
+        type: boolean
 
 env:
   REGISTRY: ghcr.io
@@ -51,7 +56,7 @@ jobs:
           images: ${{ env.IMAGE_PREFIX }}/openinvento
           tags: |
             type=raw,value=${{ env.VERSION }}
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ github.event_name == 'release' || inputs.add_latest }}
             type=sha,format=short
 
       - name: Build and push image

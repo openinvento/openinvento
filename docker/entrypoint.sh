@@ -2,28 +2,14 @@
 
 set -e
 
-try_chown() {
-    chown "$@" 2>/dev/null || true
-}
-
-try_chmod() {
-    chmod "$@" 2>/dev/null || true
-}
-
 if [ "$(id -u)" -eq 0 ]; then
     data_directory=${DATA_DIRECTORY:-/data}
     mkdir -p "$data_directory"
-    try_chown app:app "$data_directory"
-    try_chmod u+rwx "$data_directory"
-    for database_file in "$data_directory"/*.sqlite3 "$data_directory"/*.sqlite3-wal "$data_directory"/*.sqlite3-shm; do
-        [ -e "$database_file" ] || continue
-        try_chown app:app "$database_file"
-        try_chmod u+rw "$database_file"
-    done
-    if [ -d "$data_directory/cache" ]; then
-        try_chown -R app:app "$data_directory/cache"
-        try_chmod -R u+rwx "$data_directory/cache"
-    fi
+    # Named volumes can retain ownership and modes from an earlier container image.
+    # Repair the whole application data tree before dropping privileges so Django can
+    # write databases, uploads, cache files, and collectstatic output consistently.
+    chown -R app:app "$data_directory"
+    chmod -R u+rwX "$data_directory"
     chown -R app:app /tmp/nginx
     exec gosu app "$0" "$@"
 fi
