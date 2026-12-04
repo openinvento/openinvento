@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ChevronDown, Printer, ScanBarcode, ScanLine } from "lucide-react"
 
@@ -53,10 +53,12 @@ export default function ManageCodes() {
 	const navigate = useNavigate()
 
 	const [items, setItems] = useState<CodeItem[]>([])
-	const [filteredItems, setFilteredItems] = useState<CodeItem[]>([])
 	const [searchQuery, setSearchQuery] = useState("")
-	// For the list reloaded after printing, which can arrive after the search changed.
-	const searchQueryRef = useRef("")
+	// Derived, so the list reloaded after printing is filtered exactly like the one being searched.
+	const filteredItems = useMemo(() => {
+		const query = searchQuery.trim().toLowerCase()
+		return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items
+	}, [items, searchQuery])
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 	const [options, setOptions] = useState<Omit<CodePdfOptions, "uuids">>({
 		code_type: "qr",
@@ -104,16 +106,10 @@ export default function ManageCodes() {
 		inventoryApi.getQrCodeSettings().then(setQrSettings).catch(() => setQrSettings(null))
 	}, [])
 
-	function showItems(allItems: CodeItem[]) {
-		const query = searchQueryRef.current.trim().toLowerCase()
-		setFilteredItems(query ? allItems.filter((item) => item.name.toLowerCase().includes(query)) : allItems)
-		setItems(allItems)
-	}
-
 	// Also after printing with label codes, so codes created for the print show up in the list.
 	function reloadItems() {
 		return loadCodeItems()
-			.then(showItems)
+			.then(setItems)
 			.catch((reason) => setError(reason instanceof Error ? reason.message : t("manageCodes.errors.load")))
 			.finally(() => setIsLoading(false))
 	}
@@ -121,15 +117,6 @@ export default function ManageCodes() {
 	useEffect(() => {
 		void reloadItems()
 	}, [])
-
-	useEffect(() => {
-		if (searchQuery.trim() === "") {
-			setFilteredItems([])
-		} else {
-			const filtered = items.filter((item) => item.name.toLowerCase().includes(searchQuery.toLowerCase()))
-			setFilteredItems(filtered)
-		}
-	}, [searchQuery])
 
 	function toggleSelected(uuid: string) {
 		setSelectedIds((current) => {
@@ -203,7 +190,7 @@ export default function ManageCodes() {
 							</Button>
 						</div>
 						<div className="flex items-center justify-between gap-3 border-b p-4">
-							<Input placeholder={t("manageCodes.searchPlaceholder")} value={searchQuery} onChange={(e) => { searchQueryRef.current = e.target.value; setSearchQuery(e.target.value) }} />
+							<Input placeholder={t("manageCodes.searchPlaceholder")} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
 						</div>
 						{error && <p className="border-b bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 						{isLoading ? (

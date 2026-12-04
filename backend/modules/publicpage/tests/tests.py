@@ -189,9 +189,10 @@ class LabelCodePublicPageTests(PublicPageTestCase):
         self.assertEqual(self.client.get(self.label_url("g65j-jksj")).status_code, 200)
 
     def test_unknown_invalid_and_not_opted_in_codes_get_the_same_404(self):
-        Label.objects.create(entry=self.drill, code="7GQ2MX4E")
+        # The drill has a valid label but no public page; K3V9TPWJ is valid but unused; the rest are invalid.
+        Label.objects.create(entry=self.drill, code="7GQ2MX43")
 
-        for code in ("7GQ2MX4E", "G65JJKSK", "BAG1"):
+        for code in ("7GQ2MX43", "K3V9TPWJ", "G65JJKSK", "BAG1"):
             with self.subTest(code=code):
                 response = self.client.get(self.label_url(code))
                 self.assertEqual(response.status_code, 404)

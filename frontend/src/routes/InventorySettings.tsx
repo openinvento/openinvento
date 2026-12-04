@@ -144,7 +144,8 @@ export default function InventorySettingsPage() {
       setError("")
       try {
         const updatedInventory = await inventoryApi.updateInventory(membership.inventory.uuid, { name: inventoryName })
-        setMembership((current) => current ? { ...current, inventory: updatedInventory } : current)
+        // Only the name: a slower response must not undo a grouping saved in the meantime.
+        setMembership((current) => current?.inventory.uuid === updatedInventory.uuid ? { ...current, inventory: { ...current.inventory, name: updatedInventory.name } } : current)
         setNameChanged(false)
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))

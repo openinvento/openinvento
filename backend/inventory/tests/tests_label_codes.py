@@ -1,6 +1,9 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import TestCase, override_settings
+from django.contrib import admin
+from django.contrib.admin.utils import get_deleted_objects
+from django.test import RequestFactory, TestCase, override_settings
 from reportlab.graphics.barcode import createBarcodeDrawing
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from rest_framework.test import APIClient
@@ -86,11 +89,11 @@ class GetOrCreateLabelTests(TestCase):
 		other = InventoryEntry.objects.create(inventory=self.inventory, type="area", name="Garage")
 		Label.objects.create(entry=other, code="G65JJKSJ")
 
-		with patch("inventory.label_codes.generate_label_code", side_effect=["G65JJKSJ", "7GQ2MX4E"]):
+		with patch("inventory.label_codes.generate_label_code", side_effect=["G65JJKSJ", "7GQ2MX43"]):
 			label = get_or_create_label(self.entry)
 
-		self.assertEqual(label.code, "7GQ2MX4E")
-		self.assertEqual(self.entry.label.code, "7GQ2MX4E")
+		self.assertEqual(label.code, "7GQ2MX43")
+		self.assertEqual(self.entry.label.code, "7GQ2MX43")
 
 	def test_gives_up_when_no_free_code_is_found(self):
 		other = InventoryEntry.objects.create(inventory=self.inventory, type="area", name="Garage")
@@ -104,7 +107,7 @@ class GetOrCreateLabelTests(TestCase):
 		def code_while_another_job_prints():
 			# Another print job saves its label between our check and our insert.
 			Label.objects.create(entry=self.entry, code="G65JJKSJ")
-			return "7GQ2MX4E"
+			return "7GQ2MX43"
 
 		with patch("inventory.label_codes.generate_label_code", side_effect=code_while_another_job_prints):
 			label = get_or_create_label(self.entry)
@@ -288,10 +291,10 @@ class LabelCodeLookupTests(LabelCodeTestCase):
 
 	def test_foreign_unknown_and_invalid_codes_get_the_same_answer(self):
 		foreign_entry = InventoryEntry.objects.create(inventory=self.foreign, type="area", name="Foreign")
-		Label.objects.create(entry=foreign_entry, code="7GQ2MX4E")
-		self.assertTrue(Label.objects.filter(code="7GQ2MX4E").exists())
+		Label.objects.create(entry=foreign_entry, code="7GQ2MX43")
+		self.assertTrue(Label.objects.filter(code="7GQ2MX43").exists())
 
-		foreign = self.lookup(label_code="7GQ2MX4E")
+		foreign = self.lookup(label_code="7GQ2MX43")
 		unknown = self.lookup(label_code=generate_label_code())
 		invalid = self.lookup(label_code="G65JJKSK")
 
@@ -328,7 +331,7 @@ class LabelCodeLookupTests(LabelCodeTestCase):
 		self.assertIsNone(codes[str(other.uuid)])
 
 	def test_label_code_is_read_only(self):
-		response = self.client.patch(f"/api/entries/{self.entry.uuid}/", {"label_code": "7GQ2MX4E"}, format="json")
+		response = self.client.patch(f"/api/entries/{self.entry.uuid}/", {"label_code": "7GQ2MX43"}, format="json")
 
 		self.assertEqual(response.status_code, 200)
 		self.assertEqual(Label.objects.get(entry=self.entry).code, "G65JJKSJ")
@@ -366,3 +369,27 @@ class LabelCodeGroupingSettingTests(LabelCodeTestCase):
 		self.assertIn(response.status_code, (403, 404))
 		self.foreign.refresh_from_db()
 		self.assertEqual(self.foreign.label_code_grouping, "4-4")
+
+
+class LabelAdminTests(TestCase):
+	def setUp(self):
+		self.admin_user = CustomUser.objects.create_user(username="root", password=CREDENTIAL, is_staff=True, is_superuser=True)
+		self.entry = InventoryEntry.objects.create(inventory=Inventory.objects.create(name="Home"), type="area", name="Kitchen")
+		self.label = Label.objects.create(entry=self.entry, code="G65JJKSJ")
+		self.label_admin = admin.site.get_model_admin(Label)
+
+	def request(self, url_name):
+		request = RequestFactory().post("/")
+		request.user = self.admin_user
+		request.resolver_match = SimpleNamespace(url_name=url_name)
+		return request
+
+	def test_label_cannot_be_deleted_from_its_own_pages(self):
+		for url_name in ("inventory_label_delete", "inventory_label_changelist"):
+			with self.subTest(url_name=url_name):
+				self.assertFalse(self.label_admin.has_delete_permission(self.request(url_name), self.label))
+
+	def test_deleting_the_entry_may_delete_its_label(self):
+		_, _, perms_needed, _ = get_deleted_objects([self.entry], self.request("inventory_inventoryentry_delete"), admin.site)
+
+		self.assertEqual(perms_needed, set())
