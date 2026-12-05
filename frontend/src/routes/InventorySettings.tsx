@@ -89,7 +89,7 @@ export default function InventorySettingsPage() {
       // The user may have switched to another inventory while this was saving.
       setMembership((current) => current?.inventory.uuid === updatedInventory.uuid ? { ...current, inventory: updatedInventory } : current)
       // The code page reads the grouping from the selected inventory.
-      setAvailableInventories(getAvailableInventories().map((inventory: Inventory) => inventory.uuid === updatedInventory.uuid ? updatedInventory : inventory))
+      setAvailableInventories(getAvailableInventories().map((inventory: Inventory) => inventory.uuid === updatedInventory.uuid ? { ...inventory, label_code_grouping: updatedInventory.label_code_grouping } : inventory))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.labelCodes.saveError"))
     } finally {

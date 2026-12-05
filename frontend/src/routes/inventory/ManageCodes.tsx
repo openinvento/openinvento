@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ChevronDown, Printer, ScanBarcode, ScanLine } from "lucide-react"
 
@@ -69,6 +69,8 @@ export default function ManageCodes() {
 		content: "label_code",
 	})
 
+	const latestReload = useRef(0)
+
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
 	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
 
@@ -105,11 +107,16 @@ export default function ManageCodes() {
 		// Only for the hint before printing, so a failure just leaves it out.
 		inventoryApi.getQrCodeSettings().then(setQrSettings).catch(() => setQrSettings(null))
 	}, [])
+		
 
 	// Also after printing with label codes, so codes created for the print show up in the list.
 	function reloadItems() {
+		const reload = ++latestReload.current
 		return loadCodeItems()
-			.then(setItems)
+			.then((loaded) => {
+				// An older reload can finish after a newer one, so only the newest response updates the list.
+				if (reload === latestReload.current) setItems(loaded)
+			})
 			.catch((reason) => setError(reason instanceof Error ? reason.message : t("manageCodes.errors.load")))
 			.finally(() => setIsLoading(false))
 	}
