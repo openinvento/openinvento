@@ -130,6 +130,24 @@ export type CodePdfOptions = {
   grouping?: LabelCodeGrouping
 }
 
+// Labels for label printers as PNG in printer dots; several entries come back as a ZIP of PNGs.
+export type LabelLayout = "large" | "compact" | "narrow"
+// A tape the server can render labels for, with the layouts that fit on it (the first is the default).
+export type LabelMedia = { id: string; system: string; width_mm: number; dpi: number; layouts: LabelLayout[] }
+export type LabelOptions = { default_media: string; max_labels: number; media: LabelMedia[] }
+export type CodeLabelOptions = {
+  uuids: string[]
+  media: string
+  layout: LabelLayout
+  // Print the entry's name after the code and identifier.
+  name: boolean
+  // What the QR code and the printed code contain, like CodePdfOptions.
+  content: CodePdfOptions["content"]
+  grouping?: LabelCodeGrouping
+  // Render without creating a label code: an entry without one gets a sample code that isn't stored.
+  preview?: boolean
+}
+
 // Whether printed QR codes hold a URL, and the origin it points at (empty without a URL).
 export type QrCodeSettings = { include_url: boolean; base_url: string }
 
@@ -386,6 +404,18 @@ export const inventoryApi = {
     downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
+  generateCodeLabels: (options: CodeLabelOptions) =>
+    postData<Blob>("/api/codes/label/", options),
+  // One label with the error correction it got, which depends on the tape and the code's content.
+  getCodeLabelOptions: () => fetchData<LabelOptions>("/api/codes/label/options/"),
+  generateCodeLabel: async (options: Omit<CodeLabelOptions, "uuids"> & { uuid: string }) => {
+    let errorCorrection = ""
+    const { uuid, ...rest } = options
+    const image = await postData<Blob>("/api/codes/label/", { ...rest, uuids: [uuid] }, {
+      onResponse: (response) => { errorCorrection = response.headers.get("X-Label-Error-Correction") ?? "" },
+    })
+    return { image, errorCorrection }
+  },
   getQrCodeSettings: () => fetchData<QrCodeSettings>("/api/codes/qr-settings/"),
   getDashboard: () => fetchData<DashboardData>(scopedPath("/api/dashboard/")),
   getEntry: <T>(uuid: string) => getEntry<T>(uuid),

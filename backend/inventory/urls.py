@@ -6,6 +6,8 @@ from .views import (
     ArticleCategoryViewSet,
     BarcodeProductLookupView,
     CategoryFieldViewSet,
+    CodeLabelOptionsView,
+    CodeLabelView,
     CodeLookupView,
     CodePdfView,
     DashboardView,
@@ -37,5 +39,7 @@ urlpatterns = [
     path("codes/lookup/", CodeLookupView.as_view(), name="code-lookup"),
     path("barcodes/lookup/", BarcodeProductLookupView.as_view(), name="barcode-product-lookup"),
     path("codes/pdf/", CodePdfView.as_view(), name="code-pdf"),
+    path("codes/label/", CodeLabelView.as_view(), name="code-label"),
+    path("codes/label/options/", CodeLabelOptionsView.as_view(), name="code-label-options"),
     path("codes/qr-settings/", QrCodeSettingsView.as_view(), name="code-qr-settings"),
 ] + router.urls
