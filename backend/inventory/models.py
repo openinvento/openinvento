@@ -91,6 +91,13 @@ def is_prefix_group(group):
     return bool(prefix) and len(group) > len(prefix) and group.startswith(prefix)
 
 
+class LabelCodeGrouping(models.TextChoices):
+    """How label codes are printed for people to read. Scans always contain the code without separators."""
+    GROUPS_OF_FOUR = "4-4", "XXXX-XXXX"
+    GROUPS_OF_TWO = "2-2-2-2", "XX-XX-XX-XX"
+    NONE = "none", "XXXXXXXX"
+
+
 class Inventory(models.Model):
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, primary_key=True, editable=False)
     name = models.CharField(max_length=100)
@@ -98,6 +105,10 @@ class Inventory(models.Model):
     identifier = models.CharField(unique=True, max_length=30, blank=True)
     # Group at the OpenID provider this inventory is bound to (account_auth/oidc_groups.py).
     oidc_group = models.CharField(max_length=255, unique=True, null=True, blank=True)
+    # Applies to every entry currently in this inventory, also to entries moved here later.
+    label_code_grouping = models.CharField(
+        max_length=10, choices=LabelCodeGrouping.choices, default=LabelCodeGrouping.GROUPS_OF_FOUR
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -217,6 +228,20 @@ class InventoryEntry(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Label(models.Model):
+    """The fixed code printed on an entry's labels (inventory/label_codes.py).
+
+    Created on the first print with a label code and never changed afterwards. It belongs to the entry,
+    not to its inventory, so moving the entry keeps its printed labels working.
+    """
+    entry = models.OneToOneField(InventoryEntry, on_delete=models.CASCADE, related_name="label")
+    code = models.CharField(max_length=8, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.code} ({self.entry})"
 
 
 class ArticleAttachment(models.Model):

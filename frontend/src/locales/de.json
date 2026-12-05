@@ -453,7 +453,19 @@
       "L": "Niedrig (kleinerer Code, weniger robust)",
       "M": "Mittel (empfohlen)"
     },
-    "identifierPrintedHint": "Gedruckte Etiketten behalten die alte Kennung und öffnen diesen Eintrag erst nach einem Neudruck wieder.",
+    "identifierPrintedHint": "Mit der Kennung gedruckte Etiketten behalten die alte und öffnen diesen Eintrag erst nach einem Neudruck wieder. Etiketten mit Label-Code funktionieren weiter.",
+    "content": "Inhalt",
+    "contents": {
+      "label_code": "Label-Code (empfohlen)",
+      "identifier": "Kennung"
+    },
+    "labelCodeHint": "Ein fester Code, der auch nach einer Änderung der Kennung oder einem Umzug des Eintrags funktioniert. Gedruckt als {{grouping}}.",
+    "identifierHint": "Etiketten mit der Kennung funktionieren nicht mehr, wenn sie sich ändert.",
+    "advanced": "Erweitert",
+    "grouping": "Gruppierung",
+    "defaultGrouping": "Inventar-Standard ({{grouping}})",
+    "groupingHint": "Gilt nur für diesen Druck, zum Beispiel passend zur Etikettengröße. Das Scannen ist davon nicht betroffen.",
+    "changeDefaultGrouping": "Standard ändern",
     "codeType": "Codetyp",
     "codeTypes": {
       "barcode": "Barcode",
@@ -671,7 +683,7 @@
     },
     "adminTab": "Administratoreinstellungen",
     "qrCodesIncludeUrl": "URLs in QR-Codes",
-    "qrCodesIncludeUrlDescription": "QR-Codes enthalten einen Link zum Eintrag, sodass jede Kamera-App ihn öffnen kann. Sie nutzen SCAN_BASE_URL, falls gesetzt, sonst APP_URL. Ohne beides enthalten sie nur die Kennung. Barcodes enthalten immer die Kennung.",
+    "qrCodesIncludeUrlDescription": "QR-Codes enthalten einen Link zum Eintrag, sodass jede Kamera-App ihn öffnen kann. Sie nutzen SCAN_BASE_URL, falls gesetzt, sonst APP_URL. Ohne beides enthalten sie nur den beim Drucken gewählten Code (Label-Code oder Kennung). Barcodes enthalten nie einen Link, nur diesen Code.",
     "allowEmailLogin": "Anmeldung mit E-Mail-Adresse erlauben",
     "allowEmailLoginDescription": "Wenn aktiviert, können sich Benutzer zusätzlich mit ihrer E-Mail-Adresse anmelden.",
     "apiKeys": {
@@ -728,6 +740,12 @@
       "general": "Allgemein",
       "inventoryId": "Inventar-ID",
       "invitesDisabled": "Das Hinzufügen von Personen ist für diese Instanz deaktiviert.",
+      "labelCodes": {
+        "title": "Label-Codes",
+        "description": "Label-Codes entstehen beim ersten Druck eines Eintrags mit Label-Code und ändern sich nie. Hier wird festgelegt, wie sie im Text auf Etiketten standardmäßig gruppiert werden; jeder Druck kann das überschreiben. Das Scannen ist davon nicht betroffen.",
+        "grouping": "Standard-Gruppierung",
+        "saveError": "Die Gruppierung konnte nicht gespeichert werden."
+      },
       "loadError": "Inventareinstellungen konnten nicht geladen werden.",
       "loading": "Inventareinstellungen werden geladen...",
       "managedBySso": "Die Mitglieder dieses Inventars werden per Single Sign-on verwaltet. Sie ändern sich, wenn jemand beim Identitätsanbieter der Gruppe beitritt oder sie verlässt und sich erneut anmeldet. Mitglieder, die sich nicht per Single Sign-on anmelden, lassen sich hier entfernen.",

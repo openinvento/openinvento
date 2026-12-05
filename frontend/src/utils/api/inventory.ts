@@ -6,9 +6,13 @@ export type Inventory = {
   uuid: string
   name: string
   identifier: string
+  label_code_grouping: LabelCodeGrouping
   updated_at: string
   oidc_managed: boolean // members come from single sign-on groups
 }
+
+// How label codes are printed for people to read; scans always contain the code without separators.
+export type LabelCodeGrouping = "4-4" | "2-2-2-2" | "none"
 
 export type ThirdPartyProviderType = string
 
@@ -120,6 +124,10 @@ export type CodePdfOptions = {
   size: "a4" | "a5" | "letter"
   layout: "horizontal" | "vertical"
   error_correction: "M" | "L"
+  // What the codes contain, per print job: the fixed label code (created on first print) or the identifier.
+  content: "label_code" | "identifier"
+  // Overrides the inventory's default grouping of printed label codes for this print job.
+  grouping?: LabelCodeGrouping
 }
 
 // Whether printed QR codes hold a URL, and the origin it points at (empty without a URL).
@@ -131,7 +139,7 @@ export type CodeLookupMatch = {
   name: string
   type: "article" | "area" | "shelf" | "box" | "category" | "field"
   inventory: { uuid: string; name: string }
-  matched_by: "identifier" | "barcode"
+  matched_by: "label_code" | "identifier" | "barcode"
 }
 
 // An identifier matches one entry, a barcode can match several. No match is a 404.
@@ -158,6 +166,8 @@ export type InventoryMembership = {
 type EntityBase = {
   uuid: string
   identifier: string
+  // The fixed code on printed labels; null until the entry is first printed with it.
+  label_code?: string | null
   inventory: string
   name: string
   created_at: string
@@ -410,6 +420,9 @@ export const inventoryApi = {
   // For a scan URL, which names its inventory: searches only this one, unlike lookupCode.
   lookupCodeInInventory: (identifier: string, inventoryIdentifier: string) =>
     postData<CodeLookupResult>("/api/codes/lookup/", { identifier, inventory_identifier: inventoryIdentifier }),
+  // For a label code scan URL (/i/{code}): label codes are unique in the instance, so no inventory is needed.
+  lookupLabelCode: (labelCode: string) =>
+    postData<CodeLookupResult>("/api/codes/lookup/", { label_code: labelCode }),
   magicImport: (inventory: string, image: File, provider: string | null) => {
     const payload = new FormData()
     payload.append("inventory", inventory)
@@ -429,8 +442,8 @@ export const inventoryApi = {
     const result = await patchData<EntryRecord>(`${entryEndpoint(kind)}${uuid}/`, toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
-  updateInventory: (inventory: string, name: string) =>
-    patchData<Inventory>(`/api/inventories/${inventory}/`, { name }),
+  updateInventory: (inventory: string, changes: Partial<Pick<Inventory, "name" | "label_code_grouping">>) =>
+    patchData<Inventory>(`/api/inventories/${inventory}/`, changes),
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>
     patchData<ThirdPartyProvider>(`/api/third-party-providers/${uuid}/`, payload),
   uploadArticleAttachment: (entry: string, file: File) => {

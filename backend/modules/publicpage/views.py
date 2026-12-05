@@ -44,9 +44,15 @@ class PublicPageSettingsView(APIView):
         return Response(status=204)
 
 
-def get_public_entry(inventory, identifier):
-    """The opted-in entry for a scan URL. Unknown codes and entries without opt-in get the same 404."""
-    entry = CodeLookupView.find_by_inventory_and_identifier(identifier, inventory, Inventory.objects.all())
+def get_public_entry(inventory=None, identifier=None, code=None):
+    """The opted-in entry for a scan URL, /i/<inventory>/<identifier> or /i/<code> with a label code.
+
+    Unknown codes and entries without opt-in get the same 404.
+    """
+    if code is not None:
+        entry = CodeLookupView.find_by_label_code(code, Inventory.objects.all())
+    else:
+        entry = CodeLookupView.find_by_inventory_and_identifier(identifier, inventory, Inventory.objects.all())
     page = PublicPage.objects.filter(entry=entry).select_related("entry__inventory").first() if entry else None
     if page is None:
         raise Http404
@@ -60,8 +66,8 @@ class PublicView(APIView):
 
 
 class PublicPageView(PublicView):
-    def get(self, request, inventory, identifier):
-        page = get_public_entry(inventory, identifier)
+    def get(self, request, **scan):
+        page = get_public_entry(**scan)
         return Response({
             "name": page.entry.name if page.show_name else None,
             "has_photo": bool(page.show_photo and page.entry.image),
@@ -71,8 +77,8 @@ class PublicPageView(PublicView):
 
 
 class PublicPhotoView(PublicView):
-    def get(self, request, inventory, identifier):
-        page = get_public_entry(inventory, identifier)
+    def get(self, request, **scan):
+        page = get_public_entry(**scan)
         if not (page.show_photo and page.entry.image):
             raise Http404
         return FileResponse(page.entry.image.open("rb"))
@@ -92,8 +98,8 @@ class ContactSerializer(serializers.Serializer):
 class PublicContactView(PublicView):
     throttle_classes = (ContactThrottle,)
 
-    def post(self, request, inventory, identifier):
-        page = get_public_entry(inventory, identifier)
+    def post(self, request, **scan):
+        page = get_public_entry(**scan)
         if not page.allow_contact:
             raise Http404
         serializer = ContactSerializer(data=request.data)

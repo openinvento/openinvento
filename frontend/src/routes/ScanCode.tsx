@@ -8,13 +8,13 @@ import { inventoryApi } from "@/utils/api/inventory"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 
 /**
- * Target of the URL in a QR code, /i/:inventory/:identifier, opened by any camera app.
+ * Target of the URL in a QR code, /i/:code with a label code or /i/:inventory/:identifier, opened by any camera app.
  * Forwards to the page of the entry. It is replaced in the history, so going back does not land
  * here and forward again. Rendered outside AppLayout, which loads the newly selected inventory
  * when it mounts after the redirect.
  */
 export default function ScanCode() {
-  const { inventory, identifier } = useParams()
+  const { code, inventory, identifier } = useParams()
   const navigate = useNavigate()
   const { t } = useTranslation()
   const [notFound, setNotFound] = useState(false)
@@ -24,7 +24,9 @@ export default function ScanCode() {
     void (async () => {
       try {
         // A scan URL names one entry, so there is exactly one match.
-        const { matches } = await inventoryApi.lookupCodeInInventory(identifier ?? "", inventory ?? "")
+        const { matches } = code !== undefined
+          ? await inventoryApi.lookupLabelCode(code)
+          : await inventoryApi.lookupCodeInInventory(identifier ?? "", inventory ?? "")
         if (!active) return
         const target = matches[0] ? await openInventoryOfEntry(matches[0]) : null
         if (!active) return
@@ -37,7 +39,7 @@ export default function ScanCode() {
     return () => {
       active = false
     }
-  }, [inventory, identifier, navigate])
+  }, [code, inventory, identifier, navigate])
 
   if (!notFound) {
     return (

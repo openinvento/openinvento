@@ -7,7 +7,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings, Notification
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import Inventory, InventoryEntry, Label
 from test_support import CREDENTIAL
 
 from ..models import PublicPage
@@ -165,6 +165,45 @@ class PublicPageViewTests(PublicPageTestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Notification.objects.exists())
+
+
+class LabelCodePublicPageTests(PublicPageTestCase):
+    """The public page behind a label code scan URL, /i/<code>."""
+
+    def setUp(self):
+        super().setUp()
+        PublicPage.objects.create(entry=self.backpack, show_photo=True)
+        Label.objects.create(entry=self.backpack, code="G65JJKSJ")
+
+    def label_url(self, code="G65JJKSJ", suffix=""):
+        return f"/api/publicpage/label/{code}/{suffix}"
+
+    def test_shows_the_page_photo_and_contact(self):
+        self.assertEqual(self.client.get(self.label_url()).json()["name"], "Blue backpack")
+        self.assertEqual(self.client.get(self.label_url(suffix="photo/")).status_code, 200)
+        response = self.client.post(self.label_url(suffix="contact/"), {"message": "Found it"}, format="json")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(Notification.objects.filter(kind="publicpage").count(), 2)
+
+    def test_accepts_the_grouped_and_lowercase_code(self):
+        self.assertEqual(self.client.get(self.label_url("g65j-jksj")).status_code, 200)
+
+    def test_unknown_invalid_and_not_opted_in_codes_get_the_same_404(self):
+        # The drill has a valid label but no public page; K3V9TPWJ is valid but unused; the rest are invalid.
+        Label.objects.create(entry=self.drill, code="7GQ2MX43")
+
+        for code in ("7GQ2MX43", "K3V9TPWJ", "G65JJKSK", "BAG1"):
+            with self.subTest(code=code):
+                response = self.client.get(self.label_url(code))
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json(), {"detail": "Not found."})
+
+    def test_identifier_photo_is_not_mistaken_for_a_label_route(self):
+        # scan/<inventory>/<identifier>/ keeps meaning what it did, even for an entry named like a sub-route.
+        photo = InventoryEntry.objects.create(name="Photo box", type="article", identifier="photo", inventory=self.inventory)
+        PublicPage.objects.create(entry=photo)
+
+        self.assertEqual(self.client.get(self.public_url("photo")).json()["name"], "Photo box")
 
 
 class OwnerSettingsTests(PublicPageTestCase):

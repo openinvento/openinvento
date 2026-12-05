@@ -28,15 +28,20 @@ from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 
 from .barcodes import BarcodeKind, normalize
-from .code_utils import generate_codes_pdf, scan_base_url
+from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_base_url
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
+from .label_codes import get_or_create_label, normalize_label_code
+from .params import validate_inventory_uuid_param
+
 from .models import (
     ArticleAttachment,
     ArticleCategory,
     CategoryField,
     Inventory,
     InventoryEntry,
+    Label,
+    LabelCodeGrouping,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
@@ -244,9 +249,11 @@ class InventoryManageView(InventoryAccessMixin, APIView):
 
     def patch(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
+        # Only these two can be changed here; the identifier is printed on labels and stays.
+        data = {key: request.data[key] for key in ("name", "label_code_grouping") if key in request.data}
         serializer = InventorySerializer(
             inventory,
-            data={"name": request.data.get("name")},
+            data=data,
             partial=True,
             context={"request": request},
         )
@@ -346,7 +353,7 @@ class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     queryset = InventoryEntry.objects.all() # We use a base queryset here, but the actual queryset is filtered in get_queryset() based on accessible inventories and query parameters.
     serializer_class = InventoryEntrySerializer
-    select_related_fields = ("inventory", "parent", "category")
+    select_related_fields = ("inventory", "parent", "category", "label")
     prefetch_related_fields = (
         "field_values__field",
         "barcodes",
@@ -441,7 +448,7 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             inventory__in=self.get_accessible_inventories(),
             inventory__uuid=inventory,
             name__icontains=query
-        ).filter(type__in=("article", "box")).select_related("inventory", "parent", "category").prefetch_related("field_values__field", "barcodes")
+        ).filter(type__in=("article", "box")).select_related("inventory", "parent", "category", "label").prefetch_related("field_values__field", "barcodes")
         results = InventoryEntrySerializer(entries, many=True, context={"request": request}).data
         return Response(results)
 
@@ -449,10 +456,13 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 # region QR/ BARCODE VIEWS
 
 class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """Find the entries for a scanned code: an entry identifier or a product barcode.
+    """Find the entries for a scanned code: a label code, an entry identifier or a product barcode.
 
     POST body:
-    - identifier: the scanned code. Required.
+    - label_code: for a label code scan URL (/i/<label_code>). Only label codes are searched; separators,
+      lowercase and the letters Crockford reads as digits are accepted. Not combined with identifier.
+    - identifier: the scanned code. Required without label_code. A valid label code (correct check character)
+      is looked up as one first, then as an identifier, then as a barcode.
     - inventory_identifier: for a scan URL (/i/<inventory_identifier>/<identifier>), which names
       its inventory. Only this inventory's identifiers are searched. An unknown inventory and one the user
       is not a member of get the same 404, which does not reveal whether it exists.
@@ -460,21 +470,32 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
       then all other inventories the user can access.
 
     Response: {"matches": [{uuid, identifier, name, type, inventory: {uuid, name}, matched_by}]}, where
-    matched_by is "identifier" or "barcode". An identifier is unique, so it comes back alone. A barcode can be
+    matched_by is "label_code", "identifier" or "barcode". A label code and an identifier are unique, so they
+    come back alone. A barcode can be
     on several entries, so all of them come back, those of the given inventory first. No match is a 404.
     """
 
     MAX_BARCODE_MATCHES = 50
 
     def post(self, request, *args, **kwargs):
+        accessible_inventories = self.get_accessible_inventories()
+        label_code = str(request.data.get("label_code", "")).strip()
+        if label_code:
+            item = self.find_by_label_code(label_code, accessible_inventories)
+            if item is None:
+                return Response({"error": "No inventory item was found for this code."}, status=404)
+            return Response({"matches": [self.serialize_match(item, "label_code")]})
+
         code = str(request.data.get("identifier", "")).strip()
         if not code:
             return Response({"error": "identifier is required."}, status=400)
 
-        accessible_inventories = self.get_accessible_inventories()
         inventory_identifier = str(request.data.get("inventory_identifier", "")).strip()
+        label_match = None if inventory_identifier else self.find_by_label_code(code, accessible_inventories)
 
-        if inventory_identifier:
+        if label_match is not None:
+            matches = [(label_match, "label_code")]
+        elif inventory_identifier:
             item = self.find_by_inventory_and_identifier(code, inventory_identifier, accessible_inventories)
             matches = [(item, "identifier")] if item else []
         else:
@@ -505,6 +526,19 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def only_match(queryset):
         matches = list(queryset[:2])
         return matches[0] if len(matches) == 1 else None
+
+    @staticmethod
+    def find_by_label_code(value, accessible_inventories):
+        """The entry with this label code, or None. A code that fails its check is never looked up."""
+        code = normalize_label_code(value)
+        if code is None:
+            return None
+        label = (
+            Label.objects.filter(code=code, entry__inventory__in=accessible_inventories)
+            .select_related("entry__inventory")
+            .first()
+        )
+        return label.entry if label else None
 
     @classmethod
     def find_by_inventory_and_identifier(cls, code, inventory_identifier, accessible_inventories):
@@ -582,6 +616,10 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def post(self, request, *args, **kwargs):
         item_uuids = request.data.get("uuids")
+        # Per print job, never stored. A label code is created for entries that don't have one yet.
+        content = request.data.get("content", CONTENT_LABEL_CODE)
+        # Overrides the inventory's default grouping for this print job only, e.g. to suit the label size.
+        grouping = request.data.get("grouping") or None
         code_type = request.data.get("code_type", "qr")
         page_size_name = str(request.data.get("size", "a4")).lower()
         layout = request.data.get("layout", "vertical")
@@ -597,6 +635,10 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             return Response({"error": "layout must be horizontal or vertical."}, status=400)
         if error_correction not in self.error_corrections:
             return Response({"error": "error_correction must be M or L."}, status=400)
+        if content not in CONTENTS:
+            return Response({"error": "content must be label_code or identifier."}, status=400)
+        if grouping is not None and grouping not in LabelCodeGrouping.values:
+            return Response({"error": f"grouping must be one of: {', '.join(LabelCodeGrouping.values)}."}, status=400)
 
         accessible = self.get_accessible_inventories()
         selected_items = []
@@ -611,7 +653,7 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             match = InventoryEntry.objects.filter(
                 uuid=item_uuid,
                 inventory__in=accessible,
-            ).first()
+            ).select_related("inventory").first()
             if match is not None:
                 selected_items.append((match, match.type))
             if match is None:
@@ -620,6 +662,10 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if invalid_uuids:
             return Response({"error": "Some selected items are invalid or inaccessible.", "uuids": invalid_uuids}, status=400)
 
+        if content == CONTENT_LABEL_CODE:
+            for item, _ in selected_items:
+                get_or_create_label(item)
+
         pdf_buffer = generate_codes_pdf(
             selected_items,
             code_type,
@@ -627,6 +673,8 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             layout,
             error_correction=error_correction,
             use_urls=InstanceSettings.get_solo().qr_codes_include_url,
+            content=content,
+            grouping=grouping,
         )
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'

@@ -17,13 +17,18 @@ import {
 } from "@/components/ui/combobox"
 import {
   clearSelectedInventory,
+  getAvailableInventories,
   inventoryApi,
+  setAvailableInventories,
+  type Inventory,
   type InventoryMembership,
+  type LabelCodeGrouping,
   type ThirdPartyProviderConfiguration,
 } from "@/utils/api/inventory"
 import { Input } from "@/components/ui/input"
 import { getCurrentSession } from "@/utils/api/auth"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation()
@@ -80,6 +85,32 @@ export default function InventorySettingsPage() {
     }
   }
 
+  async function saveLabelCodeGrouping(grouping: LabelCodeGrouping) {
+    if (!membership) return
+    setSaving(true)
+    setError("")
+    try {
+      const updatedInventory = await inventoryApi.updateInventory(membership.inventory.uuid, { label_code_grouping: grouping })
+      // The user may have switched to another inventory while this was saving.
+      setMembership((current) =>
+        current?.inventory.uuid === updatedInventory.uuid
+          ? { ...current, inventory: { ...current.inventory, label_code_grouping: updatedInventory.label_code_grouping } }
+          : current
+      )
+      setAvailableInventories(getAvailableInventories().map((inventory: Inventory) => inventory.uuid === updatedInventory.uuid ? { ...inventory, label_code_grouping: updatedInventory.label_code_grouping } : inventory))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("settings.inventory.labelCodes.saveError"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Links like /app/inventory-settings#label-codes from other pages: the section only exists once loaded.
+  useEffect(() => {
+    if (loading || !window.location.hash) return
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+  }, [loading])
+
   async function saveProvider() {
     const configuration = configurations[configurationIndex]
     if (!membership || !configuration || !providerName.trim() || (configuration.requires_api_key && !providerKey.trim()) || (configuration.requires_model && !providerModel.trim())) return
@@ -120,8 +151,9 @@ export default function InventorySettingsPage() {
       setSaving(true)
       setError("")
       try {
-        const updatedInventory = await inventoryApi.updateInventory(membership.inventory.uuid, inventoryName)
-        setMembership((current) => current ? { ...current, inventory: updatedInventory } : current)
+        const updatedInventory = await inventoryApi.updateInventory(membership.inventory.uuid, { name: inventoryName })
+        // Only the name: a slower response must not undo a grouping saved in the meantime.
+        setMembership((current) => current?.inventory.uuid === updatedInventory.uuid ? { ...current, inventory: { ...current.inventory, name: updatedInventory.name } } : current)
         setNameChanged(false)
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
@@ -229,6 +261,24 @@ export default function InventorySettingsPage() {
                   </div>
                 </div>}
               </div>
+            </section>
+
+            <section id="label-codes" className="mb-8 grid gap-3 scroll-mt-6">
+              <div>
+                <h2 className="text-xl font-semibold">{t("settings.inventory.labelCodes.title")}</h2>
+                <p className="text-sm text-muted-foreground">{t("settings.inventory.labelCodes.description")}</p>
+              </div>
+              <label className="grid w-64 gap-1.5 text-sm text-muted-foreground">
+                {t("settings.inventory.labelCodes.grouping")}
+                <select
+                  className="h-9 w-full rounded-lg border bg-background px-2 font-mono text-foreground"
+                  value={membership.inventory.label_code_grouping}
+                  disabled={saving}
+                  onChange={(event) => void saveLabelCodeGrouping(event.target.value as LabelCodeGrouping)}
+                >
+                  {LABEL_CODE_GROUPINGS.map((grouping) => <option key={grouping} value={grouping}>{formatLabelCode("G65JJKSJ", grouping)}</option>)}
+                </select>
+              </label>
             </section>
 
             <section className="mb-8 flex items-center justify-between gap-4 my-8 mb-12 py-5">

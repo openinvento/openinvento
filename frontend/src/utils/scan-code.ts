@@ -6,15 +6,19 @@ import {
   type Shelf,
 } from "@/utils/api/inventory"
 
-// A label can contain a bare identifier or a scan URL: {SCAN_BASE_URL or APP_URL}/i/{inventory identifier}/{identifier}.
-// A product's own barcode (EAN, ISBN, PZN) is looked up like a bare identifier and can match several entries.
+// A label can contain a bare code or a scan URL: {SCAN_BASE_URL or APP_URL}/i/{label code} or, for labels
+// printed with the identifier, {SCAN_BASE_URL or APP_URL}/i/{inventory identifier}/{identifier}.
+// A bare code is looked up as a label code, an identifier or a product barcode (EAN, ISBN, PZN); a barcode
+// can match several entries.
+
+export type ScanTarget = { labelCode: string } | { inventoryIdentifier: string; identifier: string }
 
 /**
- * Reads the inventory and entry from a scan URL, or returns null for anything else, which is then
- * treated as a bare identifier. The host is ignored on purpose: labels stay readable after the
+ * Reads the label code, or the inventory and entry, from a scan URL, or returns null for anything else,
+ * which is then treated as a bare code. The host is ignored on purpose: labels stay readable after the
  * instance moves, and the result is only ever looked up here. Scanning never navigates to that host.
  */
-export function parseScanUrl(value: string) {
+export function parseScanUrl(value: string): ScanTarget | null {
   let url: URL
   try {
     url = new URL(value)
@@ -24,9 +28,10 @@ export function parseScanUrl(value: string) {
   if (url.protocol !== "http:" && url.protocol !== "https:") return null
 
   // /I/ as well: all-uppercase URLs make for smaller QR codes. Identifiers stay case-sensitive.
-  const match = url.pathname.match(/^\/[iI]\/([^/]+)\/([^/]+)$/)
+  const match = url.pathname.match(/^\/[iI]\/([^/]+)(?:\/([^/]+))?$/)
   if (!match) return null
   try {
+    if (match[2] === undefined) return { labelCode: decodeURIComponent(match[1]) }
     return { inventoryIdentifier: decodeURIComponent(match[1]), identifier: decodeURIComponent(match[2]) }
   } catch {
     return null // malformed percent-encoding
@@ -35,9 +40,10 @@ export function parseScanUrl(value: string) {
 
 export function lookupScannedCode(code: string, selectedInventory: string | null) {
   const target = parseScanUrl(code)
-  return target
-    ? inventoryApi.lookupCodeInInventory(target.identifier, target.inventoryIdentifier)
-    : inventoryApi.lookupCode(code, selectedInventory ?? "")
+  if (!target) return inventoryApi.lookupCode(code, selectedInventory ?? "")
+  return "labelCode" in target
+    ? inventoryApi.lookupLabelCode(target.labelCode)
+    : inventoryApi.lookupCodeInInventory(target.identifier, target.inventoryIdentifier)
 }
 
 /**
