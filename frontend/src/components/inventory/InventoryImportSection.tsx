@@ -52,17 +52,17 @@ export function InventoryImportSection({ inventoryUuid }: { inventoryUuid: strin
   }
 
   return (
-    <section className="mb-10 grid gap-4 rounded-xl border p-5">
+    <div className="grid gap-3">
       <div>
-        <h2 className="text-xl font-semibold">{t("settings.inventory.importTitle")}</h2>
+        <h3 className="font-medium">{t("settings.inventory.importTitle")}</h3>
         <p className="text-sm text-muted-foreground">{t("settings.inventory.importDescription")}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_1.5fr_auto]">
-        <select aria-label={t("settings.inventory.importSource")} value={importerId} onChange={(event) => { setImporterId(event.target.value); setCredentials({}); setResult(null) }} className="h-9 rounded-md border bg-background px-3 text-sm">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_repeat(2,minmax(12rem,1.5fr))_auto]">
+        <select aria-label={t("settings.inventory.importSource")} value={importerId} onChange={(event) => { setImporterId(event.target.value); setCredentials({}); setResult(null) }} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
           {IMPORTERS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         {importer?.fields.map((field) => (
-          <Input key={field.key} aria-label={t(field.label)} type={field.type}
+          <Input className="w-full" key={field.key} aria-label={t(field.label)} type={field.type}
             autoComplete={field.type === "password" ? "new-password" : field.type === "url" ? "url" : "off"}
             value={credentials[field.key] ?? ""}
             onChange={(event) => setCredentials((current) => ({ ...current, [field.key]: event.target.value }))}
@@ -72,6 +72,6 @@ export function InventoryImportSection({ inventoryUuid }: { inventoryUuid: strin
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {result !== null && <p role="status" className="text-sm text-muted-foreground">{t("settings.inventory.importSuccess", { count: result })}</p>}
-    </section>
+    </div>
   )
 }

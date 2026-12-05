@@ -739,6 +739,7 @@
       "importing": "Importing...",
       "importError": "Could not import this inventory.",
       "importSuccess": "Imported {{count}} entries.",
+      "manageInventoryData": "Manage inventory data",
       "general": "General",
       "inventoryId": "Inventory ID",
       "invitesDisabled": "Adding people is disabled for this instance.",

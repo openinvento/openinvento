@@ -737,6 +737,7 @@
       "importing": "Import läuft...",
       "importError": "Inventar konnte nicht importiert werden.",
       "importSuccess": "{{count}} Einträge importiert.",
+      "manageInventoryData": "Inventardaten verwalten",
       "general": "Allgemein",
       "inventoryId": "Inventar-ID",
       "invitesDisabled": "Das Hinzufügen von Personen ist für diese Instanz deaktiviert.",

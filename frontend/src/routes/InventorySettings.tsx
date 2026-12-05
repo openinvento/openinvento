@@ -257,17 +257,21 @@ export default function InventorySettingsPage() {
               </label>
             </section>
 
-            <section className="mb-8 flex items-center justify-between gap-4 my-8 mb-12 py-5">
-              <div>
-                <h2 className="text-xl font-semibold">{t("settings.inventory.exportTitle")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
+            <section className="mb-10 grid gap-6 rounded-xl border p-5">
+              <h2 className="text-xl font-semibold">{t("settings.inventory.manageInventoryData")}</h2>
+              <div className="gap-3 flex justify-between items-center sm:flex-wrap">
+                <div>
+                  <h3 className="font-medium">{t("settings.inventory.exportTitle")}</h3>
+                  <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
+                </div>
+                <div className="flex justify-end">
+                  <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
+                    <Download /> {exporting ? t("settings.inventory.exporting") : t("settings.inventory.exportCsv")}
+                  </Button>
+                </div>
               </div>
-              <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
-                <Download /> {exporting ? t("settings.inventory.exporting") : t("settings.inventory.exportCsv")}
-              </Button>
+              <InventoryImportSection inventoryUuid={membership.inventory.uuid} />
             </section>
-
-            <InventoryImportSection inventoryUuid={membership.inventory.uuid} />
 
             <section id="third-party-providers" className="mb-10 grid gap-4 rounded-xl scroll-mt-6">
               <div><h2 className="text-xl font-semibold">{t("settings.inventory.providers.title")}</h2><p className="text-sm text-muted-foreground">{t("settings.inventory.providers.description")}</p></div>
