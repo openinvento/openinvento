@@ -9,9 +9,10 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
+from django.utils.text import slugify
 from PIL import Image, UnidentifiedImageError
 
-from ..models import ArticleAttachment, InventoryEntry
+from ..models import ArticleAttachment, ArticleFieldValue, CategoryField, InventoryEntry
 
 API_TIMEOUT = (5, 60)
 
@@ -65,6 +66,90 @@ def _entity_details(base_url, token, entity_id):
         return response.json()
     except (requests.RequestException, ValueError) as exc:
         raise ValueError(f"Could not retrieve HomeBox entity {entity_id} and its attachments.") from exc
+
+
+def _entity_field_value(field):
+    field_type = str(field.get("type", "text")).lower()
+    if field_type == "boolean":
+        return field.get("booleanValue", False)
+    if field_type == "number":
+        return field.get("numberValue")
+    if field_type == "time":
+        value = field.get("timeValue") or field.get("textValue")
+        return str(value)[:10] if value else None
+    return field.get("textValue")
+
+
+def _field_type(field):
+    return {"text": "text", "number": "number", "boolean": "boolean", "time": "date"}.get(
+        str(field.get("type", "text")).lower(), "text"
+    )
+
+
+def _prepare_custom_fields(inventory, entity_details):
+    """Create shared inventory fields once, then return values to save per article."""
+    fields = entity_details.get("fields", [])
+    if not isinstance(fields, list):
+        return []
+    prepared = []
+    for item in fields:
+        if not isinstance(item, dict) or not str(item.get("name", "")).strip():
+            continue
+        label = str(item["name"]).strip()[:100]
+        key_base = str(item.get("key") or slugify(label))[:45] or "custom-field"
+        field_type = _field_type(item)
+        category_field = CategoryField.objects.filter(
+            inventory=inventory, category__isnull=True, key=key_base
+        ).first()
+        if category_field is None:
+            key = key_base
+            suffix = 1
+            while CategoryField.objects.filter(inventory=inventory, category__isnull=True, key=key).exists():
+                key = f"{key_base[:44]}-{suffix}"
+                suffix += 1
+            category_field = CategoryField.objects.create(
+                inventory=inventory,
+                label=label,
+                key=key,
+                field_type=field_type,
+            )
+        value = _entity_field_value(item)
+        if category_field.field_type != field_type:
+            # Keep conflicting HomeBox field names distinct instead of coercing a value into
+            # an incompatible field already used by this inventory.
+            disambiguated_label = f"{label} ({field_type})"[:100]
+            category_field = CategoryField.objects.filter(
+                inventory=inventory, category__isnull=True, label=disambiguated_label
+            ).first()
+            if category_field is None:
+                key = f"{key_base[:39]}-{field_type}"
+                suffix = 1
+                base_key = key[:45]
+                while CategoryField.objects.filter(inventory=inventory, category__isnull=True, key=key).exists():
+                    key = f"{base_key[:44]}-{suffix}"
+                    suffix += 1
+                category_field = CategoryField.objects.create(
+                    inventory=inventory,
+                    label=disambiguated_label,
+                    key=key,
+                    field_type=field_type,
+                )
+        if value is not None:
+            prepared.append((category_field, value))
+    return prepared
+
+
+def _builtin_field_values(entity_details):
+    """HomeBox exposes manufacturer/model/serial and purchase metadata as entity properties."""
+    names = {
+        "manufacturer": ("manufacturer", "manufacturer", "text"),
+        "purchaseDate": ("purchase_date", "purchase_date", "date"),
+    }
+    return [
+        {"key": field_key, "name": label, "type": field_type, "textValue": str(entity_details[key])}
+        for key, (field_key, label, field_type) in names.items()
+        if entity_details.get(key) not in (None, "", 0)
+    ]
 
 
 def _download_attachment(base_url, token, entity_id, attachment):
@@ -185,6 +270,7 @@ def import_inventory(inventory, base_url, token):
             entry = InventoryEntry(
                 inventory=inventory,
                 name=str(node["name"]).strip()[:255],
+                identifier=str(node.get("assetId") or "").strip()[:30],
                 type=node_type,
                 parent=parent,
                 description=(str(node.get("description") or "").strip()[:750] or None),
@@ -196,6 +282,15 @@ def import_inventory(inventory, base_url, token):
             if entity_id:
                 details = _entity_details(base_url, token, entity_id)
                 _save_attachments(entry, base_url, token, entity_id, details.get("attachments", []))
+                # Built-in identity/purchase metadata is presented in OpenInvento as regular
+                # global fields so it remains visible and editable alongside custom values.
+                details = {**details, "fields": [*(details.get("fields") or []), *_builtin_field_values(details)]}
+                for category_field, value in _prepare_custom_fields(inventory, details):
+                    ArticleFieldValue.objects.update_or_create(
+                        entry=entry,
+                        field=category_field,
+                        defaults={"value": value, "notify_on_date": False},
+                    )
             create_tree(_children(node), entry)
 
     with transaction.atomic():
