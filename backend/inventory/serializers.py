@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.reverse import reverse
@@ -35,7 +36,7 @@ class InventorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Inventory
-        fields = ("uuid", "name", "identifier", "updated_at", "oidc_managed")
+        fields = ("uuid", "name", "identifier", "label_code_grouping", "updated_at", "oidc_managed")
         read_only_fields = ("uuid", "identifier", "updated_at")
 
 
@@ -63,10 +64,12 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     # Replaces all barcodes of the entry: [{"kind": "ean" | "isbn" | "pzn" | "other" | "", "value": "..."}].
     # An empty kind is detected from the value.
     barcodes_input = serializers.JSONField(required=False, write_only=True, source="_barcodes")
+    # The fixed code on printed labels, or null until the entry is first printed with it.
+    label_code = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryEntry
-        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "type", "parent",
+        fields = ("uuid", "identifier", "label_code", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
                   "category_fields", "barcodes", "barcodes_input", "field_values_remove_input")
         read_only_fields = ("uuid", "created_at", "updated_at")
@@ -163,6 +166,12 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"barcodes_input": f"{value} is listed twice."})
             cleaned[value] = kind
         return [(kind, value) for value, kind in cleaned.items()]
+
+    def get_label_code(self, obj):
+        try:
+            return obj.label.code
+        except ObjectDoesNotExist:
+            return None
 
     def get_barcodes(self, obj):
         return [{"kind": barcode.kind, "value": barcode.value} for barcode in obj.barcodes.all()]

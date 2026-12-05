@@ -453,7 +453,19 @@
       "L": "Faible (code plus petit, moins tolérant aux dommages)",
       "M": "Moyenne (recommandée)"
     },
-    "identifierPrintedHint": "Les étiquettes imprimées conservent l’ancien identifiant et n’ouvrent plus cette entrée tant qu’elles ne sont pas réimprimées.",
+    "identifierPrintedHint": "Les étiquettes imprimées avec l’identifiant conservent l’ancien et n’ouvrent plus cette entrée tant qu’elles ne sont pas réimprimées. Les étiquettes avec un code d’étiquette continuent de fonctionner.",
+    "content": "Contenu",
+    "contents": {
+      "label_code": "Code d’étiquette (recommandé)",
+      "identifier": "Identifiant"
+    },
+    "labelCodeHint": "Un code fixe qui continue de fonctionner si l’identifiant change ou si l’entrée est déplacée. Imprimé sous la forme {{grouping}}.",
+    "identifierHint": "Les étiquettes avec l’identifiant ne fonctionnent plus lorsqu’il change.",
+    "advanced": "Avancé",
+    "grouping": "Regroupement",
+    "defaultGrouping": "Par défaut de l’inventaire ({{grouping}})",
+    "groupingHint": "S’applique uniquement à cette impression, par exemple selon la taille de l’étiquette. Le scan n’est pas affecté.",
+    "changeDefaultGrouping": "Modifier la valeur par défaut",
     "codeType": "Type de code",
     "codeTypes": {
       "barcode": "Code-barres",
@@ -670,7 +682,7 @@
     },
     "adminTab": "Paramètres d’administration (instance)",
     "qrCodesIncludeUrl": "URL dans les codes QR",
-    "qrCodesIncludeUrlDescription": "Les codes QR contiennent un lien vers l’entrée, que toute application d’appareil photo peut ouvrir. Ils utilisent SCAN_BASE_URL si elle est définie, sinon APP_URL. Sans aucune des deux, ils ne contiennent que l’identifiant. Les codes-barres contiennent toujours l’identifiant.",
+    "qrCodesIncludeUrlDescription": "Les codes QR contiennent un lien vers l’entrée, que toute application d’appareil photo peut ouvrir. Ils utilisent SCAN_BASE_URL si elle est définie, sinon APP_URL. Sans aucune des deux, ils ne contiennent que le code choisi à l’impression (code d’étiquette ou identifiant). Les codes-barres ne contiennent jamais de lien, seulement ce code.",
     "allowEmailLogin": "Autoriser la connexion par adresse e-mail",
     "allowEmailLoginDescription": "Lorsqu’elle est activée, les utilisateurs peuvent se connecter avec leur adresse e-mail en plus de leur nom d’utilisateur.",
     "apiKeys": {
@@ -717,6 +729,12 @@
       "general": "Général",
       "inventoryId": "ID de l’inventaire",
       "invitesDisabled": "L’ajout de personnes est désactivé pour cette instance.",
+      "labelCodes": {
+        "title": "Codes d’étiquette",
+        "description": "Les codes d’étiquette sont créés lors de la première impression d’une entrée avec un tel code et ne changent jamais. Choisissez leur regroupement par défaut dans le texte des étiquettes ; chaque impression peut le modifier. Le scan n’est pas affecté.",
+        "grouping": "Regroupement par défaut",
+        "saveError": "Impossible d’enregistrer le regroupement."
+      },
       "loadError": "Impossible de charger les paramètres de l’inventaire.",
       "loading": "Chargement des paramètres de l’inventaire…",
       "managedBySso": "Les membres de cet inventaire sont gérés par l’authentification unique. Ils changent lorsqu’une personne rejoint ou quitte le groupe chez le fournisseur d’identité et se reconnecte. Les membres qui ne se connectent pas par l’authentification unique peuvent être retirés ici.",

@@ -11,6 +11,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, A5, LETTER
 from reportlab.pdfgen import canvas
 
+from .label_codes import format_label_code
+
 
 # Characters a QR code stores in alphanumeric mode (5.5 bits each instead of 8). It has no lowercase.
 UPPERCASE_IDENTIFIER = re.compile(r"[0-9A-Z]+")
@@ -44,10 +46,46 @@ def scan_url(item) -> str:
     return f"{base_url}/i/{quote(inventory_identifier, safe='')}/{quote(identifier, safe='')}"
 
 
-def qr_code_value(item, use_urls: bool) -> str:
-    """The scan URL, or the identifier alone if there is no base URL or the identifier can't be part of a URL."""
+def label_code_scan_url(code: str) -> str:
+    """The URL of a label code for a QR code: {base URL}/i/{code}, all uppercase when the origin allows it."""
+    base_url = scan_base_url()
+    origin = base_url.upper()
+    if UPPERCASE_ORIGIN.fullmatch(origin):
+        return f"{origin}/I/{code}"
+    return f"{base_url}/i/{code}"
+
+
+# What a label's QR code and barcode contain: the entry's fixed label code (default) or its editable identifier.
+CONTENT_LABEL_CODE = "label_code"
+CONTENT_IDENTIFIER = "identifier"
+CONTENTS = (CONTENT_LABEL_CODE, CONTENT_IDENTIFIER)
+
+
+def qr_code_value(item, use_urls: bool, content: str = CONTENT_IDENTIFIER) -> str:
+    """The scan URL, or the bare code if there is no base URL or the identifier can't be part of a URL.
+
+    With content="label_code" the entry must have a label (label_codes.get_or_create_label).
+    """
+    if content == CONTENT_LABEL_CODE:
+        code = item.label.code
+        return label_code_scan_url(code) if use_urls and scan_base_url() else code
     linkable = item.identifier not in DOT_SEGMENTS and item.inventory.identifier not in DOT_SEGMENTS
     return scan_url(item) if use_urls and scan_base_url() and linkable else item.identifier
+
+
+def barcode_value(item, content: str = CONTENT_IDENTIFIER) -> str:
+    """What a 1D barcode holds: always the bare code, never a URL."""
+    return item.label.code if content == CONTENT_LABEL_CODE else item.identifier
+
+
+def printed_code(item, content: str = CONTENT_IDENTIFIER, grouping: str | None = None) -> str:
+    """The code as printed for people to read.
+
+    A label code is grouped as given for this print job, otherwise as the entry's inventory sets it by default.
+    """
+    if content == CONTENT_LABEL_CODE:
+        return format_label_code(item.label.code, grouping or item.inventory.label_code_grouping)
+    return item.identifier
 
 
 def generate_codes_pdf(
@@ -57,6 +95,8 @@ def generate_codes_pdf(
     layout: str,
     error_correction: str = "M",
     use_urls: bool = False,
+    content: str = CONTENT_IDENTIFIER,
+    grouping: str | None = None,
 ) -> BytesIO:
     page_sizes = {"a4": A4, "a5": A5, "letter": LETTER}
     page_width, page_height = page_sizes[size]
@@ -82,10 +122,10 @@ def generate_codes_pdf(
         pdf.setFont("Helvetica-Bold", 10)
         pdf.drawCentredString(origin_x + cell_width / 2, origin_y + cell_height - 20, str(label)[:32])
         pdf.setFont("Helvetica", 7)
-        pdf.drawCentredString(origin_x + cell_width / 2, origin_y + 10, f"{object_type}: {item.identifier}")
+        pdf.drawCentredString(origin_x + cell_width / 2, origin_y + 10, f"{object_type}: {printed_code(item, content, grouping)}")
 
         if code_type == "qr":
-            code = QrCodeWidget(qr_code_value(item, use_urls), barLevel=error_correction)
+            code = QrCodeWidget(qr_code_value(item, use_urls, content), barLevel=error_correction)
             bounds = code.getBounds()
             code_width = bounds[2] - bounds[0]
             code_height = bounds[3] - bounds[1]
@@ -105,7 +145,7 @@ def generate_codes_pdf(
         else:
             code = createBarcodeDrawing(
                 "Code128",
-                value=item.identifier,
+                value=barcode_value(item, content),
                 barHeight=cell_height * 0.38,
                 barWidth=1.0,
             )
