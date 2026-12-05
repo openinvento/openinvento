@@ -16,12 +16,15 @@ import {
 import { useNavigate } from "react-router"
 import { createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey } from "@/utils/api/settings"
 import { Switch } from "@/components/ui/switch"
+import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
+import { SettingsMenu } from "@/components/settings/SettingsMenu"
 
 type ThemeOption = "light" | "dark" | "system"
 
 export default function UserSettings() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [menuSection, setMenuSection] = useState<string | null>(null)
   
   const [username, setUsername] = useState("")
   const [name, setName] = useState("")
@@ -175,9 +178,21 @@ export default function UserSettings() {
     }
   }
 
-  return (
+  const menuItems = [
+    { id: "account", label: t("settings.personalAccount"), description: t("settings.personalAccountDescription"), icon: UserRound },
+    { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
+    { id: "ui", label: t("settings.UISettings"), description: t("settings.uiSettingsDescription"), icon: Palette },
+  ]
+
+  return menuSection === null ? (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">{t("settings.userSettingsDescription")}</p>
+      <SettingsMenu items={menuItems} ariaLabel={t("settings.userTab")} onSelect={setMenuSection} />
+    </div>
+  ) : (
     <div className="flex flex-col gap-6">
-      <section className="border-b pb-7">
+      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => setMenuSection(null)}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
           <div className="mb-5">
             <h2 className="text-xl font-semibold">
@@ -266,9 +281,9 @@ export default function UserSettings() {
             </Button>
           </div>
         </form>
-      </section>
+      </section>}
 
-      <section className="border-b pb-7">
+      {menuSection === "api-keys" && <section className="border-b pb-7">
         <div className="mb-5">
           <h2 className="text-xl font-semibold">{t("settings.apiKeys.title")}</h2>
           <p className="text-sm text-muted-foreground">{t("settings.apiKeys.description")}</p>
@@ -308,10 +323,10 @@ export default function UserSettings() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
 
-      <h2 className="text-xl font-semibold">{t("settings.UISettings")}</h2>
+      {menuSection === "ui" && <section className="grid gap-6">
       <section className="border-b pb-7">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -355,6 +370,7 @@ export default function UserSettings() {
         </div>
 
       </div>
+      </section>}
     </div>
   )
 }
