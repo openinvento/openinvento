@@ -123,7 +123,7 @@ export default function MagicArticleImportPage() {
             <label className="mb-2 block text-sm font-medium" htmlFor="magic-provider">{t("providerSelection.magicLabel")}</label>
             <div className="mb-4 flex flex-wrap gap-2">
               <div className="min-w-64 flex-1"><ThirdPartyProviderSelector id="magic-provider" label={t("providerSelection.magicLabel")} emptyLabel={t("providerSelection.noneConfigured")} providers={providers} providerId={providerId} onProviderChange={setProviderId} /></div>
-              <Button variant="outline" onClick={() => navigate("/app/inventory-settings#third-party-providers")}>
+              <Button variant="outline" onClick={() => navigate("/app/inventory-settings/providers")}>
                 <PlusIcon />{t("providerSelection.addProvider")}
               </Button>
             </div>
