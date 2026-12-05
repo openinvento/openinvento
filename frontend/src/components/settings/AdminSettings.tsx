@@ -38,7 +38,7 @@ const emptyForm: UserForm = {
   is_superuser: false,
 }
 
-export default function AdminSettings() {
+export default function AdminSettings({ onSectionChange }: { onSectionChange?: (open: boolean) => void }) {
   const { t } = useTranslation()
   const [menuSection, setMenuSection] = useState<string | null>(null)
   const [allowEmailLogin, setAllowEmailLogin] = useState(false)
@@ -232,11 +232,11 @@ export default function AdminSettings() {
   return menuSection === null ? (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t("settings.admin.settingsDescription")}</p>
-      <SettingsMenu items={menuItems} ariaLabel={t("settings.adminTab")} onSelect={setMenuSection} />
+      <SettingsMenu items={menuItems} ariaLabel={t("settings.adminTab")} onSelect={(id) => { setMenuSection(id); onSectionChange?.(true) }} />
     </div>
   ) : (
     <div className="flex flex-col gap-8">
-      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => setMenuSection(null)}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => { setMenuSection(null); onSectionChange?.(false) }}><ArrowLeft />{t("settings.settingsOverview")}</Button>
       {activeSection && <header className="border-b pb-5">
         <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>

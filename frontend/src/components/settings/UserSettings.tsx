@@ -21,7 +21,7 @@ import { SettingsMenu } from "@/components/settings/SettingsMenu"
 
 type ThemeOption = "light" | "dark" | "system"
 
-export default function UserSettings() {
+export default function UserSettings({ onSectionChange }: { onSectionChange?: (open: boolean) => void }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [menuSection, setMenuSection] = useState<string | null>(null)
@@ -188,23 +188,23 @@ export default function UserSettings() {
   return menuSection === null ? (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t("settings.userSettingsDescription")}</p>
-      <SettingsMenu items={menuItems} ariaLabel={t("settings.userTab")} onSelect={setMenuSection} />
+      <SettingsMenu items={menuItems} ariaLabel={t("settings.userTab")} onSelect={(id) => { setMenuSection(id); onSectionChange?.(true) }} />
     </div>
   ) : (
     <div className="flex flex-col gap-6">
-      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => setMenuSection(null)}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => { setMenuSection(null); onSectionChange?.(false) }}><ArrowLeft />{t("settings.settingsOverview")}</Button>
       {activeSection && <header className="border-b pb-5">
         <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
       </header>}
       {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
-          <Button variant="outline" className="px-10" onClick={handleLogout}>
+          <Button variant="outline" className="px-10 w-full" onClick={handleLogout}>
             Logout
           </Button>
         </div>
 
-        <form onSubmit={handleAccountSubmit} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleAccountSubmit} className="grid gap-4 mt-8 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="account-username">
               {t("settings.accountUsername")}
