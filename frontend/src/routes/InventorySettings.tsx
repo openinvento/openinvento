@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router"
-import { Copy, Download, KeyRound, Plus, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus } from "lucide-react"
+import { useNavigate, useParams } from "react-router"
+import { ArrowLeft, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -26,13 +26,16 @@ import {
   type ThirdPartyProviderConfiguration,
 } from "@/utils/api/inventory"
 import { Input } from "@/components/ui/input"
+import { InventoryImportSection } from "@/components/inventory/InventoryImportSection"
 import { getCurrentSession } from "@/utils/api/auth"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
+import { SettingsMenu } from "@/components/settings/SettingsMenu"
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { section } = useParams<{ section?: string }>()
   const { selectedInventoryUuid } = useSelectedInventory()
   const [membership, setMembership] = useState<InventoryMembership | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -100,11 +103,9 @@ export default function InventorySettingsPage() {
     }
   }
 
-  // Links like /app/inventory-settings#label-codes from other pages: the section only exists once loaded.
   useEffect(() => {
-    if (loading || !window.location.hash) return
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
-  }, [loading])
+    if (window.location.hash === "#third-party-providers") navigate("/app/inventory-settings/providers", { replace: true })
+  }, [navigate])
 
   async function saveProvider() {
     const configuration = configurations[configurationIndex]
@@ -213,14 +214,31 @@ export default function InventorySettingsPage() {
     }
   }
 
+
+  const sections = [
+    { id: "general", label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
+    { id: "label-codes", label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), icon: QrCode },
+    { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
+    { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), icon: Plug, count: providers.length },
+    { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
+    { id: "danger", label: t("settings.inventory.dangerZone"), description: t("settings.inventory.dangerMenuDescription"), icon: TriangleAlert },
+  ]
+  const currentSection = sections.find((item) => item.id === section)
+
   return (
-    <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name}>
+    <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name} headingless={Boolean(section)}>
       {error && <p className="mb-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {loading ? <p className="text-sm text-muted-foreground">{t("settings.inventory.loading")}</p> : membership && (
-        <div className="flex flex-col gap-8">
-          <section>
+        !section ? <>
+          <SettingsMenu items={sections} ariaLabel={t("settings.inventory.title")} onSelect={(id) => navigate(`/app/inventory-settings/${id}`)} />
+        </> : !currentSection ? <p className="text-sm text-muted-foreground">{t("settings.inventory.sectionNotFound")}</p> : <div className="flex flex-col gap-8">
+          <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => navigate("/app/inventory-settings")}><ArrowLeft />{t("settings.inventory.settingsOverview")}</Button>
+          <header className="border-b pb-5">
+            <h2 className="text-2xl font-semibold tracking-tight">{currentSection.label}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{currentSection.description}</p>
+          </header>
+          {section === "general" && <div>
             <section className="mb-5">
-              <h2 className="text-xl mb-2 font-semibold">{t("settings.inventory.general")}</h2>
               <div className="flex flex-col gap-4 lg:flex-row lg:gap-8">
                 <div>
                   <label htmlFor="inventoryName" className="text-sm text-muted-foreground">{t("settings.inventory.name")}</label>
@@ -236,12 +254,9 @@ export default function InventorySettingsPage() {
                 </div>}
               </div>
             </section>
+          </div>}
 
-            <section id="label-codes" className="mb-8 grid gap-3 scroll-mt-6">
-              <div>
-                <h2 className="text-xl font-semibold">{t("settings.inventory.labelCodes.title")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.inventory.labelCodes.description")}</p>
-              </div>
+            {section === "label-codes" && <section id="label-codes" className="grid gap-3">
               <label className="grid w-64 gap-1.5 text-sm text-muted-foreground">
                 {t("settings.inventory.labelCodes.grouping")}
                 <select
@@ -253,20 +268,24 @@ export default function InventorySettingsPage() {
                   {LABEL_CODE_GROUPINGS.map((grouping) => <option key={grouping} value={grouping}>{formatLabelCode("G65JJKSJ", grouping)}</option>)}
                 </select>
               </label>
-            </section>
+            </section>}
 
-            <section className="mb-8 flex items-center justify-between gap-4 my-8 mb-12 py-5">
-              <div>
-                <h2 className="text-xl font-semibold">{t("settings.inventory.exportTitle")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
+            {section === "data" && <section className="grid gap-6">
+              <div className="gap-3 flex justify-between items-center sm:flex-wrap mb-5">
+                <div>
+                  <h2 className="text-xl font-semibold">{t("settings.inventory.exportTitle")}</h2>
+                  <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
+                </div>
+                <div className="flex justify-end">
+                  <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
+                    <Download /> {exporting ? t("settings.inventory.exporting") : t("settings.inventory.exportCsv")}
+                  </Button>
+                </div>
               </div>
-              <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
-                <Download /> {exporting ? t("settings.inventory.exporting") : t("settings.inventory.exportCsv")}
-              </Button>
-            </section>
+              <InventoryImportSection inventoryUuid={membership.inventory.uuid} />
+            </section>}
 
-            <section id="third-party-providers" className="mb-10 grid gap-4 rounded-xl scroll-mt-6">
-              <div><h2 className="text-xl font-semibold">{t("settings.inventory.providers.title")}</h2><p className="text-sm text-muted-foreground">{t("settings.inventory.providers.description")}</p></div>
+            {section === "providers" && <section id="third-party-providers" className="grid gap-4">
               {providers.map((configured) => <div key={configured.uuid} className="flex items-center justify-between rounded-lg bg-muted/30 px-4 py-3"><div className="flex items-center gap-3">{configured.has_api_key && <KeyRound className="size-4" />}<div><p className="font-medium">{configured.name} · {configurations.find((item) => item.provider === configured.provider && item.type === configured.type)?.display_name ?? configured.provider}</p><p className="text-xs text-muted-foreground">{configurations.find((item) => item.provider === configured.provider && item.type === configured.type)?.type_label ?? configured.type}{configured.has_api_key ? ` · ${t("settings.inventory.providers.keySaved")}` : ""}</p></div></div><Button type="button" variant="ghost" size="icon-sm" aria-label={t("settings.inventory.providers.remove")} disabled={saving} onClick={() => void removeProvider(configured.uuid)}><Trash2 className="text-destructive" /></Button></div>)}
               
               <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_1.5fr_auto]">
@@ -304,12 +323,10 @@ export default function InventorySettingsPage() {
                 {configurations[configurationIndex]?.provider === "ollama" && <p className="text-sm text-muted-foreground sm:col-span-full">{t("settings.inventory.providers.ollamaUrlNotice")}</p>}
 
               </div>
-            </section>
+            </section>}
 
+            {section === "members" && <>
             <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold">{t("settings.inventory.members")}</h2>
-              </div>
               {membership.can_invite && <div className="flex gap-2">
                 <select value={selectedUser} onChange={(event) => setSelectedUser(event.target.value)} className="h-9 min-w-48 rounded-md border bg-background px-3 text-sm" aria-label={t("settings.inventory.selectPerson")} disabled={saving || membership.available_users.length === 0}>
                   <option value="">{t("settings.inventory.selectPerson")}</option>
@@ -339,8 +356,8 @@ export default function InventorySettingsPage() {
                 </tbody>
               </table>
             </div>
-          </section>
-          <section className="rounded-xl border border-destructive/40 p-5">
+            </>}
+          {section === "danger" && <section className="rounded-xl border border-destructive/40 p-5">
             <div className="flex items-center gap-3 justify-between">
               <div className="flex items-center gap-3">
                 <TriangleAlert className=" size-5 text-destructive" />
@@ -350,7 +367,7 @@ export default function InventorySettingsPage() {
               {(!membership.inventory.oidc_managed || isAdmin) && <Button variant="destructive" className="px-10" onClick={() => void deleteInventory()} disabled={saving}>{t("settings.inventory.deleteInventory")}</Button>}
             </div>
             {membership.inventory.oidc_managed && <p className="mt-3 text-sm text-muted-foreground">{t(isAdmin ? "settings.inventory.deleteManagedAdminWarning" : "settings.inventory.deleteManagedHint")}</p>}
-          </section>
+          </section>}
         </div>
       )}
     </BaseScreen>

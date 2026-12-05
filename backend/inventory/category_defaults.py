@@ -2,6 +2,8 @@
 
 DEFAULT_FIELDS = (
     {"key": "minimum_quantity", "label": "minimum_quantity", "field_type": "number"},
+    {"key": "purchase_date", "label": "purchase_date", "field_type": "date"},
+    {"key": "manufacturer", "label": "manufacturer", "field_type": "text"},
     {
         "key": "stock_level",
         "label": "stock_level",

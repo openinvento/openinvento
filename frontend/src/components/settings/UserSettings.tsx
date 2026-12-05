@@ -16,12 +16,15 @@ import {
 import { useNavigate } from "react-router"
 import { createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey } from "@/utils/api/settings"
 import { Switch } from "@/components/ui/switch"
+import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
+import { SettingsMenu } from "@/components/settings/SettingsMenu"
 
 type ThemeOption = "light" | "dark" | "system"
 
-export default function UserSettings() {
+export default function UserSettings({ onSectionChange }: { onSectionChange?: (open: boolean) => void }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [menuSection, setMenuSection] = useState<string | null>(null)
   
   const [username, setUsername] = useState("")
   const [name, setName] = useState("")
@@ -175,24 +178,33 @@ export default function UserSettings() {
     }
   }
 
-  return (
+  const menuItems = [
+    { id: "account", label: t("settings.personalAccount"), description: t("settings.personalAccountDescription"), icon: UserRound },
+    { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
+    { id: "ui", label: t("settings.UISettings"), description: t("settings.uiSettingsDescription"), icon: Palette },
+  ]
+  const activeSection = menuItems.find((item) => item.id === menuSection)
+
+  return menuSection === null ? (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">{t("settings.userSettingsDescription")}</p>
+      <SettingsMenu items={menuItems} ariaLabel={t("settings.userTab")} onSelect={(id) => { setMenuSection(id); onSectionChange?.(true) }} />
+    </div>
+  ) : (
     <div className="flex flex-col gap-6">
-      <section className="border-b pb-7">
+      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => { setMenuSection(null); onSectionChange?.(false) }}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      {activeSection && <header className="border-b pb-5">
+        <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
+      </header>}
+      {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
-          <div className="mb-5">
-            <h2 className="text-xl font-semibold">
-              {t("settings.personalAccount")}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.personalAccountDescription")}
-            </p>
-          </div>
-          <Button variant="outline" className="px-10" onClick={handleLogout}>
+          <Button variant="outline" className="px-10 w-full" onClick={handleLogout}>
             Logout
           </Button>
         </div>
 
-        <form onSubmit={handleAccountSubmit} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleAccountSubmit} className="grid gap-4 mt-8 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="account-username">
               {t("settings.accountUsername")}
@@ -266,13 +278,9 @@ export default function UserSettings() {
             </Button>
           </div>
         </form>
-      </section>
+      </section>}
 
-      <section className="border-b pb-7">
-        <div className="mb-5">
-          <h2 className="text-xl font-semibold">{t("settings.apiKeys.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("settings.apiKeys.description")}</p>
-        </div>
+      {menuSection === "api-keys" && <section className="border-b pb-7">
         {apiKeyValue && (
           <div className="mb-4 rounded-md border bg-muted/30 p-4">
             <p className="mb-2 text-sm font-medium">{t("settings.apiKeys.createdOnce")}</p>
@@ -308,10 +316,10 @@ export default function UserSettings() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
 
-      <h2 className="text-xl font-semibold">{t("settings.UISettings")}</h2>
+      {menuSection === "ui" && <section className="grid gap-6">
       <section className="border-b pb-7">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -355,6 +363,7 @@ export default function UserSettings() {
         </div>
 
       </div>
+      </section>}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Download, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, X } from "lucide-react"
+import { ArrowLeft, Blocks, Download, Pencil, Plus, RefreshCw, Settings2, ShieldCheck, Trash2, Users, Wrench, X } from "lucide-react"
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -18,6 +18,7 @@ import {
 } from "@/utils/api/settings"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
+import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { Switch } from "../ui/switch"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
@@ -37,8 +38,9 @@ const emptyForm: UserForm = {
   is_superuser: false,
 }
 
-export default function AdminSettings() {
+export default function AdminSettings({ onSectionChange }: { onSectionChange?: (open: boolean) => void }) {
   const { t } = useTranslation()
+  const [menuSection, setMenuSection] = useState<string | null>(null)
   const [allowEmailLogin, setAllowEmailLogin] = useState(false)
   const [qrCodesIncludeUrl, setQrCodesIncludeUrl] = useState(true)
   // The switch stays disabled until the stored value is known, so a click can't be overwritten by the load.
@@ -219,8 +221,27 @@ export default function AdminSettings() {
     }
   }
 
-  return (
+  const menuItems = [
+    { id: "general", label: t("settings.admin.generalSettings"), description: t("settings.admin.generalSettingsDescription"), icon: Settings2 },
+    { id: "modules", label: t("settings.admin.modules.title"), description: t("settings.admin.modules.description"), icon: Blocks },
+    { id: "maintenance", label: t("settings.admin.maintenance"), description: t("settings.admin.maintenanceDescription"), icon: Wrench },
+    { id: "users", label: t("settings.admin.userManagement"), description: t("settings.admin.userManagementDescription"), icon: Users, count: users.length },
+  ]
+  const activeSection = menuItems.find((item) => item.id === menuSection)
+
+  return menuSection === null ? (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">{t("settings.admin.settingsDescription")}</p>
+      <SettingsMenu items={menuItems} ariaLabel={t("settings.adminTab")} onSelect={(id) => { setMenuSection(id); onSectionChange?.(true) }} />
+    </div>
+  ) : (
     <div className="flex flex-col gap-8">
+      <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => { setMenuSection(null); onSectionChange?.(false) }}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      {activeSection && <header className="border-b pb-5">
+        <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
+      </header>}
+      {menuSection === "general" && <>
       <section className="border-b pb-7">
         <div className="mb-4 flex items-start gap-3">
           <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">
@@ -265,12 +286,9 @@ export default function AdminSettings() {
           </FieldLabel>
         </Field>
       </section>
+      </>}
 
-      <section className="border-b pb-7">
-        <div className="mb-4">
-          <h2 className="font-semibold">{t("settings.admin.modules.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("settings.admin.modules.description")}</p>
-        </div>
+      {menuSection === "modules" && <section className="border-b pb-7">
         {availableModules.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("settings.admin.modules.noAvailableModules")}</p>
         ) : (
@@ -289,8 +307,9 @@ export default function AdminSettings() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
+      {menuSection === "maintenance" && <>
       <section className="flex items-center justify-between gap-4 border-b pb-7">
         <div>
           <h2 className="font-semibold">{t("settings.admin.backupTitle")}</h2>
@@ -343,14 +362,10 @@ export default function AdminSettings() {
           </div>
         )}
       </section>
+      </>}
 
-      <section>
+      {menuSection === "users" && <section>
         <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="mt-1 text-xl font-semibold">
-              {t("settings.admin.userManagement")}
-            </h2>
-          </div>
           <Button className="px-10" onClick={openAddForm}>
             <Plus />
             {t("settings.admin.addUser")}
@@ -576,7 +591,7 @@ export default function AdminSettings() {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import json
 import os
 import tempfile
 import uuid
@@ -30,8 +29,8 @@ from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 from .barcodes import BarcodeKind, normalize
 from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_base_url
 from .export_utils import generate_inventory_csv_export
+from .importers import import_inventory
 from .label_codes import get_or_create_label, normalize_label_code
-from .params import validate_inventory_uuid_param
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -41,6 +40,7 @@ from .models import (
     Label,
     LabelCodeGrouping,
 )
+from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
 from .serializers import (
     ArticleAttachmentSerializer,
@@ -283,6 +283,24 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         response = FileResponse(archive_file, content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="inventory-{inventory.uuid}-csv-export.zip"'
         return response
+
+
+class ImportInventoryView(InventoryAccessMixin, APIView):
+    permission_classes = (IsAuthenticated, IsInventoryMember)
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+        source = request.data.get("source")
+        if source != "homebox":
+            raise ValidationError({"source": "Unsupported import source."})
+        credentials = request.data.get("credentials", {})
+        if not isinstance(credentials, dict):
+            raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
+        try:
+            result = import_inventory(source, inventory, credentials)
+        except ValueError as exc:
+            raise ValidationError({"import": str(exc)}) from exc
+        return Response(result)
 
 # endregion Inventory Settings/ Management Views
 

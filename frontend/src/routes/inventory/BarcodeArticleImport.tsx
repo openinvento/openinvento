@@ -135,7 +135,7 @@ export default function BarcodeArticleImportPage() {
             <label className="mb-2 block text-sm font-medium" htmlFor="barcode-provider">{t("providerSelection.barcodeLabel")}</label>
             <div className="flex flex-wrap gap-2">
               <div className="min-w-64 flex-1"><ThirdPartyProviderSelector id="barcode-provider" label={t("providerSelection.barcodeLabel")} emptyLabel={t("providerSelection.noneConfigured")} providers={providers} providerId={providerId} onProviderChange={setProviderId} /></div>
-              <Button variant="outline" onClick={() => navigate("/app/inventory-settings#third-party-providers")}>
+              <Button variant="outline" onClick={() => navigate("/app/inventory-settings/providers")}>
                 <PlusIcon />{t("providerSelection.addProvider")}
               </Button>
             </div>
