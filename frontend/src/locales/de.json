@@ -4,7 +4,8 @@
   },
   "actions": {
     "delete": "Löschen",
-    "rename": "Umbenennen"
+    "rename": "Umbenennen",
+    "cancel": "Abbrechen"
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -831,5 +832,13 @@
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
     "settings": "Einstellungen"
+  },
+  "inventorySwitcher": {
+    "create": "Inventar erstellen",
+    "createTitle": "Neues Inventar erstellen",
+    "createDescription": "Gib deinem Inventar einen Namen. Mitglieder kannst du sp?ter in den Inventareinstellungen einladen.",
+    "name": "Inventarname",
+    "creating": "Wird erstellt?",
+    "createError": "Inventar konnte nicht erstellt werden."
   }
 }

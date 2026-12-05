@@ -14,12 +14,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { ChevronDownIcon, LogOutIcon } from "lucide-react"
+import { ChevronDownIcon, LogOutIcon, PlusIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { logout } from "@/utils/api/auth"
 import { useNavigate } from "react-router"
 import { setSelectedInventory, type Inventory } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { CreateInventoryDialog } from "@/components/inventory/create-inventory-dialog"
+import * as React from "react"
 
 export function AccountSidebarManager({
   userName,
@@ -32,6 +34,7 @@ export function AccountSidebarManager({
     useSelectedInventory()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const [createOpen, setCreateOpen] = React.useState(false)
 
   if (!activeInventory) {
     return null
@@ -113,6 +116,10 @@ export function AccountSidebarManager({
                   </span>
                 </DropdownMenuItem>
               ))}
+              <DropdownMenuItem className="gap-2 p-2" onClick={() => setCreateOpen(true)}>
+                <div className="flex size-6 items-center justify-center rounded-md border bg-background"><PlusIcon className="size-4" /></div>
+                <div className="font-medium">{t("inventorySwitcher.create")}</div>
+              </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -141,6 +148,8 @@ export function AccountSidebarManager({
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
+
+      <CreateInventoryDialog open={createOpen} onOpenChange={setCreateOpen} inventories={inventories} />
     </SidebarMenu>
   )
 }

@@ -4,7 +4,8 @@
   },
   "actions": {
     "delete": "Delete",
-    "rename": "Rename"
+    "rename": "Rename",
+    "cancel": "Cancel"
   },
   "areas": {
     "areaName": "Area name",
@@ -833,5 +834,13 @@
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
     "settings": "Settings"
+  },
+  "inventorySwitcher": {
+    "create": "Create inventory",
+    "createTitle": "Create a new inventory",
+    "createDescription": "Give your inventory a name. You can invite members later in inventory settings.",
+    "name": "Inventory name",
+    "creating": "Creating?",
+    "createError": "Could not create inventory."
   }
 }
