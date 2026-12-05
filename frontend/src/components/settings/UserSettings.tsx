@@ -183,6 +183,7 @@ export default function UserSettings() {
     { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
     { id: "ui", label: t("settings.UISettings"), description: t("settings.uiSettingsDescription"), icon: Palette },
   ]
+  const activeSection = menuItems.find((item) => item.id === menuSection)
 
   return menuSection === null ? (
     <div className="flex flex-col gap-4">
@@ -192,16 +193,12 @@ export default function UserSettings() {
   ) : (
     <div className="flex flex-col gap-6">
       <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => setMenuSection(null)}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      {activeSection && <header className="border-b pb-5">
+        <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
+      </header>}
       {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
-          <div className="mb-5">
-            <h2 className="text-xl font-semibold">
-              {t("settings.personalAccount")}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.personalAccountDescription")}
-            </p>
-          </div>
           <Button variant="outline" className="px-10" onClick={handleLogout}>
             Logout
           </Button>
@@ -284,10 +281,6 @@ export default function UserSettings() {
       </section>}
 
       {menuSection === "api-keys" && <section className="border-b pb-7">
-        <div className="mb-5">
-          <h2 className="text-xl font-semibold">{t("settings.apiKeys.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("settings.apiKeys.description")}</p>
-        </div>
         {apiKeyValue && (
           <div className="mb-4 rounded-md border bg-muted/30 p-4">
             <p className="mb-2 text-sm font-medium">{t("settings.apiKeys.createdOnce")}</p>

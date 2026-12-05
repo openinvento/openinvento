@@ -54,7 +54,7 @@ export function InventoryImportSection({ inventoryUuid }: { inventoryUuid: strin
   return (
     <div className="grid gap-3">
       <div>
-        <h3 className="font-medium">{t("settings.inventory.importTitle")}</h3>
+        <h2 className="text-xl font-semibold">{t("settings.inventory.importTitle")}</h2>
         <p className="text-sm text-muted-foreground">{t("settings.inventory.importDescription")}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1fr)_repeat(2,minmax(12rem,1.5fr))_auto]">

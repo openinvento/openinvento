@@ -233,6 +233,10 @@ export default function InventorySettingsPage() {
           <SettingsMenu items={sections} ariaLabel={t("settings.inventory.title")} onSelect={(id) => navigate(`/app/inventory-settings/${id}`)} />
         </> : !currentSection ? <p className="text-sm text-muted-foreground">{t("settings.inventory.sectionNotFound")}</p> : <div className="flex flex-col gap-8">
           <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => navigate("/app/inventory-settings")}><ArrowLeft />{t("settings.inventory.settingsOverview")}</Button>
+          <header className="border-b pb-5">
+            <h2 className="text-2xl font-semibold tracking-tight">{currentSection.label}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{currentSection.description}</p>
+          </header>
           {section === "general" && <div>
             <section className="mb-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:gap-8">
@@ -253,9 +257,6 @@ export default function InventorySettingsPage() {
           </div>}
 
             {section === "label-codes" && <section id="label-codes" className="grid gap-3">
-              <div>
-                <p className="text-sm text-muted-foreground">{t("settings.inventory.labelCodes.description")}</p>
-              </div>
               <label className="grid w-64 gap-1.5 text-sm text-muted-foreground">
                 {t("settings.inventory.labelCodes.grouping")}
                 <select
@@ -270,9 +271,9 @@ export default function InventorySettingsPage() {
             </section>}
 
             {section === "data" && <section className="grid gap-6">
-              <div className="gap-3 flex justify-between items-center sm:flex-wrap">
+              <div className="gap-3 flex justify-between items-center sm:flex-wrap mb-5">
                 <div>
-                  <h3 className="font-medium">{t("settings.inventory.exportTitle")}</h3>
+                  <h2 className="text-xl font-semibold">{t("settings.inventory.exportTitle")}</h2>
                   <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
                 </div>
                 <div className="flex justify-end">
@@ -285,7 +286,6 @@ export default function InventorySettingsPage() {
             </section>}
 
             {section === "providers" && <section id="third-party-providers" className="grid gap-4">
-              <div><h2 className="text-xl font-semibold">{t("settings.inventory.providers.title")}</h2><p className="text-sm text-muted-foreground">{t("settings.inventory.providers.description")}</p></div>
               {providers.map((configured) => <div key={configured.uuid} className="flex items-center justify-between rounded-lg bg-muted/30 px-4 py-3"><div className="flex items-center gap-3">{configured.has_api_key && <KeyRound className="size-4" />}<div><p className="font-medium">{configured.name} · {configurations.find((item) => item.provider === configured.provider && item.type === configured.type)?.display_name ?? configured.provider}</p><p className="text-xs text-muted-foreground">{configurations.find((item) => item.provider === configured.provider && item.type === configured.type)?.type_label ?? configured.type}{configured.has_api_key ? ` · ${t("settings.inventory.providers.keySaved")}` : ""}</p></div></div><Button type="button" variant="ghost" size="icon-sm" aria-label={t("settings.inventory.providers.remove")} disabled={saving} onClick={() => void removeProvider(configured.uuid)}><Trash2 className="text-destructive" /></Button></div>)}
               
               <div className="grid gap-3 sm:grid-cols-[1.2fr_1fr_1.5fr_auto]">
@@ -327,9 +327,6 @@ export default function InventorySettingsPage() {
 
             {section === "members" && <>
             <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold">{t("settings.inventory.members")}</h2>
-              </div>
               {membership.can_invite && <div className="flex gap-2">
                 <select value={selectedUser} onChange={(event) => setSelectedUser(event.target.value)} className="h-9 min-w-48 rounded-md border bg-background px-3 text-sm" aria-label={t("settings.inventory.selectPerson")} disabled={saving || membership.available_users.length === 0}>
                   <option value="">{t("settings.inventory.selectPerson")}</option>

@@ -227,6 +227,7 @@ export default function AdminSettings() {
     { id: "maintenance", label: t("settings.admin.maintenance"), description: t("settings.admin.maintenanceDescription"), icon: Wrench },
     { id: "users", label: t("settings.admin.userManagement"), description: t("settings.admin.userManagementDescription"), icon: Users, count: users.length },
   ]
+  const activeSection = menuItems.find((item) => item.id === menuSection)
 
   return menuSection === null ? (
     <div className="flex flex-col gap-4">
@@ -236,6 +237,10 @@ export default function AdminSettings() {
   ) : (
     <div className="flex flex-col gap-8">
       <Button type="button" variant="ghost" className="w-fit px-0" onClick={() => setMenuSection(null)}><ArrowLeft />{t("settings.settingsOverview")}</Button>
+      {activeSection && <header className="border-b pb-5">
+        <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
+      </header>}
       {menuSection === "general" && <>
       <section className="border-b pb-7">
         <div className="mb-4 flex items-start gap-3">
@@ -284,10 +289,6 @@ export default function AdminSettings() {
       </>}
 
       {menuSection === "modules" && <section className="border-b pb-7">
-        <div className="mb-4">
-          <h2 className="font-semibold">{t("settings.admin.modules.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("settings.admin.modules.description")}</p>
-        </div>
         {availableModules.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("settings.admin.modules.noAvailableModules")}</p>
         ) : (
@@ -365,11 +366,6 @@ export default function AdminSettings() {
 
       {menuSection === "users" && <section>
         <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="mt-1 text-xl font-semibold">
-              {t("settings.admin.userManagement")}
-            </h2>
-          </div>
           <Button className="px-10" onClick={openAddForm}>
             <Plus />
             {t("settings.admin.addUser")}
