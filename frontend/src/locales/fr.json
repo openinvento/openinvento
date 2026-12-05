@@ -4,7 +4,8 @@
   },
   "actions": {
     "delete": "Supprimer",
-    "rename": "Renommer"
+    "rename": "Renommer",
+    "cancel": "Annuler"
   },
   "areas": {
     "areaName": "Nom de la zone",
@@ -830,5 +831,13 @@
     "removeFavorite": "Retirer des favoris",
     "search": "Rechercher",
     "settings": "Paramètres"
+  },
+  "inventorySwitcher": {
+    "create": "Cr?er un inventaire",
+    "createTitle": "Cr?er un nouvel inventaire",
+    "createDescription": "Donnez un nom ? votre inventaire. Vous pourrez inviter des membres dans les param?tres.",
+    "name": "Nom de l?inventaire",
+    "creating": "Cr?ation?",
+    "createError": "Impossible de cr?er l?inventaire."
   }
 }

@@ -4,7 +4,8 @@
   },
   "actions": {
     "delete": "Eliminar",
-    "rename": "Renombrar"
+    "rename": "Renombrar",
+    "cancel": "Cancelar"
   },
   "areas": {
     "areaName": "Nombre del área",
@@ -830,5 +831,13 @@
     "removeFavorite": "Quitar de favoritos",
     "search": "Buscar",
     "settings": "Configuración"
+  },
+  "inventorySwitcher": {
+    "create": "Crear inventario",
+    "createTitle": "Crear un inventario nuevo",
+    "createDescription": "Ponle un nombre a tu inventario. Podr?s invitar a miembros desde la configuraci?n.",
+    "name": "Nombre del inventario",
+    "creating": "Creando?",
+    "createError": "No se pudo crear el inventario."
   }
 }

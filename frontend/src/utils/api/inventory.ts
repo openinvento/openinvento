@@ -367,6 +367,7 @@ async function getEntry<T>(uuid: string): Promise<T | null> {
 function entryEndpoint(kind: string) { return entryTypeForPath[kind] ? entryPath : `/api/${kind}/` }
 
 export const inventoryApi = {
+  createInventory: (name: string) => postData<Inventory>("/api/inventories/", { name }),
   addMember: (inventory: string, userUuid: string) =>
     postData<InventoryUser>(`/api/inventories/${inventory}/members/`, { user_uuid: userUuid }),
   create: async <T>(kind: EntityPath, payload: CreatePayload) => {
