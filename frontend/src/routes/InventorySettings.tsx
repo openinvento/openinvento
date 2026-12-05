@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
-import { Copy, Download, KeyRound, Plus, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus } from "lucide-react"
+import { Copy, Download, KeyRound, Plus, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Upload } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -37,6 +37,11 @@ export default function InventorySettingsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [importSource, setImportSource] = useState("homebox")
+  const [homeboxUrl, setHomeboxUrl] = useState("")
+  const [homeboxToken, setHomeboxToken] = useState("")
+  const [importResult, setImportResult] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [providers, setProviders] = useState<Awaited<ReturnType<typeof inventoryApi.listThirdPartyProviders>>>([])
   const [configurations, setConfigurations] = useState<ThirdPartyProviderConfiguration[]>([])
@@ -181,6 +186,27 @@ export default function InventorySettingsPage() {
     }
   }
 
+  async function importInventory() {
+    if (!membership || !homeboxUrl.trim() || !homeboxToken.trim()) return
+    if (!window.confirm(t("settings.inventory.importConfirm"))) return
+    setImporting(true)
+    setError("")
+    setImportResult(null)
+    try {
+      const result = await inventoryApi.importInventory(membership.inventory.uuid, {
+        source: importSource,
+        base_url: homeboxUrl.trim(),
+        token: homeboxToken.trim(),
+      })
+      setImportResult(result.created)
+      setHomeboxToken("")
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("settings.inventory.importError"))
+    } finally {
+      setImporting(false)
+    }
+  }
+
   return (
     <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name}>
       {error && <p className="mb-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
@@ -213,6 +239,22 @@ export default function InventorySettingsPage() {
               <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
                 <Download /> {exporting ? t("settings.inventory.exporting") : t("settings.inventory.exportCsv")}
               </Button>
+            </section>
+
+            <section className="mb-10 grid gap-4 rounded-xl border p-5">
+              <div>
+                <h2 className="text-xl font-semibold">{t("settings.inventory.importTitle")}</h2>
+                <p className="text-sm text-muted-foreground">{t("settings.inventory.importDescription")}</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_1.5fr_auto]">
+                <select aria-label={t("settings.inventory.importSource")} value={importSource} onChange={(event) => setImportSource(event.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm">
+                  <option value="homebox">HomeBox</option>
+                </select>
+                <Input aria-label={t("settings.inventory.homeboxUrl")} type="url" autoComplete="url" value={homeboxUrl} onChange={(event) => setHomeboxUrl(event.target.value)} placeholder="https://homebox.example.com" />
+                <Input aria-label={t("settings.inventory.homeboxToken")} type="password" autoComplete="new-password" value={homeboxToken} onChange={(event) => setHomeboxToken(event.target.value)} placeholder={t("settings.inventory.homeboxToken")} />
+                <Button type="button" onClick={() => void importInventory()} disabled={importing || !homeboxUrl.trim() || !homeboxToken.trim()}><Upload />{importing ? t("settings.inventory.importing") : t("settings.inventory.importAction")}</Button>
+              </div>
+              {importResult !== null && <p role="status" className="text-sm text-muted-foreground">{t("settings.inventory.importSuccess", { count: importResult })}</p>}
             </section>
 
             <section id="third-party-providers" className="mb-10 grid gap-4 rounded-xl scroll-mt-6">
