@@ -9,6 +9,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    labels:
+      - "skip-changelog"
 
   - package-ecosystem: "npm"
     directory: "/frontend"        
