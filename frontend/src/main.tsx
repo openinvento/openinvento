@@ -176,6 +176,10 @@ const router = createBrowserRouter([
         element: <InventorySettingsPage />,
       },
       {
+        path: "inventory-settings/:section",
+        element: <InventorySettingsPage />,
+      },
+      {
         path: "codemanagement", 
         element: <ManageCodes />,
       },
