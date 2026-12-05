@@ -226,7 +226,7 @@ export default function InventorySettingsPage() {
   const currentSection = sections.find((item) => item.id === section)
 
   return (
-    <BaseScreen title={currentSection?.label ?? t("settings.inventory.title")} description={membership?.inventory.name}>
+    <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name} headingless={Boolean(section)}>
       {error && <p className="mb-5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {loading ? <p className="text-sm text-muted-foreground">{t("settings.inventory.loading")}</p> : membership && (
         !section ? <>
