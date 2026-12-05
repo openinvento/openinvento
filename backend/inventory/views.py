@@ -1,4 +1,3 @@
-import json
 import os
 import tempfile
 import uuid
@@ -32,8 +31,6 @@ from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_b
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
 from .label_codes import get_or_create_label, normalize_label_code
-from .params import validate_inventory_uuid_param
-
 from .models import (
     ArticleAttachment,
     ArticleCategory,
