@@ -40,6 +40,31 @@ class InventorySerializer(serializers.ModelSerializer):
         read_only_fields = ("uuid", "identifier", "updated_at")
 
 
+class InventoryCreateSerializer(serializers.ModelSerializer):
+    """Accept only the user supplied inventory name; ownership is assigned by the view."""
+
+    identifier = serializers.CharField(read_only=True)
+
+    def to_internal_value(self, data):
+        allowed = {"name", "label_code_grouping"}
+        if hasattr(data, "keys"):
+            unexpected = set(data.keys()) - allowed
+            if unexpected:
+                raise serializers.ValidationError({key: "This field is not allowed." for key in unexpected})
+        return super().to_internal_value(data)
+
+    class Meta:
+        model = Inventory
+        fields = ("uuid", "name", "identifier", "label_code_grouping", "updated_at", "oidc_managed")
+        read_only_fields = ("uuid", "identifier", "updated_at", "oidc_managed")
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("This field may not be blank.")
+        return value
+
+
 class ProtectedImageField(serializers.ImageField):
     """ Custom ImageField that returns a full URL for the image """
     """Expand this later for adding support for nginx or S3 storage buckets """

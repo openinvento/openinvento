@@ -161,6 +161,25 @@ class InventoryIsolationTests(TestCase):
 	def authenticate(self, user=None):
 		self.client.force_authenticate(user=user or self.user)
 
+	def test_member_can_create_inventory_and_becomes_its_only_member(self):
+		self.authenticate()
+		response = self.client.post("/api/inventories/", {"name": "  Workshop  "}, format="json")
+		self.assertEqual(response.status_code, 201)
+		created = Inventory.objects.get(uuid=response.json()["uuid"])
+		self.assertEqual(created.name, "Workshop")
+		self.assertEqual(list(created.users.values_list("pk", flat=True)), [self.user.pk])
+
+	def test_inventory_create_rejects_blank_names_and_client_controlled_fields(self):
+		self.authenticate()
+		for payload in ({"name": "  "}, {"name": "Bad", "oidc_group": "admin"}):
+			response = self.client.post("/api/inventories/", payload, format="json")
+			self.assertEqual(response.status_code, 400)
+		self.assertFalse(Inventory.objects.filter(name="Bad").exists())
+
+	def test_inventory_create_requires_authentication(self):
+		response = self.client.post("/api/inventories/", {"name": "Private"}, format="json")
+		self.assertIn(response.status_code, (401, 403))
+
 	def test_non_member_cannot_read_or_update_inventory_objects(self):
 		self.authenticate(self.other_user)
 

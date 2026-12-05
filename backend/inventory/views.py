@@ -47,6 +47,7 @@ from .serializers import (
     ArticleCategorySerializer,
     CategoryFieldSerializer,
     InventoryEntrySerializer,
+    InventoryCreateSerializer,
     InventorySerializer,
 )
 
@@ -57,7 +58,15 @@ class InventoryViewSet(StandardOrAPIKeyAuthMixin, viewsets.ReadOnlyModelViewSet)
     """ Viewset for listing and retrieving inventories. """
     serializer_class = InventorySerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
-    http_method_names = ("get", "head", "options")
+    http_method_names = ("get", "post", "head", "options")
+
+    def create(self, request, *args, **kwargs):
+        serializer = InventoryCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            inventory = serializer.save()
+            request.user.inventories.add(inventory)
+        return Response(InventorySerializer(inventory).data, status=201)
 
     def get_queryset(self):
         return Inventory.objects.filter(users=self.request.user).order_by("name")
