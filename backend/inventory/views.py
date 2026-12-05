@@ -30,7 +30,7 @@ from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 from .barcodes import BarcodeKind, normalize
 from .code_utils import generate_codes_pdf, scan_base_url
 from .export_utils import generate_inventory_csv_export
-from .params import validate_inventory_uuid_param
+from .importers import import_inventory
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -38,6 +38,7 @@ from .models import (
     Inventory,
     InventoryEntry,
 )
+from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
 from .serializers import (
     ArticleAttachmentSerializer,
@@ -278,6 +279,25 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         response = FileResponse(archive_file, content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="inventory-{inventory.uuid}-csv-export.zip"'
         return response
+
+
+class ImportInventoryView(InventoryAccessMixin, APIView):
+    permission_classes = (IsAuthenticated, IsInventoryMember)
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+        source = request.data.get("source")
+        if source != "homebox":
+            raise ValidationError({"source": "Unsupported import source."})
+        base_url = request.data.get("base_url", "")
+        token = request.data.get("token", "")
+        if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
+            raise ValidationError({"base_url": "A HomeBox URL and API token are required."})
+        try:
+            result = import_inventory(source, inventory, base_url.strip(), token.strip())
+        except ValueError as exc:
+            raise ValidationError({"import": str(exc)}) from exc
+        return Response(result)
 
 # endregion Inventory Settings/ Management Views
 
