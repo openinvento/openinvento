@@ -163,6 +163,9 @@ export type InventoryMembership = {
   can_invite: boolean
 }
 
+export type ImportInventoryResult = { created: number; area: number; article: number }
+export type InventoryImportPayload = { source: string; credentials: Record<string, string> }
+
 type EntityBase = {
   uuid: string
   identifier: string
@@ -384,8 +387,8 @@ export const inventoryApi = {
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
   exportInventoryCsv: (inventory: string) =>
     downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
-  importInventory: (inventory: string, payload: { source: string; base_url: string; token: string }) =>
-    postData<{ created: number; area: number; article: number }>(`/api/inventories/${inventory}/import/`, payload),
+  importInventory: (inventory: string, payload: InventoryImportPayload) =>
+    postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
   getQrCodeSettings: () => fetchData<QrCodeSettings>("/api/codes/qr-settings/"),

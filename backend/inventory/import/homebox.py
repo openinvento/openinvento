@@ -256,7 +256,11 @@ def _quantity(value):
         return 1
 
 
-def import_inventory(inventory, base_url, token):
+def import_inventory(inventory, credentials):
+    base_url = credentials.get("base_url", "")
+    token = credentials.get("token", "")
+    if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
+        raise ValueError("A HomeBox URL and API token are required.")
     roots = _get_entity_tree(base_url, token)
     created = {"area": 0, "article": 0}
 

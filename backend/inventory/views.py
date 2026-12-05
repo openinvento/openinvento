@@ -293,12 +293,11 @@ class ImportInventoryView(InventoryAccessMixin, APIView):
         source = request.data.get("source")
         if source != "homebox":
             raise ValidationError({"source": "Unsupported import source."})
-        base_url = request.data.get("base_url", "")
-        token = request.data.get("token", "")
-        if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
-            raise ValidationError({"base_url": "A HomeBox URL and API token are required."})
+        credentials = request.data.get("credentials", {})
+        if not isinstance(credentials, dict):
+            raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
         try:
-            result = import_inventory(source, inventory, base_url.strip(), token.strip())
+            result = import_inventory(source, inventory, credentials)
         except ValueError as exc:
             raise ValidationError({"import": str(exc)}) from exc
         return Response(result)
