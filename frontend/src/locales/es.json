@@ -680,9 +680,9 @@
         "upToDate": "Esta instancia está ejecutando la versión más reciente ({{version}}).",
         "updateAvailable": "La versión {{version}} está disponible."
       },
-      "settingsDescription": "Gestiona la configuraci?n de la instancia, m?dulos, mantenimiento y usuarios.",
+      "settingsDescription": "Gestiona la configuración de la instancia, módulos, mantenimiento y usuarios.",
       "generalSettings": "Configuraci?n general",
-      "generalSettingsDescription": "Inicio de sesi?n por correo y URL en c?digos QR.",
+      "generalSettingsDescription": "Inicio de sesión por correo y URL en códigos QR.",
       "maintenance": "Mantenimiento",
       "maintenanceDescription": "Haz una copia de seguridad o busca actualizaciones.",
       "userManagementDescription": "Crea, edita y elimina cuentas de usuario."
@@ -699,6 +699,7 @@
       "createdOnce": "Copia esta clave ahora. No volverá a mostrarse.",
       "creating": "Creando...",
       "description": "Usa una clave para acceder a tu inventario mediante la API. Las claves tienen el mismo acceso que tu cuenta.",
+      "menuDescription": "Gestiona las claves API.",
       "dismiss": "Cerrar",
       "empty": "Sin API claves todavía.",
       "loadError": "No se pudo cargar API claves.",
@@ -755,6 +756,7 @@
       "invitesDisabled": "La opción de añadir personas está desactivada en esta instancia.",
       "labelCodes": {
         "title": "Códigos de etiqueta",
+        "menuDescription": "Configura el formato predeterminado de los códigos de etiqueta impresos.",
         "description": "Los códigos de etiqueta se crean la primera vez que se imprime una entrada con uno y nunca cambian. Elige cómo se agrupan por defecto en el texto de las etiquetas; cada impresión puede cambiarlo. El escaneo no se ve afectado.",
         "grouping": "Agrupación predeterminada",
         "saveError": "No se pudo guardar la agrupación."
@@ -769,6 +771,7 @@
         "addKey": "Añadir clave",
         "addProvider": "Agregar proveedor",
         "configurationLabel": "Configuración del proveedor",
+        "menuDescription": "Configura servicios externos para este inventario.",
         "description": "Las credenciales de Gemini se almacenan para este inventario y las usa la importación mágica de artículos.",
         "keyLabel": "Clave de API de Gemini",
         "keyPlaceholder": "Clave de API de Gemini",
@@ -814,7 +817,7 @@
     "userTab": "Configuración de usuario",
     "userSettingsDescription": "Gestiona tu cuenta, acceso a la API y preferencias de interfaz.",
     "uiSettingsDescription": "Elige el idioma, tema y preferencias de accesibilidad.",
-    "settingsOverview": "Resumen de configuraci?n"
+    "settingsOverview": "Resumen de configuración"
   },
   "sidebar": {
     "areas": "áreas",
@@ -835,7 +838,7 @@
   "inventorySwitcher": {
     "create": "Crear inventario",
     "createTitle": "Crear un inventario nuevo",
-    "createDescription": "Ponle un nombre a tu inventario. Podr?s invitar a miembros desde la configuraci?n.",
+    "createDescription": "Ponle un nombre a tu inventario. Podrás invitar a miembros desde la configuración.",
     "name": "Nombre del inventario",
     "creating": "Creando?",
     "createError": "No se pudo crear el inventario."

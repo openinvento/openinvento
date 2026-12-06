@@ -700,6 +700,7 @@
       "createdOnce": "Kopiere diesen Schlüssel jetzt. Er wird nicht erneut angezeigt.",
       "creating": "Wird erstellt...",
       "description": "Mit einem Schlüssel kannst du über die API auf dein Inventar zugreifen. Schlüssel haben dieselben Berechtigungen wie dein Konto.",
+      "menuDescription": "API-Schlüssel verwalten.",
       "dismiss": "Schließen",
       "empty": "Noch keine API-Schlüssel vorhanden.",
       "loadError": "API-Schlüssel konnten nicht geladen werden.",
@@ -756,6 +757,7 @@
       "invitesDisabled": "Das Hinzufügen von Personen ist für diese Instanz deaktiviert.",
       "labelCodes": {
         "title": "Label-Codes",
+        "menuDescription": "Lege das Standardformat für gedruckte Label-Codes fest.",
         "description": "Label-Codes entstehen beim ersten Druck eines Eintrags mit Label-Code und ändern sich nie. Hier wird festgelegt, wie sie im Text auf Etiketten standardmäßig gruppiert werden; jeder Druck kann das überschreiben. Das Scannen ist davon nicht betroffen.",
         "grouping": "Standard-Gruppierung",
         "saveError": "Die Gruppierung konnte nicht gespeichert werden."
@@ -770,6 +772,7 @@
         "addKey": "Schlüssel hinzufügen",
         "addProvider": "Anbieter hinzufügen",
         "configurationLabel": "Anbieterkonfiguration",
+        "menuDescription": "Konfiguriere externe Dienste für dieses Inventar.",
         "description": "Konfiguriere externe Dienste für dieses Inventar. Erforderliche Zugangsdaten werden sicher gespeichert.",
         "keyLabel": "API-Schlüssel",
         "keyPlaceholder": "API-Schlüssel",
@@ -787,7 +790,7 @@
           "llm": "LLM",
           "object_detection_llm": "LLM zur Objekterkennung"
         },
-        "ollamaUrlNotice": "Die Ollama-Server-URL muss vom Instanzadministrator ?ber die Umgebungsvariable OLLAMA_API_URL konfiguriert werden.",
+        "ollamaUrlNotice": "Die Ollama-Server-URL muss vom Instanzadministrator über die Umgebungsvariable OLLAMA_API_URL konfiguriert werden.",
         "urlLabel": "Ollama-Server-URL (optional)",
         "urlPlaceholder": "http://localhost:11434"
       },
@@ -813,9 +816,9 @@
     "themeSystem": "System",
     "title": "Einstellungen",
     "userTab": "Benutzereinstellungen",
-    "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberfl?cheneinstellungen.",
-    "uiSettingsDescription": "W?hle Sprache, Design und Bedienungshilfen.",
-    "settingsOverview": "Einstellungs?bersicht"
+    "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberflächeneinstellungen.",
+    "uiSettingsDescription": "Wähle Sprache, Design und Bedienungshilfen.",
+    "settingsOverview": "Einstellungsübersicht"
   },
   "sidebar": {
     "areas": "Bereiche",
@@ -836,7 +839,7 @@
   "inventorySwitcher": {
     "create": "Inventar erstellen",
     "createTitle": "Neues Inventar erstellen",
-    "createDescription": "Gib deinem Inventar einen Namen. Mitglieder kannst du sp?ter in den Inventareinstellungen einladen.",
+    "createDescription": "Gib deinem Inventar einen Namen. Mitglieder kannst du später in den Inventareinstellungen einladen.",
     "name": "Inventarname",
     "creating": "Wird erstellt?",
     "createError": "Inventar konnte nicht erstellt werden."
