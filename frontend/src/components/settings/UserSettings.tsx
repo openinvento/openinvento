@@ -180,7 +180,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
 
   const menuItems = [
     { id: "account", label: t("settings.personalAccount"), description: t("settings.personalAccountDescription"), icon: UserRound },
-    { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
+    { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), menuDescription: t("settings.apiKeys.menuDescription"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
     { id: "ui", label: t("settings.UISettings"), description: t("settings.uiSettingsDescription"), icon: Palette },
   ]
   const activeSection = menuItems.find((item) => item.id === menuSection)
