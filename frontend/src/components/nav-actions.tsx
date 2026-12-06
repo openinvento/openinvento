@@ -136,7 +136,7 @@ export function NavActions() {
   }
 
   return (
-    <div className="flex items-center gap-0 text-sm">
+    <div className="flex items-center gap-0 text-base md:text-sm">
       <div className="flex items-center gap-0">
         {entity?.kind === "areas" && (
           <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => favorite && setFavorited(toggleFavorite(favorite))}
@@ -149,14 +149,14 @@ export function NavActions() {
           <PopoverTrigger render={<Button variant="ghost" size="icon" className="rounded-lg" aria-label={t("navActions.notifications")} />}>
             {notifications.length > 0 ? <BellDotIcon /> : <BellIcon />}
           </PopoverTrigger>
-          <PopoverContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] p-3 sm:w-72" align="end">
-            <p className="mb-2 text-sm font-medium">{t("navActions.notifications")}</p>
+          <PopoverContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] p-3 text-base md:w-72 md:text-sm" align="end">
+            <p className="mb-2 text-base font-medium md:text-sm">{t("navActions.notifications")}</p>
             {notifications.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("navActions.noNotifications")}</p>
+              <p className="text-base text-muted-foreground md:text-sm">{t("navActions.noNotifications")}</p>
             ) : (
               <ul className="grid gap-2">
                 {notifications.map((notification) => (
-                  <li key={notification.uuid} className="rounded-md p-2 text-sm hover:bg-muted">
+                  <li key={notification.uuid} className="rounded-md p-2 text-base hover:bg-muted md:text-sm">
                     {notification.link ? (
                       <button className="block w-full text-left" onClick={() => {
                         setNotificationsOpen(false)
@@ -181,7 +181,7 @@ export function NavActions() {
                         {notification.message && <span className="text-muted-foreground">{notification.message}</span>}
                       </div>
                     )}
-                    <Button variant="ghost" size="sm" className="mt-1 h-7 px-2" disabled={dismissingNotification === notification.uuid} onClick={() => void dismissNotificationFromList(notification)}>
+                    <Button variant="ghost" size="sm" className="mt-1 h-9 px-2 text-base md:h-7 md:text-sm" disabled={dismissingNotification === notification.uuid} onClick={() => void dismissNotificationFromList(notification)}>
                       {t("navActions.dismiss")}
                     </Button>
                   </li>
@@ -196,7 +196,7 @@ export function NavActions() {
         <PopoverTrigger render={<Button variant="ghost" size="icon" className="rounded-lg data-open:bg-accent" aria-label={t("navActions.moreActions")} />}>
           <MoreHorizontalIcon />
         </PopoverTrigger>
-        <PopoverContent className="w-48 p-1" align="end">
+        <PopoverContent className="w-56 p-1 text-base md:w-48 md:text-sm" align="end">
           {entity ? <div className="grid gap-1">
             <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setRenameOpen(true) }}>
               <PencilIcon /> {t("navActions.rename")}
@@ -207,27 +207,27 @@ export function NavActions() {
             <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); void remove() }}>
               <Trash2Icon /> {t("navActions.delete")}
             </Button>
-          </div> : <p className="px-2 py-1 text-sm text-muted-foreground">{t("navActions.noActions")}</p>}
+          </div> : <p className="px-2 py-1 text-base text-muted-foreground md:text-sm">{t("navActions.noActions")}</p>}
         </PopoverContent>
       </Popover>
       <InventoryModal title={t("navActions.renameTitle", { kind: entity?.kind === "areas" ? t("navActions.area") : t("navActions.box") })}
         open={renameOpen} submitting={saving} onClose={() => setRenameOpen(false)} onSubmit={rename}>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <label className="grid gap-1.5 text-sm font-medium">
+        {error && <p role="alert" className="text-base text-destructive md:text-sm">{error}</p>}
+        <label className="grid gap-1.5 text-base font-medium md:text-sm">
           {t("navActions.name")}
           <input autoFocus name="name" defaultValue={entity?.name} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
         </label>
       </InventoryModal>
       <InventoryModal title={t("navActions.identifierTitle", { kind: entity?.kind === "areas" ? t("navActions.area") : t("navActions.box") })}
         open={identifierOpen} submitting={saving} onClose={() => setIdentifierOpen(false)} onSubmit={updateIdentifier}>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <label className="grid gap-1.5 text-sm font-medium">
+        {error && <p role="alert" className="text-base text-destructive md:text-sm">{error}</p>}
+        <label className="grid gap-1.5 text-base font-medium md:text-sm">
           {t("navActions.identifier")}
           <input autoFocus name="identifier" maxLength={30} defaultValue={entity?.identifier ?? ""} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
         </label>
         <p className="text-xs text-muted-foreground">{t("manageCodes.identifierPrintedHint")}</p>
       </InventoryModal>
-      {error && !renameOpen && <span role="alert" className="text-xs text-destructive">{error}</span>}
+      {error && !renameOpen && <span role="alert" className="text-sm text-destructive md:text-xs">{error}</span>}
     </div>
   )
 }

@@ -75,7 +75,7 @@ export function NavFavorites({
               )
             })}
             {favorites.length === 0 && (
-              <p className="px-2 py-1 text-sm text-sidebar-foreground/70">
+              <p className="px-2 py-1 text-base text-sidebar-foreground/70 md:text-sm">
                 {t("sidebar.noFavorites")}
               </p>
             )}
