@@ -217,7 +217,7 @@ export default function InventorySettingsPage() {
 
   const sections = [
     { id: "general", label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
-    { id: "label-codes", label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), icon: QrCode },
+    { id: "label-codes", label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), menuDescription: t("settings.inventory.labelCodes.menuDescription"), icon: QrCode },
     { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
     { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), icon: Plug, count: providers.length },
     { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
