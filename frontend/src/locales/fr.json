@@ -680,12 +680,12 @@
         "upToDate": "Cette instance utilise la dernière version ({{version}}).",
         "updateAvailable": "Version {{version}} est disponible."
       },
-      "settingsDescription": "G?rez les param?tres de l?instance, les modules, la maintenance et les utilisateurs.",
+      "settingsDescription": "Gérez les paramètres de l’instance, les modules, la maintenance et les utilisateurs.",
       "generalSettings": "Param?tres g?n?raux",
       "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
       "maintenance": "Maintenance",
-      "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises ? jour.",
-      "userManagementDescription": "Cr?ez, modifiez et supprimez des comptes utilisateur."
+      "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
+      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur."
     },
     "adminTab": "Paramètres d’administration (instance)",
     "qrCodesIncludeUrl": "URL dans les codes QR",
@@ -789,7 +789,7 @@
           "llm": "LLM",
           "object_detection_llm": "LLM de détection d’objets"
         },
-        "ollamaUrlNotice": "L?URL du serveur Ollama doit ?tre configur?e par l?administrateur de l?instance via la variable d?environnement OLLAMA_API_URL.",
+        "ollamaUrlNotice": "L’URL du serveur Ollama doit être configurée par l’administrateur de l’instance via la variable d’environnement OLLAMA_API_URL.",
         "urlLabel": "URL du serveur Ollama (facultatif)",
         "urlPlaceholder": "http://localhost:11434"
       },
@@ -815,9 +815,9 @@
     "themeSystem": "Système",
     "title": "Paramètres",
     "userTab": "Paramètres utilisateur",
-    "userSettingsDescription": "G?rez votre compte, l?acc?s ? l?API et les pr?f?rences d?interface.",
-    "uiSettingsDescription": "Choisissez la langue, le th?me et les pr?f?rences d?accessibilit?.",
-    "settingsOverview": "Aper?u des param?tres"
+    "userSettingsDescription": "Gérez votre compte, l’accès à l’API et les préférences d’interface.",
+    "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
+    "settingsOverview": "Aperçu des paramètres"
   },
   "sidebar": {
     "areas": "Zones",
@@ -838,7 +838,7 @@
   "inventorySwitcher": {
     "create": "Cr?er un inventaire",
     "createTitle": "Cr?er un nouvel inventaire",
-    "createDescription": "Donnez un nom ? votre inventaire. Vous pourrez inviter des membres dans les param?tres.",
+    "createDescription": "Donnez un nom à votre inventaire. Vous pourrez inviter des membres dans les paramètres.",
     "name": "Nom de l?inventaire",
     "creating": "Cr?ation?",
     "createError": "Impossible de cr?er l?inventaire."
