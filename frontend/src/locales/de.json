@@ -756,6 +756,7 @@
       "invitesDisabled": "Das Hinzufügen von Personen ist für diese Instanz deaktiviert.",
       "labelCodes": {
         "title": "Label-Codes",
+        "menuDescription": "Lege das Standardformat für gedruckte Label-Codes fest.",
         "description": "Label-Codes entstehen beim ersten Druck eines Eintrags mit Label-Code und ändern sich nie. Hier wird festgelegt, wie sie im Text auf Etiketten standardmäßig gruppiert werden; jeder Druck kann das überschreiben. Das Scannen ist davon nicht betroffen.",
         "grouping": "Standard-Gruppierung",
         "saveError": "Die Gruppierung konnte nicht gespeichert werden."

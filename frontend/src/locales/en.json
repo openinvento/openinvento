@@ -758,6 +758,7 @@
       "invitesDisabled": "Adding people is disabled for this instance.",
       "labelCodes": {
         "title": "Label codes",
+        "menuDescription": "Set the default format for printed label codes.",
         "description": "Label codes are created when an entry is first printed with one and never change. Choose how they are grouped in the text on labels by default; each print can override it. Scanning is not affected.",
         "grouping": "Default grouping",
         "saveError": "Could not save the grouping."

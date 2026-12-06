@@ -755,6 +755,7 @@
       "invitesDisabled": "L’ajout de personnes est désactivé pour cette instance.",
       "labelCodes": {
         "title": "Codes d’étiquette",
+        "menuDescription": "Définissez le format par défaut des codes imprimés sur les étiquettes.",
         "description": "Les codes d’étiquette sont créés lors de la première impression d’une entrée avec un tel code et ne changent jamais. Choisissez leur regroupement par défaut dans le texte des étiquettes ; chaque impression peut le modifier. Le scan n’est pas affecté.",
         "grouping": "Regroupement par défaut",
         "saveError": "Impossible d’enregistrer le regroupement."
