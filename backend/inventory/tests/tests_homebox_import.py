@@ -6,7 +6,8 @@ from ..importers import import_inventory
 from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry
 
 HOMEBOX = "inventory.import.homebox"
-CREDENTIALS = {"base_url": "https://homebox.example", "token": "token"}
+# A placeholder for the mocked HomeBox API, not a real credential.
+CREDENTIALS = {"base_url": "https://homebox.example", "token": "token"}  # nosec B105
 
 
 def _run_import(inventory, details):
