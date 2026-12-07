@@ -16,6 +16,7 @@ from inventory.serializers import InventorySerializer
 
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
+from .permissions import IsInstanceAdmin
 from .serializers import (
     AdminUserSerializer,
     CredentialResetSerializer,
@@ -132,7 +133,7 @@ class CredentialResetView(APIView):
 
 class UserListView(APIView):
     """Listing and creating users (User management for instance admins)"""
-    permission_classes = (permissions.IsAdminUser,)
+    permission_classes = (IsInstanceAdmin,)
 
     def get(self, request):
         users = CustomUser.objects.order_by('name', 'username')
@@ -150,7 +151,7 @@ class UserListView(APIView):
 
 class UserDetailView(APIView):
     """Retrieve, update, or delete a user (User management for instance admins)"""
-    permission_classes = (permissions.IsAdminUser,)
+    permission_classes = (IsInstanceAdmin,)
 
     def patch(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)

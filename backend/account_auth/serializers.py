@@ -72,6 +72,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
         validated_data['email'] = validated_data.get('email') or None
         # Use the username as the default (display) name
         validated_data.setdefault('name', validated_data['username'])
+        # The Django admin portal needs is_staff, so it is set together with is_superuser.
+        validated_data['is_staff'] = bool(validated_data.get('is_superuser'))
         user = CustomUser.objects.create_user(password=password, **validated_data)
         if not user.email:
             user.email = None

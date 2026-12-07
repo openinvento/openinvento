@@ -23,6 +23,7 @@ from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser, InstanceSettings
+from account_auth.permissions import is_instance_admin
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 
@@ -268,7 +269,7 @@ class InventoryManageView(InventoryAccessMixin, APIView):
         return Response(serializer.data)
 
     def delete(self, request, inventory_uuid):
-        if request.user.is_superuser:
+        if is_instance_admin(request.user):
             # Instance admins also reach managed inventories they are no member of, e.g. one left
             # without members after everybody left its group.
             inventory = get_object_or_404(Inventory, uuid=inventory_uuid)
@@ -277,8 +278,12 @@ class InventoryManageView(InventoryAccessMixin, APIView):
         else:
             inventory = self.get_inventory(request, inventory_uuid)
         # Members have no roles, so any group member could delete a managed inventory for the whole group.
-        if inventory.oidc_managed and not request.user.is_superuser:
-            return Response({"error": "Only instance administrators can delete an inventory managed by single sign-on."}, status=403)
+        if inventory.oidc_managed and not is_instance_admin(request.user):
+            return Response({
+                "error": "Only instance administrators can delete an inventory managed by single sign-on.",
+                "detail": "Only instance administrators can delete an inventory managed by single sign-on.",
+                "code": "instance_admin_required",
+            }, status=403)
         inventory.delete()
         return Response(status=204)
 

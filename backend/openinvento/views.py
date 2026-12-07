@@ -14,11 +14,16 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.models import InstanceSettings
+from account_auth.permissions import (
+    IsInstanceAdmin,
+    instance_admin_required_error,
+    is_instance_admin,
+)
 from account_auth.serializers import InstanceSettingsSerializer
 from inventory.models import ArticleAttachment, InventoryEntry
 from modules.registry import get_available_modules
@@ -50,12 +55,9 @@ logger = logging.getLogger(__name__)
 
 class VersionCheckView(APIView):
     """Check for the latest release of OpenInvento and notify instance admins if a newer version is available."""
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsInstanceAdmin,)
 
     def get(self, request):
-        if not request.user.is_superuser:
-            return Response({"detail": "Administrator access is required."}, status=status.HTTP_403_FORBIDDEN)
-
         current_version = get_current_version()
         fetcher = VersionFetcher(current_version=current_version)
         try:
@@ -101,7 +103,7 @@ def copy_database(target_path):
 # Attention: This endpoint return the whole data directory
 class InstanceBackupView(APIView):
     """Download a ZIP archive of the complete instance data directory."""
-    permission_classes = (IsAdminUser,)
+    permission_classes = (IsInstanceAdmin,)
 
     def get(self, request):
         data_dir = os.path.realpath(settings.DATA_DIR)
@@ -150,8 +152,8 @@ class InstanceSettingsView(APIView):
         })
 
     def patch(self, request):
-        if not request.user.is_staff:
-            return Response({"detail": "Administrator access is required."}, status=status.HTTP_403_FORBIDDEN)
+        if not is_instance_admin(request.user):
+            raise instance_admin_required_error()
         instance_settings = InstanceSettings.get_solo()
         if "enabled_modules" in request.data:
             requested = request.data["enabled_modules"]
