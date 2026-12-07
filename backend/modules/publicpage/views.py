@@ -3,12 +3,12 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
 from inventory.views import CodeLookupView
+from openinvento.throttling import AnonRateThrottle
 
 from .models import PublicPage
 
