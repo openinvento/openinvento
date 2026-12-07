@@ -15,7 +15,7 @@ from rest_framework.test import APIClient
 from account_auth.models import CustomUser
 from inventory.models import Inventory, InventoryEntry, validate_file_size
 from inventory.views import InventoryViewSet
-from test_support import CREDENTIAL
+from test_support import CREDENTIAL, SHORT_CREDENTIAL
 
 from ..api_errors import (
 	API_ERRORS,
@@ -468,7 +468,7 @@ class CodesOfFurtherEndpointsTests(TestCase):
 	def test_login_errors_have_codes_and_keep_their_status(self):
 		anonymous = APIClient()
 		self.assert_error(anonymous.post("/api/login/", {}, format="json"), 400, "credentials_required")
-		response = anonymous.post("/api/login/", {"username": "member", "password": "wrong"}, format="json")
+		response = anonymous.post("/api/login/", {"username": "member", "password": SHORT_CREDENTIAL}, format="json")
 		self.assert_error(response, 401, "invalid_credentials")
 
 	def test_api_key_names_and_notification_updates_are_checked(self):
