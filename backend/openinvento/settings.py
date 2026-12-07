@@ -319,9 +319,9 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_RENDERER_CLASSES': DEFAULT_RENDERER_CLASSES,
     'DEFAULT_THROTTLE_CLASSES': (
-        'rest_framework.throttling.AnonRateThrottle',
-        'rest_framework.throttling.UserRateThrottle',
-        'rest_framework.throttling.ScopedRateThrottle',
+        'openinvento.throttling.AnonRateThrottle',
+        'openinvento.throttling.UserRateThrottle',
+        'openinvento.throttling.ScopedRateThrottle',
     ),
     'DEFAULT_THROTTLE_RATES': {
         # Keep normal browser use well below the limit while preventing anonymous API floods.
