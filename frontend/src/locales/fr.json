@@ -548,6 +548,7 @@
     "close": "Fermer les actions rapides",
     "createArticle": "Créer un article",
     "createArticleFromBarcode": "Créer un article à partir d'un code-barres",
+    "title": "Créer un article",
     "magicComingSoonMessage": "L’import d’articles assisté par IA arrive bientôt.",
     "magicImport": "Import magique d’article",
     "magicImportPage": {
@@ -584,6 +585,13 @@
     },
     "open": "Ouvrir les actions rapides"
   },
+  "errorPage": {
+    "back": "Retour à la page d’accueil",
+    "message": "Un problème est survenu.",
+    "title": "Erreur"
+  },
+  "save": "Enregistrer",
+  "saving": "Enregistrement",
   "scanCode": {
     "backToDashboard": "Aller au tableau de bord",
     "loading": "Ouverture du code...",

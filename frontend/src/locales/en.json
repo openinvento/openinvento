@@ -585,6 +585,11 @@
     },
     "open": "Open quick actions"
   },
+  "errorPage": {
+    "back": "Back to the start page",
+    "message": "Something went wrong.",
+    "title": "Error"
+  },
   "save": "Save",
   "saving": "Saving",
   "scanCode": {

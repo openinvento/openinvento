@@ -548,6 +548,7 @@
     "close": "Cerrar acciones rápidas",
     "createArticle": "Crear artículo",
     "createArticleFromBarcode": "Crear artículo a partir de código de barras.",
+    "title": "Crear un artículo",
     "magicComingSoonMessage": "La importación de artículos con IA llegará pronto.",
     "magicImport": "Importación mágica de artículos",
     "magicImportPage": {
@@ -584,6 +585,13 @@
     },
     "open": "Abrir acciones rápidas"
   },
+  "errorPage": {
+    "back": "Volver a la página de inicio",
+    "message": "Algo salió mal.",
+    "title": "Error"
+  },
+  "save": "Guardar",
+  "saving": "Guardando",
   "scanCode": {
     "backToDashboard": "Ir al panel",
     "loading": "Abriendo el código...",

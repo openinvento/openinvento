@@ -585,6 +585,13 @@
     },
     "open": "Schnellaktionen öffnen"
   },
+  "errorPage": {
+    "back": "Zurück zur Startseite",
+    "message": "Etwas ist schiefgelaufen.",
+    "title": "Fehler"
+  },
+  "save": "Speichern",
+  "saving": "Wird gespeichert",
   "scanCode": {
     "backToDashboard": "Zum Dashboard",
     "loading": "Code wird geöffnet...",
