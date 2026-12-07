@@ -22,7 +22,7 @@ echo "Configuring network addresses..."
 python /net_config.py listen > /tmp/nginx-listen.conf
 python /net_config.py upstream > /tmp/nginx-upstream.conf
 gunicorn_binds=$(python /net_config.py gunicorn-binds)
-# Globbing is off while the list is split, because "[::]:8000" is a valid glob pattern.
+# Globbing is off while the list is split, because "[::1]:8000" is a valid glob pattern.
 set -f
 set --
 for bind_address in $gunicorn_binds; do

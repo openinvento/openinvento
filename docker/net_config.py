@@ -6,7 +6,7 @@ both. The module uses only the standard library, so it also runs outside the ima
     net_config.py trusted-proxies VALUE   nginx `set_real_ip_from` lines, fails on invalid entries
     net_config.py listen                  nginx `listen` lines for the families of this host
     net_config.py upstream                nginx upstream block for gunicorn
-    net_config.py gunicorn-binds          one gunicorn `--bind` value per line
+    net_config.py gunicorn-binds          one gunicorn `--bind` value per line (loopback only)
     net_config.py healthcheck             exit code 0 if the application answers on localhost
 """
 
@@ -20,9 +20,10 @@ import urllib.request
 BACKEND_PORT = 8000
 HTTP_PORT = 80
 UPSTREAM_NAME = "openinvento_backend"
-BINDV6ONLY_PATH = "/proc/sys/net/ipv6/bindv6only"
 # nginx listens on [::], so the probe binds the wildcard. A host can have IPv6 without ::1.
 PROBE_ADDRESS = "::"
+# gunicorn listens on the loopback only, so it needs ::1 itself. A host can bind :: without ::1.
+LOOPBACK_PROBE_ADDRESS = "::1"
 HEALTH_URL = "http://localhost/api/health"
 HEALTH_TIMEOUT = 4
 
@@ -76,16 +77,25 @@ def render_trusted_proxies(value):
     return "".join(f"set_real_ip_from {entry};\n" for entry in parse_trusted_proxies(value))
 
 
-def ipv6_available():
-    """Return True if this host can bind an IPv6 wildcard socket, which nginx and gunicorn need."""
+def _can_bind_ipv6(address):
     if not socket.has_ipv6:
         return False
     try:
         with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
-            probe.bind((PROBE_ADDRESS, 0))
+            probe.bind((address, 0))
     except OSError:
         return False
     return True
+
+
+def ipv6_available():
+    """Return True if this host can bind an IPv6 wildcard socket, which nginx needs."""
+    return _can_bind_ipv6(PROBE_ADDRESS)
+
+
+def ipv6_loopback_available():
+    """Return True if this host can bind ::1, which gunicorn needs for its IPv6 binding."""
+    return _can_bind_ipv6(LOOPBACK_PROBE_ADDRESS)
 
 
 def detect_ipv6(probe=ipv6_available, warn=None):
@@ -94,15 +104,6 @@ def detect_ipv6(probe=ipv6_available, warn=None):
     if not available and warn is not None:
         warn("WARNING: IPv6 is not available in this environment. Starting with IPv4 only.")
     return available
-
-
-def bindv6only_enabled(path=BINDV6ONLY_PATH):
-    """Return True if a wildcard IPv6 socket does not accept IPv4 connections."""
-    try:
-        with open(path, encoding="ascii") as handle:
-            return handle.read().strip() == "1"
-    except OSError:
-        return False
 
 
 def render_listen(ipv6):
@@ -121,17 +122,17 @@ def render_upstream():
     return f"upstream {UPSTREAM_NAME} {{\n    server 127.0.0.1:{BACKEND_PORT};\n}}\n"
 
 
-def gunicorn_binds(ipv6, v6only):
-    """Return the bindings that make gunicorn reachable over every available family.
+def gunicorn_binds(ipv6_loopback):
+    """Return the bindings of gunicorn: the loopback address of each available family.
 
-    A wildcard IPv6 socket serves both families, unless the host sets bindv6only. Then each
-    family gets its own binding. Without IPv6 only the IPv4 wildcard is used.
+    Only nginx in this container talks to gunicorn, so no wildcard address is bound and port 8000
+    is not reachable from the container network. The IPv4 loopback is always bound, because the
+    nginx upstream uses it.
     """
-    if not ipv6:
-        return [f"0.0.0.0:{BACKEND_PORT}"]
-    if v6only:
-        return [f"0.0.0.0:{BACKEND_PORT}", f"[::]:{BACKEND_PORT}"]
-    return [f"[::]:{BACKEND_PORT}"]
+    binds = [f"127.0.0.1:{BACKEND_PORT}"]
+    if ipv6_loopback:
+        binds.append(f"[::1]:{BACKEND_PORT}")
+    return binds
 
 
 def health_host(environ):
@@ -186,12 +187,11 @@ def main(argv):
         return 0
     if command == "healthcheck":
         return healthcheck()
-    if command in ("listen", "gunicorn-binds"):
-        ipv6 = detect_ipv6(warn=warn_on_stderr if command == "listen" else None)
-        if command == "listen":
-            sys.stdout.write(render_listen(ipv6))
-        else:
-            print("\n".join(gunicorn_binds(ipv6, bindv6only_enabled())))
+    if command == "listen":
+        sys.stdout.write(render_listen(detect_ipv6(warn=warn_on_stderr)))
+        return 0
+    if command == "gunicorn-binds":
+        print("\n".join(gunicorn_binds(ipv6_loopback_available())))
         return 0
     print(__doc__, file=sys.stderr)
     return 2

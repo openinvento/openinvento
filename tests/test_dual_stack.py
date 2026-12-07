@@ -145,10 +145,22 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("upstream openinvento_backend", text)
         self.assertIn("server 127.0.0.1:8000;", text)
 
-    def test_gunicorn_binds_one_dual_stack_socket_or_one_per_family(self):
-        self.assertEqual(self.net.gunicorn_binds(ipv6=True, v6only=False), ["[::]:8000"])
-        self.assertEqual(self.net.gunicorn_binds(ipv6=True, v6only=True), ["0.0.0.0:8000", "[::]:8000"])
-        self.assertEqual(self.net.gunicorn_binds(ipv6=False, v6only=False), ["0.0.0.0:8000"])
+    def test_gunicorn_listens_on_the_loopback_of_each_family_only(self):
+        self.assertEqual(self.net.gunicorn_binds(ipv6_loopback=True), ["127.0.0.1:8000", "[::1]:8000"])
+        self.assertEqual(self.net.gunicorn_binds(ipv6_loopback=False), ["127.0.0.1:8000"])
+
+    def test_gunicorn_never_listens_on_a_wildcard_address(self):
+        for ipv6_loopback in (True, False):
+            for binding in self.net.gunicorn_binds(ipv6_loopback=ipv6_loopback):
+                with self.subTest(binding=binding):
+                    self.assertNotIn("0.0.0.0", binding)
+                    self.assertNotIn("[::]", binding)
+
+    def test_every_gunicorn_binding_set_serves_the_upstream_address(self):
+        upstream = self.net.render_upstream()
+        for ipv6_loopback in (True, False):
+            address = upstream.split("server ")[1].split(";")[0]
+            self.assertIn(address, self.net.gunicorn_binds(ipv6_loopback=ipv6_loopback))
 
     def test_missing_ipv6_is_reported_with_a_warning(self):
         warnings = []
@@ -214,12 +226,12 @@ class CommandLineTests(unittest.TestCase):
         result = self.run_helper("gunicorn-binds")
         self.assertEqual(result.returncode, 0)
         for line in result.stdout.splitlines():
-            self.assertRegex(line, r"^(0\.0\.0\.0|\[::\]):8000$")
+            self.assertRegex(line, r"^(127\.0\.0\.1|\[::1\]):8000$")
 
     def test_the_entrypoint_splitting_keeps_ipv6_bindings_whole(self):
-        """`[::]:8000` is a valid glob pattern, so the loop must not expand it."""
+        """`[::1]:8000` is a valid glob pattern, so the loop must not expand it."""
         script = (
-            'cd "$1"; touch ":"; gunicorn_binds="0.0.0.0:8000\n[::]:8000"; '
+            'cd "$1"; touch "1:8000"; gunicorn_binds="127.0.0.1:8000\n[::1]:8000"; '
             'set -f; set --; for bind_address in $gunicorn_binds; do set -- "$@" --bind "$bind_address"; done; set +f; '
             'printf "%s\\n" "$@"'
         )
@@ -227,25 +239,20 @@ class CommandLineTests(unittest.TestCase):
             result = subprocess.run(
                 ["sh", "-c", script, "sh", directory], capture_output=True, text=True, check=False,
             )
-        self.assertEqual(result.stdout.splitlines(), ["--bind", "0.0.0.0:8000", "--bind", "[::]:8000"])
+        self.assertEqual(result.stdout.splitlines(), ["--bind", "127.0.0.1:8000", "--bind", "[::1]:8000"])
 
 
 class DetectionTests(unittest.TestCase):
     def setUp(self):
         self.net = load_net_config()
 
-    def test_bindv6only_is_read_from_the_kernel_setting(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "bindv6only"
-            path.write_text("1\n", encoding="ascii")
-            self.assertTrue(self.net.bindv6only_enabled(str(path)))
-            path.write_text("0\n", encoding="ascii")
-            self.assertFalse(self.net.bindv6only_enabled(str(path)))
-        self.assertFalse(self.net.bindv6only_enabled("/does/not/exist"))
-
     def test_ipv6_probe_uses_the_wildcard_address(self):
         """Listening on [::] needs the wildcard, a host can have IPv6 without ::1."""
         self.assertEqual(self.net.PROBE_ADDRESS, "::")
+
+    def test_gunicorn_loopback_probe_uses_the_ipv6_loopback(self):
+        """The wildcard can be bound on a host where ::1 is disabled, but gunicorn needs ::1 itself."""
+        self.assertEqual(self.net.LOOPBACK_PROBE_ADDRESS, "::1")
 
 
 class HealthcheckTests(unittest.TestCase):
