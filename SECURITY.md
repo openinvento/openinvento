@@ -1,6 +1,5 @@
 # Security Policy
 
-
 ## Reporting a Vulnerability
 
 We take the security of **OpenInvento** seriously. If you believe you have found a security vulnerability, please report it responsibly using the **GitHub Security Advisories** feature.
