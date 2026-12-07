@@ -101,7 +101,7 @@ Further endpoints: `inventories/`, `entries/`, `article-categories/`, `category-
 
 ### Test environment (Requirement 19.5)
 
-For the backend, `docker/backend-test.Containerfile` and `docker/test-backend.sh` run `manage.py test`, `ruff check` and `bandit` (modes `test`, `lint`, `security`, `all`, with the repository mounted read-only). For the frontend, `docker/frontend-test.Containerfile` and `docker/test-frontend.sh` run `pnpm build`, `pnpm lint` and `pnpm i18n:check` in the same way. A failure aborts with a non-zero exit code. For the PostgreSQL matrix from `platform-infrastructure`, a pod with a PostgreSQL container is added later.
+The checks of the CI are plain commands that work on the host and in any container with the same tools. For the backend: `python manage.py test`, `ruff check` and `bandit`. For the frontend: `pnpm build`, `pnpm lint` and `pnpm i18n:check`. A failure aborts with a non-zero exit code. A container environment can run the same commands with the repository mounted read-only. For the PostgreSQL matrix from `platform-infrastructure`, a PostgreSQL container is added later.
 
 ### API contract
 
@@ -162,4 +162,4 @@ Property-based testing is left out because the baseline mostly describes integra
 | 17 | API tests and smoke |
 | 18 | Build and `i18n:check` |
 | 19.1 to 19.4 | CI run |
-| 19.5 | Smoke: `docker/test-backend.sh` and `docker/test-frontend.sh` pass in a container |
+| 19.5 | Smoke: the plain commands above pass on the host and in a container |
