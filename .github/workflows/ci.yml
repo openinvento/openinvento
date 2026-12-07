@@ -102,3 +102,16 @@ jobs:
             -v "$PWD/docker/trusted-proxies.conf:/tmp/trusted-proxies.conf:ro" \
             nginx:stable \
             sh -c 'mkdir -p /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp && nginx -t'
+  specs-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Check the specifications
+        run: node specs/check-specs.mjs
+      - name: Test the specification check
+        run: node --test specs/check-specs.test.mjs
