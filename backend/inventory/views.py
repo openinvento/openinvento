@@ -3,10 +3,8 @@ import tempfile
 import uuid
 from datetime import timedelta
 from typing import ClassVar
-from urllib.parse import quote
 from venv import logger
 
-import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -26,6 +24,8 @@ from account_auth.models import CustomUser, InstanceSettings
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 
+from .barcode_lookup import ADAPTERS as BARCODE_LOOKUP_ADAPTERS
+from .barcode_lookup import CatalogUnavailable
 from .barcodes import BarcodeKind, normalize
 from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_base_url
 from .export_utils import generate_inventory_csv_export
@@ -689,16 +689,6 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 # region Magic inventoy import/ barcode lookup
 
-# Open Food Facts, Open Products Facts, Open Beauty Facts and Open Pet Food Facts share one API.
-# The product's product_type tells which of the databases has it.
-OPEN_FACTS_SOURCES = {
-    "food": "Open Food Facts",
-    "product": "Open Products Facts",
-    "beauty": "Open Beauty Facts",
-    "petfood": "Open Pet Food Facts",
-}
-
-
 class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Look up a scanned product through the inventory's configured catalog provider."""
 
@@ -720,36 +710,17 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
         except (ValueError, TypeError, AttributeError):
             provider_uuid = None
         configured_provider = ThirdPartyProvider.objects.filter(
-            uuid=provider_uuid, inventory__uuid=inventory_uuid, type="barcode_lookup", provider="openfoodfacts"
+            uuid=provider_uuid, inventory__uuid=inventory_uuid, type="barcode_lookup", provider__in=BARCODE_LOOKUP_ADAPTERS
         ).first() if provider_uuid else None
         if configured_provider is None:
             return Response({"error": "Select a configured barcode lookup provider in inventory settings."}, status=503)
         try:
-            openfoodfacts_api_url = "https://world.openfoodfacts.org/api/v2/product/"
-            response = requests.get(
-                f"{openfoodfacts_api_url}{quote(barcode, safe='')}.json",
-                # Without product_type=all, a product from another database answers 404.
-                params={"product_type": "all"},
-                headers={"User-Agent": "OpenInvento/1.0 (barcode lookup)"},
-                timeout=8,
-            )
-            if response.status_code == 404:
-                return Response({"error": "No product was found for this barcode."}, status=404)
-            response.raise_for_status()
-            payload = response.json()
-            product = payload.get("product") or {}
-            if payload.get("status") != 1 or not product:
-                return Response({"error": "No product was found for this barcode."}, status=404)
-            return Response({
-                "barcode": barcode,
-                "name": product.get("product_name") or product.get("product_name_en") or "",
-                "brand": product.get("brands") or "",
-                "description": product.get("generic_name") or product.get("quantity") or "",
-                "image": product.get("image_front_url") or product.get("image_url"),
-                "source": OPEN_FACTS_SOURCES.get(product.get("product_type"), "Open Food Facts"),
-            })
-        except (requests.RequestException, ValueError):
-             return Response({"error": "Open Food Facts could not be reached."}, status=502)
+            product = BARCODE_LOOKUP_ADAPTERS[configured_provider.provider](barcode)
+        except CatalogUnavailable as error:
+            return Response({"error": str(error)}, status=502)
+        if product is None:
+            return Response({"error": "No product was found for this barcode."}, status=404)
+        return Response({"barcode": barcode, **product})
 
 class MagicArticleImportView(InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
