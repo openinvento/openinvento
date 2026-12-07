@@ -13,7 +13,6 @@ from reportlab.pdfgen import canvas
 
 from .label_codes import format_label_code
 
-
 # Characters a QR code stores in alphanumeric mode (5.5 bits each instead of 8). It has no lowercase.
 UPPERCASE_IDENTIFIER = re.compile(r"[0-9A-Z]+")
 UPPERCASE_ORIGIN = re.compile(r"HTTPS?://[0-9A-Z.:-]+")

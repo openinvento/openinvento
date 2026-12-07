@@ -2,8 +2,8 @@ from rest_framework import serializers
 
 from inventory.models import Inventory
 
-from .models import ThirdPartyProvider
 from .catalog import get_provider_configuration
+from .models import ThirdPartyProvider
 
 
 class ThirdPartyProviderSerializer(serializers.ModelSerializer):

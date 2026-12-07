@@ -1,2 +1,12 @@
 [lint]
-ignore = ["BLE001"]
+ignore = [
+    "BLE001",
+    # Checks of parsed external data (HomeBox, Ollama, image analysis) raise ValueError on purpose.
+    # Callers handle ValueError, so TypeError would change the behavior.
+    "TRY004",
+]
+
+[lint.per-file-ignores]
+# Django generates migrations. Editing them to satisfy style rules would change
+# files that are already applied. Other rules still apply to hand-written data migrations.
+"**/migrations/*.py" = ["RUF012", "I001"]

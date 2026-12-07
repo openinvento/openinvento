@@ -111,7 +111,7 @@ class InstanceBackupView(APIView):
         database_path = os.path.realpath(connection.settings_dict["NAME"])
         default_path = os.path.join(data_dir, BACKUP_DATABASE_NAME)
         skipped_paths = {path + suffix for path in (database_path, default_path) for suffix in SQLITE_SIDECAR_SUFFIXES}
-        archive_file = tempfile.TemporaryFile()
+        archive_file = tempfile.TemporaryFile()  # noqa: SIM115 - the response streams and closes the file
         with tempfile.TemporaryDirectory() as temp_dir, zipfile.ZipFile(archive_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             database_copy = os.path.join(temp_dir, BACKUP_DATABASE_NAME)
             copy_database(database_copy)
