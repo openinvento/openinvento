@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This spec brings the existing code in line with the project conventions for API-first, dual stack and languages, and replaces some baseline criteria in doing so. The baseline stays the snapshot of the current state. The differences are recorded in its "Replaced by" table. They were found while reviewing the specs and the code on 2026-12-07:
+This spec brings the existing code in line with the project conventions for API-first, dual stack and languages, and replaces some baseline criteria in doing so. The baseline stays the snapshot of the current state. The differences are recorded in its "Replaced by" table. They were found while reviewing the specs and the code:
 
 - `docker/nginx.conf` only listens on IPv4 (`listen 80;`), and `docker/entrypoint.sh` binds the application server to `0.0.0.0:8000`.
 - Instance endpoints sometimes check `is_staff` (`InstanceSettingsView.patch`, `IsAdminUser` in `InstanceBackupView` and in the user management) and sometimes `is_superuser` (`VersionCheckView`, deleting inventories managed through OIDC).

@@ -41,7 +41,7 @@ The administrator check is inconsistent today (`is_staff` for instance settings 
 
 ### Endpoint to action table
 
-Every endpoint with an inventory reference gets exactly one action (Requirement 1.11). Reading a resource needs `read` unless stated otherwise. Rows without a requirement of their own (saved filters, kits, stocktake marks, comment creation) were confirmed by the maintainer on 2026-12-07.
+Every endpoint with an inventory reference gets exactly one action (Requirement 1.11). Reading a resource needs `read` unless stated otherwise. Rows without a requirement of their own (saved filters, kits, stocktake marks, comment creation) are decided by this table.
 
 | Endpoint (spec) | Action |
 | --- | --- |

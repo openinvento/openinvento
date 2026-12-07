@@ -103,6 +103,10 @@ Further endpoints: `inventories/`, `entries/`, `article-categories/`, `category-
 
 For the backend, `docker/backend-test.Containerfile` and `docker/test-backend.sh` run `manage.py test`, `ruff check` and `bandit` (modes `test`, `lint`, `security`, `all`, with the repository mounted read-only). For the frontend, `docker/frontend-test.Containerfile` and `docker/test-frontend.sh` run `pnpm build`, `pnpm lint` and `pnpm i18n:check` in the same way. A failure aborts with a non-zero exit code. For the PostgreSQL matrix from `platform-infrastructure`, a pod with a PostgreSQL container is added later.
 
+### API contract
+
+This specification adds and changes no endpoint, field or error code. It describes the existing API under `/api/` and secures it with tests that call it as a client, with a session or with an API key where the endpoint allows it. Where the baseline differs from the target behavior, the replacing specification defines the change (see the "Replaced by" table in the requirements).
+
 ## Data Models
 
 ```mermaid

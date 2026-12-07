@@ -48,6 +48,10 @@ New frontend component `ScanActionSheet` in the scan route. The action sheet cal
 
 Backend endpoints `POST /api/nfc/entries/<uuid>/payload/` (returns the scan URL and creates the label code if needed) and `POST /api/nfc/entries/<uuid>/written/` (event). The frontend writes the tag with `NDEFReader.write({ records: [{ recordType: "url", data }] })` and optionally `makeReadOnly()`. The label code is created through `get_or_create_label`.
 
+### API contract
+
+All endpoints of this specification accept sessions and API keys. The two browser-only functions (Web Bluetooth and Web NFC) are described in the next section. API changes are additions only: new endpoints (`contents.pdf`, `codes/reserve/`, `codes/assign/`, the printer and NFC endpoints, `actions/`, `move/`) and optional parameters (`include_name`, `page_size`, `depth`, `images`, `lang`). Existing calls stay valid. Errors use the stable codes in "Texts and dual stack".
+
 ### Exceptions to the API key rule
 
 Web Bluetooth (Niimbot) and Web NFC can technically only run in the browser. The business logic still lives in the API: the PNG comes from the label endpoint, and the NFC payload and the event come from the module `nfc`. Both endpoints accept API keys. API changes: additions only.

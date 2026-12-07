@@ -67,6 +67,10 @@ names = {
 
 `serial_number` exists as a field only in the default category Electronics. The import creates the global field `serial_number` (empty category) if it is missing. The existing lookup in `_prepare_custom_fields` already filters on `category__isnull=True`, so it does not collide with the category field.
 
+### API contract
+
+The import endpoint keeps its path, parameters, permissions and error codes. It accepts sessions and API keys as before. Only the stored result changes: model number, serial number and purchase date of a Homebox item are now imported instead of being dropped. Invalid dates are skipped without an error. The fix adds no endpoint and no error code. IPv6 does not apply, because the fix does not touch network code.
+
 ## Correctness Properties
 
 **Property 1: Bug Condition - Built-in details end up in the right field**
