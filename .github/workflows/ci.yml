@@ -77,11 +77,24 @@ jobs:
       - name: Install dependencies
         run: poetry install --no-interaction
 
-      - name: Run django tests
+      # Keep the version in step with docker/backend-test.Containerfile.
+      - name: Install coverage
+        run: poetry run pip install coverage==7.18.0
+
+      - name: Run django tests with coverage
         env:
           SECRET_KEY: temporary-secret-key-for-ci
           OPENINVENTO_MODULES: loans
-        run: poetry run python manage.py test
+        run: poetry run coverage run manage.py test
+
+      # The report only measures. There is no minimum yet, see backend/.coveragerc.
+      - name: Report coverage
+        run: |
+          poetry run coverage report
+          {
+            echo "### Backend coverage"
+            poetry run coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
 
   backend-lint:
     runs-on: ubuntu-latest

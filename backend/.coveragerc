@@ -1,0 +1,15 @@
+[run]
+source = .
+branch = True
+omit =
+    .venv/*
+    data/*
+    build/*
+    */migrations/*
+    */tests/*
+    test_support.py
+    manage.py
+
+[report]
+show_missing = False
+skip_empty = True
