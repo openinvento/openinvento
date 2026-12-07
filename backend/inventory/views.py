@@ -26,8 +26,13 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser, InstanceSettings
 from account_auth.permissions import is_instance_admin
 from account_auth.serializers import UserSerializer
-from openinvento.api_errors import API_ERRORS, api_error, invalid_parameter, required_parameter
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
+from openinvento.api_errors import (
+    API_ERRORS,
+    api_error,
+    invalid_parameter,
+    required_parameter,
+)
 
 from .barcodes import BarcodeKind, normalize
 from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_base_url
