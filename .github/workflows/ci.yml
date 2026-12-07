@@ -129,6 +129,8 @@ jobs:
 
       - name: Lint Dockerfiles
         run: |
+          # nullglob: without a Containerfile the pattern expands to nothing.
+          shopt -s nullglob
           for file in Dockerfile docker/*Containerfile; do
             echo "Linting $file"
             docker run --rm -i \
