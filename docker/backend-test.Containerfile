@@ -11,4 +11,4 @@ WORKDIR /app
 
 COPY pyproject.toml /tmp/pyproject.toml
 RUN pip install --no-cache-dir /tmp \
-    && pip install --no-cache-dir ruff==0.17.6 bandit==1.9.4
+    && pip install --no-cache-dir ruff==0.17.6 bandit==1.9.4 coverage==7.18.0

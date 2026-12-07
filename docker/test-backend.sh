@@ -5,6 +5,7 @@
 #   docker/test-backend.sh test [args]  manage.py test, e.g. test inventory.tests.tests_barcodes
 #   docker/test-backend.sh lint [args]  ruff check, e.g. lint inventory/views.py
 #   docker/test-backend.sh security     bandit, as in .github/workflows/security.yml
+#   docker/test-backend.sh coverage     manage.py test with a coverage report
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -32,13 +33,16 @@ case "$mode" in
         run ruff check --no-cache "$@"
         ;;
     security) run bandit -r . --exclude .venv,data,build ;;
+    coverage)
+        run sh -c 'COVERAGE_FILE=/tmp/.coverage coverage run manage.py test "$@" && COVERAGE_FILE=/tmp/.coverage coverage report' sh "$@"
+        ;;
     all)
         run python manage.py test
         run ruff check --no-cache .
         run bandit -r . --exclude .venv,data,build
         ;;
     *)
-        echo "Unknown mode: $mode (use test, lint, security or all)" >&2
+        echo "Unknown mode: $mode (use test, lint, security, coverage or all)" >&2
         exit 2
         ;;
 esac
