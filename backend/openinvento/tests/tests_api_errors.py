@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -6,7 +7,7 @@ from unittest.mock import Mock, patch
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from rest_framework import exceptions
 from rest_framework.test import APIClient
 
@@ -15,7 +16,14 @@ from inventory.models import Inventory, InventoryEntry, validate_file_size
 from inventory.views import InventoryViewSet
 from test_support import CREDENTIAL
 
-from ..api_errors import API_ERRORS, ApiError, api_error, error_body, exception_handler
+from ..api_errors import (
+	API_ERRORS,
+	ApiError,
+	api_error,
+	csrf_failure,
+	error_body,
+	exception_handler,
+)
 
 REQUIRED_CODES = (
     "validation_error", "bad_request", "not_authenticated", "permission_denied", "not_found", "method_not_allowed",
@@ -146,8 +154,34 @@ class ExceptionHandlerTests(SimpleTestCase):
 		response = self.handle(exceptions.PermissionDenied("CSRF Failed: CSRF token missing."))
 		self.assertEqual(response.data["code"], "csrf_failed")
 
+	def test_the_csrf_text_stays_readable_for_the_frontend(self):
+		# The frontend recognises a rejected origin by this text and shows how to fix the setting.
+		message = "CSRF Failed: Origin checking failed - https://app.example does not match any trusted origins."
+		response = self.handle(exceptions.PermissionDenied(message))
+		self.assertEqual(response.data["code"], "csrf_failed")
+		self.assertEqual(response.data["detail"], message)
+
 	def test_other_exceptions_are_left_to_django(self):
 		self.assertIsNone(self.handle(RuntimeError("boom")))
+
+
+class CsrfFailureViewTests(SimpleTestCase):
+	def test_api_paths_answer_with_json_and_the_reason(self):
+		request = RequestFactory().post("/api/login/")
+		response = csrf_failure(request, reason="CSRF token missing.")
+		self.assertEqual(response.status_code, 403)
+		self.assertEqual(response["Content-Type"], "application/json")
+		body = json.loads(response.content)
+		self.assertEqual(body["code"], "csrf_failed")
+		# The frontend retries once after it recognises this text.
+		self.assertRegex(body["detail"], r"(?i)csrf verification failed")
+		self.assertIn("CSRF token missing.", body["detail"])
+		self.assertEqual(body["error"], body["detail"])
+
+	def test_other_paths_keep_the_page_of_django(self):
+		response = csrf_failure(RequestFactory().post("/app/"), reason="CSRF token missing.")
+		self.assertEqual(response.status_code, 403)
+		self.assertIn("text/html", response["Content-Type"])
 
 
 class ErrorResponsesBelowApiTests(TestCase):

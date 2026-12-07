@@ -145,7 +145,8 @@ def _body_from_exception(exc):
         wait = int(exc.wait) if exc.wait else None
         return error_body("rate_limited", params={"retry_after": wait} if wait else None)
     if isinstance(exc, exceptions.PermissionDenied) and str(exc.detail).startswith("CSRF Failed"):
-        return error_body("csrf_failed")
+        # The text names the reason, for example a rejected origin. The frontend reads it.
+        return error_body("csrf_failed", str(exc.detail))
     code = default_code_for_status(exc.status_code)
     return error_body(code, _plain_text(exc, code))
 
@@ -166,5 +167,7 @@ def exception_handler(exc, context):
 def csrf_failure(request, reason=""):
     """View for a failed CSRF check of Django: JSON below /api/, Django's page elsewhere."""
     if request.path.startswith("/api/"):
-        return JsonResponse(error_body("csrf_failed"), status=403)
+        # The frontend recognises "CSRF verification failed" and retries once with a new token.
+        detail = f"CSRF verification failed. {reason}".strip()
+        return JsonResponse(error_body("csrf_failed", detail), status=403)
     return django_csrf_failure(request, reason=reason)
