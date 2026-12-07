@@ -64,6 +64,38 @@ Here are some example screenshots:
 # Installation and updating
 Follow the instructions in the [documentation](https://openinvento.github.io/docs/docs/setup-installation/docker) to install OpenInvento.
 
+## IPv4 and IPv6
+
+The container listens on IPv4 and IPv6. If the environment has no IPv6, it starts with IPv4 only and logs a warning.
+
+- `TRUSTED_PROXY_IPS` takes IPv4 and IPv6 addresses and networks, separated by commas. The default is `127.0.0.1,::1`. An invalid entry stops the start-up with a message that names it.
+- The health check calls `http://localhost/api/health`, which covers both families.
+- The container network needs IPv6 for IPv6 clients. See the documentation of your container engine.
+
+Publish the port with the IPv6 wildcard. With Podman, this serves IPv4 and IPv6 clients on the host. Test the port mapping with your own engine, because engines differ here.
+
+```sh
+docker run -d --name openinvento \
+  -p "[::]:8080:80" \
+  -e APP_URL=https://inventory.example.com \
+  -e TRUSTED_PROXY_IPS="127.0.0.1,::1,2001:db8::/32" \
+  -v openinvento-data:/data \
+  ghcr.io/openinvento/openinvento:latest
+```
+
+The example shows only the settings that matter for IPv6. Add the other required settings from `docker-compose.yml`.
+
+In Compose, use the same notation for the port. `2001:db8::/32` is a documentation prefix. Replace it with the network of your reverse proxy.
+
+```yaml
+services:
+  openinvento:
+    ports:
+      - "[::]:8080:80"
+    environment:
+      TRUSTED_PROXY_IPS: 127.0.0.1,::1,2001:db8::/32
+```
+
 
 # Configuration and Environment Variables
 For a complete list of configuratin options and environment variables, please refer to the [documentation](https://openinvento.github.io/docs/docs/setup-installation/configuration).

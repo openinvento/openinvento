@@ -22,23 +22,25 @@ echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
 echo "Configuring trusted proxy addresses..."
-: > /tmp/trusted-proxies.conf
-trusted_proxy_ips=${TRUSTED_PROXY_IPS:-127.0.0.1}
-old_ifs=$IFS
-IFS=','
-for proxy_ip in $trusted_proxy_ips; do
-    proxy_ip=$(printf '%s' "$proxy_ip" | tr -d '[:space:]')
-    if [ -n "$proxy_ip" ]; then
-        printf 'set_real_ip_from %s;\n' "$proxy_ip" >> /tmp/trusted-proxies.conf
-    fi
+trusted_proxy_ips=${TRUSTED_PROXY_IPS:-127.0.0.1,::1}
+# Invalid entries stop the start-up with a message that names the entry.
+python /net_config.py trusted-proxies "$trusted_proxy_ips" > /tmp/trusted-proxies.conf
+echo "Configuring network addresses..."
+python /net_config.py listen > /tmp/nginx-listen.conf
+python /net_config.py upstream > /tmp/nginx-upstream.conf
+gunicorn_binds=$(python /net_config.py gunicorn-binds)
+# Globbing is off while the list is split, because "[::]:8000" is a valid glob pattern.
+set -f
+set --
+for bind_address in $gunicorn_binds; do
+    set -- "$@" --bind "$bind_address"
 done
-IFS=$old_ifs
-
+set +f
 export DJANGO_WSGI_MODULE=openinvento.wsgi:application
 
 echo "Starting Django..."
 gunicorn \
-    --bind 0.0.0.0:8000 \
+    "$@" \
     --control-socket /tmp/gunicorn.ctl \
     --workers "${GUNICORN_WORKERS:-3}" \
     --access-logfile "-" \

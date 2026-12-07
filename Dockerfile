@@ -50,6 +50,7 @@ COPY --from=frontend-build /app/frontend/dist /usr/share/nginx/html
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 
 COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/net_config.py /net_config.py
 RUN chmod +x /entrypoint.sh
 
 ARG APP_VERSION
@@ -57,5 +58,8 @@ ENV APP_VERSION=${APP_VERSION}
 ENV DATA_DIRECTORY=/data
 
 EXPOSE 80
+# localhost resolves to IPv4 and IPv6, so the check works on single and dual stack hosts.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost/api/health', timeout=4)"]
 
 ENTRYPOINT ["/entrypoint.sh"]
