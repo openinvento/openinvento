@@ -5,7 +5,11 @@ They use only the standard library, so they run with `python -m unittest discove
 """
 
 import importlib.util
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -19,7 +23,7 @@ def read(relative_path):
 def load_net_config():
     path = ROOT / "docker" / "net_config.py"
     if not path.exists():
-        raise unittest.SkipTest("docker/net_config.py does not exist yet")
+        raise AssertionError("docker/net_config.py is missing")
     spec = importlib.util.spec_from_file_location("net_config", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -57,6 +61,9 @@ class EntrypointTests(unittest.TestCase):
         self.assertIn("127.0.0.1", match.group(1))
         self.assertIn("::1", match.group(1))
 
+    def test_invalid_proxy_entries_stop_the_start_before_the_migrations(self):
+        self.assertLess(self.script.index("net_config.py trusted-proxies"), self.script.index("manage.py migrate"))
+
     def test_generated_files_use_the_helper(self):
         self.assertIn("net_config.py", self.script)
         for name in ("nginx-listen.conf", "nginx-upstream.conf"):
@@ -69,12 +76,13 @@ class ComposeAndImageTests(unittest.TestCase):
         self.assertIsNotNone(match)
         self.assertIn("::1", match.group(1))
 
-    def test_healthcheck_uses_localhost(self):
+    def test_healthcheck_runs_the_helper(self):
         """Criterion 4."""
         dockerfile = read("Dockerfile")
         self.assertIn("HEALTHCHECK", dockerfile)
         healthcheck = dockerfile[dockerfile.index("HEALTHCHECK"):]
-        self.assertIn("http://localhost/api/health", healthcheck)
+        self.assertIn("/net_config.py", healthcheck)
+        self.assertIn("healthcheck", healthcheck)
         self.assertNotIn("127.0.0.1", healthcheck)
 
     def test_image_ships_the_helper(self):
@@ -132,10 +140,10 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("listen 80 default_server;", text)
         self.assertNotIn("[::]", text)
 
-    def test_upstream_follows_the_family(self):
-        self.assertIn("server [::1]:8000;", self.net.render_upstream(ipv6=True))
-        self.assertIn("server 127.0.0.1:8000;", self.net.render_upstream(ipv6=False))
-        self.assertIn("upstream openinvento_backend", self.net.render_upstream(ipv6=True))
+    def test_upstream_uses_the_ipv4_loopback_that_gunicorn_always_serves(self):
+        text = self.net.render_upstream()
+        self.assertIn("upstream openinvento_backend", text)
+        self.assertIn("server 127.0.0.1:8000;", text)
 
     def test_gunicorn_binds_one_dual_stack_socket_or_one_per_family(self):
         self.assertEqual(self.net.gunicorn_binds(ipv6=True, v6only=False), ["[::]:8000"])
@@ -150,6 +158,118 @@ class RenderingTests(unittest.TestCase):
         warnings.clear()
         self.assertTrue(self.net.detect_ipv6(probe=lambda: True, warn=warnings.append))
         self.assertEqual(warnings, [])
+
+
+class StrictProxyGrammarTests(unittest.TestCase):
+    """Criterion 5: the helper accepts only what nginx accepts in `set_real_ip_from`."""
+
+    def setUp(self):
+        self.net = load_net_config()
+
+    def test_rejects_forms_that_nginx_rejects(self):
+        for value in ("fe80::1%eth0", "2001:db8::1%1", "1.2.3.4/255.0.0.0", "127.0.0.1/0.0.0.255", "[::1]/128",
+                      "unix:", "localhost", "proxy.example.com", "10.0.0.0/-1", "10.0.0.0/"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.net.parse_trusted_proxies(value)
+
+    def test_keeps_host_bits_in_a_network_because_nginx_only_warns(self):
+        self.assertEqual(self.net.parse_trusted_proxies("10.0.0.1/8"), ["10.0.0.1/8"])
+
+    def test_turns_an_ipv4_mapped_address_into_the_ipv4_address(self):
+        """nginx listens on separate sockets, so IPv4 peers never show up as ::ffff:a.b.c.d."""
+        self.assertEqual(self.net.parse_trusted_proxies("::ffff:10.0.0.1"), ["10.0.0.1"])
+
+    def test_rejects_an_ipv4_mapped_network(self):
+        with self.assertRaises(ValueError):
+            self.net.parse_trusted_proxies("::ffff:10.0.0.0/104")
+
+
+class CommandLineTests(unittest.TestCase):
+    """The entrypoint uses the helper as a command, so exit codes and output matter."""
+
+    def run_helper(self, *arguments, env=None):
+        environment = {**os.environ, **(env or {})}
+        return subprocess.run(
+            [sys.executable, str(ROOT / "docker" / "net_config.py"), *arguments],
+            capture_output=True, text=True, check=False, env=environment,
+        )
+
+    def test_trusted_proxies_writes_one_directive_per_entry(self):
+        result = self.run_helper("trusted-proxies", "127.0.0.1,::1,2001:db8::/32")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.splitlines(), [
+            "set_real_ip_from 127.0.0.1;", "set_real_ip_from ::1;", "set_real_ip_from 2001:db8::/32;",
+        ])
+
+    def test_trusted_proxies_fails_with_a_message_and_no_output(self):
+        result = self.run_helper("trusted-proxies", "::1,bad-entry")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("bad-entry", result.stderr)
+
+    def test_unknown_command_fails(self):
+        self.assertEqual(self.run_helper("nothing").returncode, 2)
+
+    def test_gunicorn_binds_print_one_binding_per_line(self):
+        result = self.run_helper("gunicorn-binds")
+        self.assertEqual(result.returncode, 0)
+        for line in result.stdout.splitlines():
+            self.assertRegex(line, r"^(0\.0\.0\.0|\[::\]):8000$")
+
+    def test_the_entrypoint_splitting_keeps_ipv6_bindings_whole(self):
+        """`[::]:8000` is a valid glob pattern, so the loop must not expand it."""
+        script = (
+            'cd "$1"; touch ":"; gunicorn_binds="0.0.0.0:8000\n[::]:8000"; '
+            'set -f; set --; for bind_address in $gunicorn_binds; do set -- "$@" --bind "$bind_address"; done; set +f; '
+            'printf "%s\\n" "$@"'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                ["sh", "-c", script, "sh", directory], capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.stdout.splitlines(), ["--bind", "0.0.0.0:8000", "--bind", "[::]:8000"])
+
+
+class DetectionTests(unittest.TestCase):
+    def setUp(self):
+        self.net = load_net_config()
+
+    def test_bindv6only_is_read_from_the_kernel_setting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bindv6only"
+            path.write_text("1\n", encoding="ascii")
+            self.assertTrue(self.net.bindv6only_enabled(str(path)))
+            path.write_text("0\n", encoding="ascii")
+            self.assertFalse(self.net.bindv6only_enabled(str(path)))
+        self.assertFalse(self.net.bindv6only_enabled("/does/not/exist"))
+
+    def test_ipv6_probe_uses_the_wildcard_address(self):
+        """Listening on [::] needs the wildcard, a host can have IPv6 without ::1."""
+        self.assertEqual(self.net.PROBE_ADDRESS, "::")
+
+
+class HealthcheckTests(unittest.TestCase):
+    def setUp(self):
+        self.net = load_net_config()
+
+    def test_host_is_localhost_by_default(self):
+        self.assertEqual(self.net.health_host({}), "localhost")
+
+    def test_host_follows_a_custom_allowed_hosts_list(self):
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "inventory.example.com,other.example.com"}),
+                         "inventory.example.com")
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "https://inventory.example.com:8443/"}),
+                         "inventory.example.com")
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": ".example.com"}), "example.com")
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "[2001:db8::1]"}), "[2001:db8::1]")
+
+    def test_wildcard_falls_back_to_localhost(self):
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "*"}), "localhost")
+
+    def test_request_ignores_proxy_settings(self):
+        opener = self.net.build_health_opener()
+        proxy_handlers = [handler for handler in opener.handlers if hasattr(handler, "proxies")]
+        self.assertTrue(all(not handler.proxies for handler in proxy_handlers))
 
 
 if __name__ == "__main__":

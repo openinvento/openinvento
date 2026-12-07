@@ -58,8 +58,9 @@ ENV APP_VERSION=${APP_VERSION}
 ENV DATA_DIRECTORY=/data
 
 EXPOSE 80
-# localhost resolves to IPv4 and IPv6, so the check works on single and dual stack hosts.
+# The helper calls http://localhost/api/health, which covers IPv4 and IPv6. It sends a Host header
+# from ALLOWED_HOSTS and ignores HTTP_PROXY.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost/api/health', timeout=4)"]
+    CMD ["python", "/net_config.py", "healthcheck"]
 
 ENTRYPOINT ["/entrypoint.sh"]

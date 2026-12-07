@@ -7,37 +7,68 @@ both. The module uses only the standard library, so it also runs outside the ima
     net_config.py listen                  nginx `listen` lines for the families of this host
     net_config.py upstream                nginx upstream block for gunicorn
     net_config.py gunicorn-binds          one gunicorn `--bind` value per line
+    net_config.py healthcheck             exit code 0 if the application answers on localhost
 """
 
 import ipaddress
+import os
+import re
 import socket
 import sys
+import urllib.request
 
 BACKEND_PORT = 8000
 HTTP_PORT = 80
 UPSTREAM_NAME = "openinvento_backend"
 BINDV6ONLY_PATH = "/proc/sys/net/ipv6/bindv6only"
+# nginx listens on [::], so the probe binds the wildcard. A host can have IPv6 without ::1.
+PROBE_ADDRESS = "::"
+HEALTH_URL = "http://localhost/api/health"
+HEALTH_TIMEOUT = 4
+
+
+def parse_trusted_proxy(entry):
+    """Return the nginx form of one entry, or raise ValueError.
+
+    Accepts an IPv4 or IPv6 address, or a network as `address/prefix`. This is the part of the
+    `set_real_ip_from` grammar that the application relies on. Zone ids, netmask forms and host
+    names are rejected, because nginx rejects them or resolves them differently.
+    """
+    candidate = entry[1:-1] if entry.startswith("[") and entry.endswith("]") else entry
+    address_text, slash, prefix_text = candidate.partition("/")
+    if "%" in address_text:
+        raise ValueError(entry)
+    if slash and not (prefix_text.isascii() and prefix_text.isdigit()):
+        raise ValueError(entry)
+    address = ipaddress.ip_address(address_text)
+    if slash and int(prefix_text) > address.max_prefixlen:
+        raise ValueError(entry)
+    if address.version == 6 and address.ipv4_mapped is not None:
+        # nginx listens on separate sockets, so IPv4 peers never appear as ::ffff:a.b.c.d.
+        if slash:
+            raise ValueError(entry)
+        return str(address.ipv4_mapped)
+    return candidate
 
 
 def parse_trusted_proxies(value):
     """Return the addresses and networks in a comma-separated TRUSTED_PROXY_IPS value.
 
     IPv6 addresses may be written with square brackets. Empty entries are skipped.
-    Raises ValueError with the offending entry for anything that is not an address or network.
+    Raises ValueError with the offending entry for anything nginx cannot use.
     """
     entries = []
     for raw_entry in value.split(","):
         entry = raw_entry.strip()
         if not entry:
             continue
-        candidate = entry[1:-1] if entry.startswith("[") and entry.endswith("]") else entry
         try:
-            ipaddress.ip_interface(candidate)
+            entries.append(parse_trusted_proxy(entry))
         except ValueError:
             raise ValueError(
-                f"TRUSTED_PROXY_IPS contains '{entry}', which is not an IPv4 or IPv6 address or network."
+                f"TRUSTED_PROXY_IPS contains '{entry}', which is not an IPv4 or IPv6 address or network "
+                "(address or address/prefix, no host names)."
             ) from None
-        entries.append(candidate)
     return entries
 
 
@@ -46,12 +77,12 @@ def render_trusted_proxies(value):
 
 
 def ipv6_available():
-    """Return True if this host can open an IPv6 socket on the loopback address."""
+    """Return True if this host can bind an IPv6 wildcard socket, which nginx and gunicorn need."""
     if not socket.has_ipv6:
         return False
     try:
         with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
-            probe.bind(("::1", 0))
+            probe.bind((PROBE_ADDRESS, 0))
     except OSError:
         return False
     return True
@@ -81,9 +112,13 @@ def render_listen(ipv6):
     return "\n".join(lines) + "\n"
 
 
-def render_upstream(ipv6):
-    address = f"[::1]:{BACKEND_PORT}" if ipv6 else f"127.0.0.1:{BACKEND_PORT}"
-    return f"upstream {UPSTREAM_NAME} {{\n    server {address};\n}}\n"
+def render_upstream():
+    """Return the upstream block for gunicorn.
+
+    The hop between nginx and gunicorn stays on the IPv4 loopback, because every binding from
+    gunicorn_binds() serves it: the IPv4 wildcard, the dual stack IPv6 wildcard and the pair.
+    """
+    return f"upstream {UPSTREAM_NAME} {{\n    server 127.0.0.1:{BACKEND_PORT};\n}}\n"
 
 
 def gunicorn_binds(ipv6, v6only):
@@ -99,6 +134,40 @@ def gunicorn_binds(ipv6, v6only):
     return [f"[::]:{BACKEND_PORT}"]
 
 
+def health_host(environ):
+    """Return the Host header for the health check.
+
+    A custom ALLOWED_HOSTS list replaces the default one that contains localhost, so the check
+    sends the first host of that list. Wildcards fall back to localhost.
+    """
+    raw_hosts = environ.get("ALLOWED_HOSTS", "")
+    first = next((item.strip() for item in raw_hosts.split(",") if item.strip()), "")
+    if not first:
+        return "localhost"
+    host = re.sub(r"^[a-z][a-z0-9+.-]*://", "", first, flags=re.IGNORECASE).split("/", 1)[0]
+    if not host.startswith("["):
+        host = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+    elif "]:" in host:
+        host = host[: host.index("]:") + 1]
+    host = host.lstrip(".")
+    return "localhost" if not host or "*" in host else host
+
+
+def build_health_opener():
+    """Return an opener that ignores HTTP_PROXY, because the check talks to this container."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def healthcheck(environ=None):
+    """Return 0 if /api/health answers with a success status over localhost, else 1."""
+    request = urllib.request.Request(HEALTH_URL, headers={"Host": health_host(environ or os.environ)})
+    try:
+        with build_health_opener().open(request, timeout=HEALTH_TIMEOUT):
+            return 0
+    except OSError:
+        return 1
+
+
 def warn_on_stderr(message):
     print(message, file=sys.stderr)
 
@@ -112,12 +181,15 @@ def main(argv):
             print(f"ERROR: {error}", file=sys.stderr)
             return 1
         return 0
-    if command in ("listen", "upstream", "gunicorn-binds"):
+    if command == "upstream":
+        sys.stdout.write(render_upstream())
+        return 0
+    if command == "healthcheck":
+        return healthcheck()
+    if command in ("listen", "gunicorn-binds"):
         ipv6 = detect_ipv6(warn=warn_on_stderr if command == "listen" else None)
         if command == "listen":
             sys.stdout.write(render_listen(ipv6))
-        elif command == "upstream":
-            sys.stdout.write(render_upstream(ipv6))
         else:
             print("\n".join(gunicorn_binds(ipv6, bindv6only_enabled())))
         return 0

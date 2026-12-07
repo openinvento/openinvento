@@ -14,16 +14,9 @@ if [ "$(id -u)" -eq 0 ]; then
     exec gosu app "$0" "$@"
 fi
 
-echo "Running database migrations..."
-python manage.py migrate --noinput
-python manage.py create_initial_admin
-
-echo "Collecting static files..."
-python manage.py collectstatic --noinput
-
 echo "Configuring trusted proxy addresses..."
 trusted_proxy_ips=${TRUSTED_PROXY_IPS:-127.0.0.1,::1}
-# Invalid entries stop the start-up with a message that names the entry.
+# Invalid entries stop the start-up here, before migrations and static files, with a message that names the entry.
 python /net_config.py trusted-proxies "$trusted_proxy_ips" > /tmp/trusted-proxies.conf
 echo "Configuring network addresses..."
 python /net_config.py listen > /tmp/nginx-listen.conf
@@ -36,6 +29,13 @@ for bind_address in $gunicorn_binds; do
     set -- "$@" --bind "$bind_address"
 done
 set +f
+echo "Running database migrations..."
+python manage.py migrate --noinput
+python manage.py create_initial_admin
+
+echo "Collecting static files..."
+python manage.py collectstatic --noinput
+
 export DJANGO_WSGI_MODULE=openinvento.wsgi:application
 
 echo "Starting Django..."

@@ -18,7 +18,7 @@ check() {
     name="$1"
     ipv6="$2"
     mkdir -p "$work/$name"
-    python3 - "$work/$name" "$ipv6" <<'PYTHON'
+    python3 -B - "$work/$name" "$ipv6" <<'PYTHON'
 import sys
 sys.path.insert(0, "docker")
 import net_config
@@ -27,7 +27,7 @@ target, ipv6 = sys.argv[1], sys.argv[2] == "True"
 with open(f"{target}/nginx-listen.conf", "w", encoding="ascii") as handle:
     handle.write(net_config.render_listen(ipv6))
 with open(f"{target}/nginx-upstream.conf", "w", encoding="ascii") as handle:
-    handle.write(net_config.render_upstream(ipv6))
+    handle.write(net_config.render_upstream())
 with open(f"{target}/trusted-proxies.conf", "w", encoding="ascii") as handle:
     handle.write(net_config.render_trusted_proxies("127.0.0.1,::1,2001:db8::/32"))
 PYTHON
