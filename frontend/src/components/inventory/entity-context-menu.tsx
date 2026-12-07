@@ -46,7 +46,7 @@ export function EntityContextMenu({ children, label, onRename, onDelete }: Props
         </Button>}
       {hasActions && open && (
         <>
-          <button className="fixed inset-0 z-20 cursor-default" aria-label="Close actions" onClick={() => setOpen(false)} />
+          <button className="fixed inset-0 z-20 cursor-default" aria-label={t("actions.closeActions")} onClick={() => setOpen(false)} />
           <div className="absolute top-10 right-2 z-30 w-36 rounded-lg border bg-popover p-1 shadow-lg">
             {onRename && 
             <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted" onClick={() => { setOpen(false); onRename() }}>

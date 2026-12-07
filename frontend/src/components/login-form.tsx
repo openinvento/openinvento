@@ -116,12 +116,12 @@ export function LoginForm({
               </div>
               <span className="sr-only">OpenInvento</span>
             </a>
-            <h1 className="text-xl font-bold">Welcome to OpenInvento</h1>
+            <h1 className="text-xl font-bold">{t("auth.login.welcome")}</h1>
             {showPasswordForm && (
               <FieldDescription>
                 {allowEmailLogin
-                  ? "Sign in with your email address or username."
-                  : "Sign in with your username."}
+                  ? t("auth.login.descriptionEmail")
+                  : t("auth.login.descriptionUsername")}
               </FieldDescription>
             )}
           </div>
@@ -157,13 +157,13 @@ export function LoginForm({
             <>
               <Field>
                 <FieldLabel htmlFor="identifier">
-                  {allowEmailLogin ? "Email or username" : "Username"}
+                  {allowEmailLogin ? t("auth.login.identifierEmail") : t("auth.login.identifier")}
                 </FieldLabel>
                 <Input
                   id="identifier"
                   name="identifier"
                   type="text"
-                  placeholder={allowEmailLogin ? "name@example.com" : "Username"}
+                  placeholder={allowEmailLogin ? "name@example.com" : t("auth.login.identifier")}
                   autoComplete="username"
                   value={identifier}
                   onChange={(event) => setIdentifier(event.target.value)}
@@ -172,7 +172,7 @@ export function LoginForm({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <FieldLabel htmlFor="password">{t("auth.labels.password")}</FieldLabel>
                 <Input
                   id="password"
                   name="password"
@@ -187,7 +187,7 @@ export function LoginForm({
               <Field>
                 <FieldError>{error}</FieldError>
                 <Button type="submit" disabled={loading}>
-                  {loading ? "Signing in..." : "Login"}
+                  {loading ? t("auth.login.submitting") : t("auth.login.submit")}
                 </Button>
               </Field>
             </>

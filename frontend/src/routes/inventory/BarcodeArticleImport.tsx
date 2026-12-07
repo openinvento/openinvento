@@ -49,7 +49,7 @@ export default function BarcodeArticleImportPage() {
 
   useEffect(() => {
     if (!inventory) return
-    const showError = (reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load inventory.")
+    const showError = (reason: unknown) => setError(reason instanceof Error ? reason.message : t("articleBarcodeImport.errors.loadInventory"))
     // Loaded separately, so a failure of one doesn't hide the other.
     inventoryApi.listThirdPartyProviders(inventory.uuid)
       .then((availableProviders) => {
@@ -59,7 +59,7 @@ export default function BarcodeArticleImportPage() {
       })
       .catch(showError)
     inventoryApi.listCategories().then(setCategories).catch(showError)
-  }, [inventory])
+  }, [inventory, t])
 
   const changeOption = (key: keyof BarcodeImportOptions, value: boolean) => {
     const next = { ...options, [key]: value }
@@ -68,7 +68,7 @@ export default function BarcodeArticleImportPage() {
   }
 
   const handleCodeDetected = useCallback(async (barcode: string) => {
-    if (!inventory) throw new Error("Select an inventory before scanning.")
+    if (!inventory) throw new Error(t("articleBarcodeImport.errors.selectInventory"))
     setError("")
     const [lookup, existing] = await Promise.all([
       // lookup item via the 3rd party provider
@@ -123,7 +123,7 @@ export default function BarcodeArticleImportPage() {
         barcodes_input: [{ kind: "", value: article.barcode }],
       })
       updateArticle(article.id, { added: true })
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not add article.") }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : t("articleBarcodeImport.errors.addArticle")) }
     finally { setSaving(null) }
   }
 
@@ -234,8 +234,8 @@ export default function BarcodeArticleImportPage() {
                 )}
               </div>
               {article.added ?
-                <Check className="mt-1 size-5 text-green-600" aria-label="Added" />
-                : <Button size="icon-sm" variant="outline" aria-label={`Add ${article.name || article.barcode}`} disabled={saving !== null || !article.name.trim()} onClick={() => void addArticle(article)}>
+                <Check className="mt-1 size-5 text-green-600" aria-label={t("articleBarcodeImport.added")} />
+                : <Button size="icon-sm" variant="outline" aria-label={t("articleBarcodeImport.add", { name: article.name || article.barcode })} disabled={saving !== null || !article.name.trim()} onClick={() => void addArticle(article)}>
                     {saving === article.id ? <LoaderCircle className="animate-spin" /> : <Plus />}
                   </Button>}
 
