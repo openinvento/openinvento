@@ -69,6 +69,7 @@ Follow the instructions in the [documentation](https://openinvento.github.io/doc
 The container listens on IPv4 and IPv6. If the environment has no IPv6, it starts with IPv4 only and logs a warning.
 
 - `TRUSTED_PROXY_IPS` takes IPv4 and IPv6 addresses and networks as `address` or `address/prefix`, separated by commas. The default is `127.0.0.1,::1`. An invalid entry stops the start-up with a message that names it. Host names, zone ids such as `%eth0` and netmask forms are not accepted. An IPv4-mapped address such as `::ffff:10.0.0.1` is used as `10.0.0.1`.
+- Earlier versions passed any entry on to nginx, so a host name such as `traefik` worked. nginx resolves a name once at start-up. If the proxy container later gets another address, the old address stays trusted. Use the network of the proxy instead, for example the subnet from `docker network inspect <project>_default`.
 - The health check calls `http://localhost/api/health`, which covers both families. It sends the first host of `ALLOWED_HOSTS` as the Host header when you set that variable, and it ignores `HTTP_PROXY`.
 - The container network needs IPv6 for IPv6 clients. See the documentation of your container engine.
 
