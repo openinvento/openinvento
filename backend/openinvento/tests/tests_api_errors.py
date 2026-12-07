@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from rest_framework import exceptions
 from rest_framework.test import APIClient
@@ -24,6 +25,7 @@ from ..api_errors import (
 	error_body,
 	exception_handler,
 )
+from ..middleware import ApiErrorMiddleware
 
 REQUIRED_CODES = (
     "validation_error", "bad_request", "not_authenticated", "permission_denied", "not_found", "method_not_allowed",
@@ -165,6 +167,59 @@ class ExceptionHandlerTests(SimpleTestCase):
 		self.assertIsNone(self.handle(RuntimeError("boom")))
 
 
+class ApiErrorMiddlewareTests(SimpleTestCase):
+	"""Error responses that a view builds by hand get the format from the middleware."""
+
+	def run_middleware(self, response, path="/api/anything/"):
+		middleware = ApiErrorMiddleware(lambda request: response)
+		return middleware(RequestFactory().get(path))
+
+	def test_an_error_key_becomes_detail_and_code(self):
+		response = self.run_middleware(JsonResponse({"error": "Hand made."}, status=400))
+		body = json.loads(response.content)
+		self.assertEqual(body["detail"], "Hand made.")
+		self.assertEqual(body["code"], "bad_request")
+		self.assertEqual(body["error"], "Hand made.")
+
+	def test_a_detail_key_keeps_its_text_and_gets_the_default_code_of_the_status(self):
+		body = json.loads(self.run_middleware(JsonResponse({"detail": "Gone."}, status=404)).content)
+		self.assertEqual((body["detail"], body["code"]), ("Gone.", "not_found"))
+
+	def test_field_keys_become_fields_and_stay_at_the_top_level(self):
+		body = json.loads(self.run_middleware(JsonResponse({"file": "A file is required."}, status=400)).content)
+		self.assertEqual(body["code"], "validation_error")
+		self.assertEqual(body["fields"], {"file": [{"code": "invalid", "detail": "A file is required."}]})
+		self.assertEqual(body["file"], "A file is required.")
+
+	def test_the_wait_time_of_a_rate_limit_becomes_a_parameter(self):
+		response = JsonResponse({"detail": "Slow down."}, status=429)
+		response["Retry-After"] = "12"
+		body = json.loads(self.run_middleware(response).content)
+		self.assertEqual(body["code"], "rate_limited")
+		self.assertEqual(body["params"], {"retry_after": 12})
+
+	def test_a_body_that_already_has_the_format_is_kept(self):
+		original = {"detail": "Nope.", "code": "permission_denied", "error": "Nope."}
+		body = json.loads(self.run_middleware(JsonResponse(original, status=403)).content)
+		self.assertEqual(body, original)
+
+	def test_a_html_error_page_becomes_json(self):
+		response = self.run_middleware(HttpResponse("<h1>Server Error</h1>", status=500))
+		self.assertEqual(response["Content-Type"], "application/json")
+		self.assertEqual(json.loads(response.content)["code"], "server_error")
+		self.assertEqual(response["Content-Length"], str(len(response.content)))
+
+	def test_success_and_other_paths_are_not_touched(self):
+		ok = JsonResponse({"x": 1})
+		self.assertEqual(self.run_middleware(ok).content, ok.content)
+		page = HttpResponse("<h1>Not found</h1>", status=404)
+		self.assertEqual(self.run_middleware(page, path="/app/missing").content, b"<h1>Not found</h1>")
+
+	def test_streamed_files_are_not_touched(self):
+		stream = StreamingHttpResponse(iter([b"data"]), status=404)
+		self.assertIs(self.run_middleware(stream), stream)
+
+
 class CsrfFailureViewTests(SimpleTestCase):
 	def test_api_paths_answer_with_json_and_the_reason(self):
 		request = RequestFactory().post("/api/login/")
@@ -190,21 +245,13 @@ class ErrorResponsesBelowApiTests(TestCase):
 		self.client = APIClient()
 		self.client.force_login(self.user)
 
-	def test_a_response_built_by_a_view_gets_the_format(self):
-		response = self.client.get("/api/search/", {"inventory": "x"})
-		self.assertEqual(response.status_code, 400)
-		body = response.json()
-		self.assertEqual(body["detail"], "Query parameter 'q' is required.")
-		self.assertEqual(body["code"], "bad_request")
-		self.assertEqual(body["error"], "Query parameter 'q' is required.")
-
-	def test_field_errors_built_by_a_view_become_fields(self):
+	def test_field_errors_of_a_view_are_listed_per_field(self):
 		response = self.client.post("/api/article-attachments/", {}, format="multipart")
 		self.assertEqual(response.status_code, 400)
 		body = response.json()
-		self.assertEqual(body["code"], "validation_error")
-		self.assertEqual(body["fields"]["entry"][0]["detail"], "An entry UUID is required.")
-		self.assertEqual(body["entry"], "An entry UUID is required.")
+		self.assertEqual(body["code"], "parameter_required")
+		self.assertEqual(body["params"], {"parameter": "entry"})
+		self.assertEqual(body["fields"]["entry"][0]["code"], "parameter_required")
 
 	def test_a_missing_object_is_not_found(self):
 		response = self.client.get("/api/entries/00000000-0000-4000-8000-000000000000/")
@@ -351,3 +398,80 @@ class UploadSizeTests(TestCase):
 		body = response.json()
 		self.assertEqual(body["code"], "validation_error")
 		self.assertIn("file_too_large", [item["code"] for item in body["fields"]["file"]])
+
+
+class CodesOfFurtherEndpointsTests(TestCase):
+	def setUp(self):
+		self.user = CustomUser.objects.create_user(username="member", password=CREDENTIAL, name="Member")
+		self.inventory = Inventory.objects.create(name="Home")
+		self.inventory.users.add(self.user)
+		self.entry = InventoryEntry.objects.create(inventory=self.inventory, type="article", name="Drill")
+		self.client = APIClient()
+		self.client.force_login(self.user)
+
+	def assert_error(self, response, status, code, params=None):
+		self.assertEqual(response.status_code, status, response.content)
+		body = response.json()
+		self.assertEqual(body["code"], code)
+		self.assertEqual(body["error"], body["detail"])
+		if params is not None:
+			self.assertEqual(body["params"], params)
+		return body
+
+	def test_search_names_the_missing_parameter(self):
+		self.assert_error(self.client.get("/api/search/", {"inventory": str(self.inventory.uuid)}), 400, "parameter_required", {"parameter": "q"})
+		self.assert_error(self.client.get("/api/search/", {"q": "Drill"}), 400, "parameter_required", {"parameter": "inventory"})
+
+	def test_an_unknown_code_is_a_404_with_its_own_code(self):
+		response = self.client.post("/api/codes/lookup/", {"label_code": "ZZZZZZZZ"}, format="json")
+		self.assert_error(response, 404, "code_not_found")
+
+	def test_the_code_lookup_needs_a_code(self):
+		self.assert_error(self.client.post("/api/codes/lookup/", {}, format="json"), 400, "parameter_required", {"parameter": "identifier"})
+
+	def test_the_code_pdf_names_the_invalid_parameter(self):
+		uuids = [str(self.entry.uuid)]
+		response = self.client.post("/api/codes/pdf/", {"uuids": uuids, "code_type": "hologram"}, format="json")
+		self.assert_error(response, 400, "invalid_parameter", {"parameter": "code_type", "allowed": ["qr", "barcode"]})
+		response = self.client.post("/api/codes/pdf/", {"uuids": []}, format="json")
+		self.assert_error(response, 400, "invalid_parameter", {"parameter": "uuids"})
+
+	def test_the_code_pdf_lists_inaccessible_items(self):
+		other = Inventory.objects.create(name="Other")
+		foreign = InventoryEntry.objects.create(inventory=other, type="article", name="Foreign")
+		response = self.client.post("/api/codes/pdf/", {"uuids": [str(foreign.uuid)]}, format="json")
+		self.assert_error(response, 400, "inaccessible_items", {"uuids": [str(foreign.uuid)]})
+
+	def test_attachments_need_an_entry_and_a_file(self):
+		self.assert_error(self.client.get("/api/article-attachments/"), 400, "parameter_required", {"parameter": "entry"})
+		response = self.client.post(f"/api/article-attachments/?entry={self.entry.uuid}", {}, format="multipart")
+		self.assert_error(response, 400, "file_required")
+
+	def test_an_attachment_delete_needs_an_id(self):
+		response = self.client.delete(f"/api/article-attachments/?entry={self.entry.uuid}")
+		self.assert_error(response, 400, "parameter_required", {"parameter": "id"})
+
+	def test_the_barcode_lookup_checks_barcode_inventory_and_provider(self):
+		self.assert_error(self.client.post("/api/barcodes/lookup/", {"barcode": ""}, format="json"), 400, "invalid_parameter", {"parameter": "barcode"})
+		response = self.client.post("/api/barcodes/lookup/", {"barcode": "4006381333931", "inventory": "nope"}, format="json")
+		self.assert_error(response, 400, "inventory_not_accessible")
+		response = self.client.post("/api/barcodes/lookup/", {"barcode": "4006381333931", "inventory": str(self.inventory.uuid)}, format="json")
+		self.assert_error(response, 503, "provider_not_configured", {"type": "barcode_lookup"})
+
+	def test_the_image_import_checks_its_input(self):
+		self.assert_error(self.client.post("/api/entries/magic-import/", {}, format="multipart"), 400, "parameter_required", {"parameter": "image"})
+		bad = SimpleUploadedFile("note.png", b"not an image", content_type="image/png")
+		self.assert_error(self.client.post("/api/entries/magic-import/", {"image": bad}, format="multipart"), 400, "invalid_image")
+		wrong_type = SimpleUploadedFile("note.txt", b"text", content_type="text/plain")
+		self.assert_error(self.client.post("/api/entries/magic-import/", {"image": wrong_type}, format="multipart"), 400, "invalid_image")
+
+	def test_login_errors_have_codes_and_keep_their_status(self):
+		anonymous = APIClient()
+		self.assert_error(anonymous.post("/api/login/", {}, format="json"), 400, "credentials_required")
+		response = anonymous.post("/api/login/", {"username": "member", "password": "wrong"}, format="json")
+		self.assert_error(response, 401, "invalid_credentials")
+
+	def test_api_key_names_and_notification_updates_are_checked(self):
+		self.assert_error(self.client.post("/api/api-keys/", {}, format="json"), 400, "parameter_required", {"parameter": "name"})
+		long_name = self.client.post("/api/api-keys/", {"name": "x" * 51}, format="json")
+		self.assert_error(long_name, 400, "invalid_parameter", {"parameter": "name", "max_length": 50})

@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from inventory.serializers import InventorySerializer
-from openinvento.api_errors import api_error
+from openinvento.api_errors import api_error, invalid_parameter, required_parameter
 
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
@@ -63,7 +63,7 @@ class LoginView(APIView):
         password = request.data.get('password')
 
         if not identifier or not password:
-            return Response({'error': 'Missing credentials'}, status=status.HTTP_400_BAD_REQUEST)
+            raise api_error('credentials_required')
 
         if '@' in identifier and not InstanceSettings.get_solo().allow_email_login:
             return Response(
@@ -92,7 +92,7 @@ class LoginView(APIView):
                 'user': UserSerializer(user).data
             })
         
-        return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+        raise api_error('invalid_credentials')
 
 
 class LoginConfigView(APIView):
@@ -239,7 +239,7 @@ class NotificationDetailView(APIView):
             user=request.user,
         )
         if request.data.get("read") is not True:
-            return Response({"read": "Set read to true to dismiss this notification."}, status=status.HTTP_400_BAD_REQUEST)
+            raise invalid_parameter("read")
         notification.read = True
         notification.save(update_fields=("read",))
         return Response(NotificationSerializer(notification).data)
@@ -267,9 +267,9 @@ class APIKeyListView(APIView):
     def post(self, request):
         name = str(request.data.get("name", "")).strip()
         if not name:
-            return Response({"name": "A name is required."}, status=status.HTTP_400_BAD_REQUEST)
+            raise required_parameter("name")
         if len(name) > 50:
-            return Response({"name": "Name must be 50 characters or fewer."}, status=status.HTTP_400_BAD_REQUEST)
+            raise invalid_parameter("name", max_length=50)
         api_key, key = UserAPIKey.objects.create_key(name=name, user=request.user)
         return Response({**self.serialize(api_key), "key": key}, status=status.HTTP_201_CREATED)
 
@@ -285,7 +285,7 @@ class APIKeyDetailView(APIView):
         api_key = self.get_key(request, key_id)
         name = str(request.data.get("name", "")).strip()
         if not name or len(name) > 50:
-            return Response({"name": "Name must contain 1 to 50 characters."}, status=status.HTTP_400_BAD_REQUEST)
+            raise invalid_parameter("name", min_length=1, max_length=50)
         api_key.name = name
         api_key.save(update_fields=("name",))
         return Response(APIKeyListView.serialize(api_key))

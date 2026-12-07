@@ -56,6 +56,22 @@ API_ERRORS = _definitions(
     ("invalid_module_list", 400, "Provide a list of module names."),
     ("module_unavailable", 400, "One or more modules are unavailable."),
     ("release_info_unavailable", 503, "Could not fetch release information."),
+    # Requests of the inventory API
+    ("parameter_required", 400, "A required parameter is missing."),
+    ("invalid_parameter", 400, "A parameter has an invalid value."),
+    ("file_required", 400, "A file is required."),
+    ("invalid_image", 400, "Upload a valid JPEG or PNG image."),
+    ("inventory_not_accessible", 400, "Select an inventory you can access."),
+    ("inaccessible_items", 400, "Some selected items are invalid or inaccessible."),
+    ("code_not_found", 404, "No inventory item was found for this code."),
+    ("product_not_found", 404, "No product was found for this barcode."),
+    ("provider_not_configured", 503, "No suitable provider is configured in the inventory settings."),
+    ("provider_api_key_missing", 503, "The provider of this inventory has no API key."),
+    ("upstream_unreachable", 502, "An external service could not be reached."),
+    ("image_analysis_failed", 502, "Image analysis failed."),
+    # Login
+    ("credentials_required", 400, "Credentials are required."),
+    ("invalid_credentials", 401, "Invalid credentials."),
     # Inventories and uploads
     ("invites_disabled", 403, "Inventory user invites are disabled."),
     ("managed_members_forbidden", 403, "Members of this inventory are managed by single sign-on."),
@@ -95,6 +111,22 @@ class ApiError(exceptions.APIException):
 def api_error(code, detail=None, params=None, fields=None):
     """Build an error for ``raise api_error("code")``. An unknown code raises a KeyError."""
     return ApiError(code, detail, params, fields)
+
+
+def _field_error(code):
+    return [{"code": code, "detail": API_ERRORS[code].detail}]
+
+
+def required_parameter(name):
+    """A required parameter, query parameter or field of the request is missing."""
+    return api_error("parameter_required", params={"parameter": name}, fields={name: _field_error("parameter_required")})
+
+
+def invalid_parameter(name, **params):
+    """A parameter has a value the endpoint does not accept. Further parameters name the limits."""
+    return api_error(
+        "invalid_parameter", params={"parameter": name, **params}, fields={name: _field_error("invalid_parameter")},
+    )
 
 
 def error_body(code, detail=None, params=None, fields=None):
