@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from inventory.serializers import InventorySerializer
+from openinvento.api_errors import api_error
 
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
@@ -156,9 +157,9 @@ class UserDetailView(APIView):
     def patch(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)
         if user == request.user and request.data.get('is_superuser') is False:
-            return Response({'error': 'You cannot remove your own administrator access.'}, status=status.HTTP_400_BAD_REQUEST)
+            raise api_error('cannot_remove_own_admin')
         if user.is_superuser and request.data.get('is_superuser') is False and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
-            return Response({'error': 'The instance must keep at least one administrator.'}, status=status.HTTP_400_BAD_REQUEST)
+            raise api_error('last_admin_required')
         serializer = AdminUserSerializer(user, data=request.data, partial=True)
         if serializer.is_valid():
             return Response(AdminUserSerializer(serializer.save()).data)
@@ -168,9 +169,9 @@ class UserDetailView(APIView):
     def delete(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)
         if user == request.user:
-            return Response({'error': 'You cannot delete your own account.'}, status=status.HTTP_400_BAD_REQUEST)
+            raise api_error('cannot_delete_own_account')
         if user.is_superuser and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
-            return Response({'error': 'The instance must keep at least one administrator.'}, status=status.HTTP_400_BAD_REQUEST)
+            raise api_error('last_admin_required')
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

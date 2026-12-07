@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.fields import get_error_detail
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -25,6 +26,7 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser, InstanceSettings
 from account_auth.permissions import is_instance_admin
 from account_auth.serializers import UserSerializer
+from openinvento.api_errors import API_ERRORS, api_error
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 
 from .barcodes import BarcodeKind, normalize
@@ -189,9 +191,6 @@ class InventoryScopedAPIView(APIView):
 # endregion Base classes
 
 # region Inventory Settings/ Management Views
-MANAGED_MEMBERS_ERROR = "Members of this inventory are managed by single sign-on."
-
-
 class InventoryMembersView(InventoryAccessMixin, APIView):
     """ API view for managing members of a specific inventory."""
     permission_classes = (IsAuthenticated, IsInventoryMember)
@@ -222,10 +221,10 @@ class InventoryMembersView(InventoryAccessMixin, APIView):
 
     def post(self, request, inventory_uuid):
         if not settings.ALLOW_INVENTORY_USER_INVITES:
-            return Response({"error": "Inventory user invites are disabled."}, status=403)
+            raise api_error("invites_disabled")
         inventory = self.get_inventory(request, inventory_uuid)
         if inventory.oidc_managed:
-            return Response({"error": MANAGED_MEMBERS_ERROR}, status=403)
+            raise api_error("managed_members_forbidden")
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
         inventory.users.add(user)
         return Response(UserSerializer(user).data, status=201)
@@ -237,7 +236,7 @@ class InventoryMembersView(InventoryAccessMixin, APIView):
         # OIDC identity (e.g. added before the group was mapped) can still be removed here.
         # Also covers leaving: the next login would add an OIDC member again.
         if inventory.oidc_managed and user.oidc_identities.exists():
-            return Response({"error": MANAGED_MEMBERS_ERROR}, status=403)
+            raise api_error("managed_members_forbidden")
         inventory.users.remove(user)
 
         # A managed inventory keeps its data without members, like after the sync removed the last one.
@@ -279,11 +278,7 @@ class InventoryManageView(InventoryAccessMixin, APIView):
             inventory = self.get_inventory(request, inventory_uuid)
         # Members have no roles, so any group member could delete a managed inventory for the whole group.
         if inventory.oidc_managed and not is_instance_admin(request.user):
-            return Response({
-                "error": "Only instance administrators can delete an inventory managed by single sign-on.",
-                "detail": "Only instance administrators can delete an inventory managed by single sign-on.",
-                "code": "instance_admin_required",
-            }, status=403)
+            raise api_error("instance_admin_required", "Only instance administrators can delete an inventory managed by single sign-on.")
         inventory.delete()
         return Response(status=204)
 
@@ -424,7 +419,7 @@ class ArticleAttachmentsView(InventoryScopedAPIView):
         try:
             attachment.full_clean()
         except DjangoValidationError as error:
-            return Response({"file": error.messages}, status=400)
+            raise ValidationError(get_error_detail(error)) from error
         attachment.save()
         return Response(ArticleAttachmentSerializer(attachment, context={"request": request}).data, status=201)
 
@@ -767,7 +762,7 @@ class MagicArticleImportView(InventoryScopedAPIView):
             
         
         if image.size > settings.MAX_FILE_SIZE:
-            return Response({"image": "The image exceeds the maximum upload size."}, status=400)
+            raise api_error("file_too_large", fields={"image": [{"code": "file_too_large", "detail": API_ERRORS["file_too_large"].detail}]})
         try:
             inventory_uuid = validate_inventory_uuid_param(request.data.get("inventory"))
         except ValidationError:

@@ -12,6 +12,9 @@ from test_support import CREDENTIAL
 
 from ..models import PublicPage
 
+# Unknown and not shared entries must answer with exactly the same body.
+NOT_FOUND_BODY = {"detail": "Not found.", "code": "not_found", "error": "Not found."}
+
 ONE_PIXEL_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 )
@@ -110,7 +113,7 @@ class PublicPageViewTests(PublicPageTestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 404)
-                self.assertEqual(response.json(), {"detail": "Not found."})
+                self.assertEqual(response.json(), NOT_FOUND_BODY)
 
     def test_matches_case_insensitively_like_the_code_lookup(self):
         self.assertEqual(self.client.get(self.public_url("bag1", "home1")).status_code, 200)
@@ -196,7 +199,7 @@ class LabelCodePublicPageTests(PublicPageTestCase):
             with self.subTest(code=code):
                 response = self.client.get(self.label_url(code))
                 self.assertEqual(response.status_code, 404)
-                self.assertEqual(response.json(), {"detail": "Not found."})
+                self.assertEqual(response.json(), NOT_FOUND_BODY)
 
     def test_identifier_photo_is_not_mistaken_for_a_label_route(self):
         # scan/<inventory>/<identifier>/ keeps meaning what it did, even for an entry named like a sub-route.

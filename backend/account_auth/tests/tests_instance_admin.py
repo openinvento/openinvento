@@ -2,10 +2,10 @@ from unittest.mock import Mock, patch
 
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase, TransactionTestCase, override_settings
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.test import APIClient
 
 from inventory.models import Inventory
+from openinvento.api_errors import ApiError
 from test_support import CREDENTIAL
 
 from ..models import CustomUser
@@ -30,9 +30,9 @@ class InstanceAdminHelperTests(TestCase):
 		staff_only = CustomUser.objects.create_user(username="staff", password=CREDENTIAL, is_staff=True)
 		request = Mock(user=staff_only)
 
-		with self.assertRaises(PermissionDenied) as raised:
+		with self.assertRaises(ApiError) as raised:
 			IsInstanceAdmin().has_permission(request, None)
-		self.assertEqual(raised.exception.detail["code"], "instance_admin_required")
+		self.assertEqual(raised.exception.code, "instance_admin_required")
 		self.assertTrue(IsInstanceAdmin().has_permission(Mock(user=CustomUser.objects.create_superuser(
 			username="root", password=CREDENTIAL,
 		)), None))

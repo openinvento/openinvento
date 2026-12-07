@@ -43,7 +43,9 @@ INVENTORY_ENTRY_TYPE_CONFIG = {
 
 def validate_file_size(value):
     if value.size > settings.MAX_FILE_SIZE:
-        raise ValidationError(f"Die Datei darf maximal {settings.MAX_FILE_SIZE / (1024 * 1024)} MB groß sein.")
+        raise ValidationError(
+            f"The file must not be larger than {settings.MAX_FILE_SIZE / (1024 * 1024):g} MB.", code="file_too_large",
+        )
 
 def validate_pure_image(image_file):
     image_file.seek(0)

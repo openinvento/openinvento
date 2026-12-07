@@ -28,6 +28,7 @@ from account_auth.serializers import InstanceSettingsSerializer
 from inventory.models import ArticleAttachment, InventoryEntry
 from modules.registry import get_available_modules
 
+from .api_errors import API_ERRORS, api_error
 from .instance_notifications import get_current_version
 from .version_fetching import VersionFetcher
 
@@ -65,7 +66,7 @@ class VersionCheckView(APIView):
             changelog = fetcher.fetch_changelog_since_version()
         except Exception:
             logger.exception("Could not fetch the OpenInvento release information")
-            return Response({"detail": "Could not fetch release information."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            raise api_error("release_info_unavailable") from None
 
         return Response({
             "current_version": current_version,
@@ -139,6 +140,10 @@ class InstanceBackupView(APIView):
         return response
 
 
+def _enabled_modules_error(code):
+    return api_error(code, fields={"enabled_modules": [{"code": code, "detail": API_ERRORS[code].detail}]})
+
+
 class InstanceSettingsView(APIView):
     def get(self, request):
         return Response({
@@ -158,10 +163,10 @@ class InstanceSettingsView(APIView):
         if "enabled_modules" in request.data:
             requested = request.data["enabled_modules"]
             if not isinstance(requested, list) or not all(isinstance(name, str) for name in requested):
-                return Response({"enabled_modules": "Provide a list of module names."}, status=status.HTTP_400_BAD_REQUEST)
+                raise _enabled_modules_error("invalid_module_list")
             available = {module.name for module in get_available_modules()}
             if len(requested) != len(set(requested)) or not set(requested).issubset(available):
-                return Response({"enabled_modules": "One or more modules are unavailable."}, status=status.HTTP_400_BAD_REQUEST)
+                raise _enabled_modules_error("module_unavailable")
             instance_settings.enabled_modules = requested
             instance_settings.save(update_fields=("enabled_modules",))
         serializer = InstanceSettingsSerializer(instance_settings, data=request.data, partial=True)

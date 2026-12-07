@@ -1,0 +1,319 @@
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase, override_settings
+from rest_framework import exceptions
+from rest_framework.test import APIClient
+
+from account_auth.models import CustomUser
+from inventory.models import Inventory, InventoryEntry, validate_file_size
+from inventory.views import InventoryViewSet
+from test_support import CREDENTIAL
+
+from ..api_errors import API_ERRORS, ApiError, api_error, error_body, exception_handler
+
+REQUIRED_CODES = (
+    "validation_error", "bad_request", "not_authenticated", "permission_denied", "not_found", "method_not_allowed",
+    "rate_limited", "server_error", "csrf_failed", "instance_admin_required", "file_too_large",
+    "target_not_allowed", "target_unresolvable", "cannot_remove_own_admin", "cannot_delete_own_account",
+    "last_admin_required", "invalid_module_list", "module_unavailable", "release_info_unavailable",
+    "invites_disabled", "managed_members_forbidden",
+)
+
+
+class ErrorListTests(SimpleTestCase):
+	def test_the_list_holds_every_required_code(self):
+		for code in REQUIRED_CODES:
+			with self.subTest(code=code):
+				self.assertIn(code, API_ERRORS)
+
+	def test_every_entry_has_a_status_and_an_english_text(self):
+		for code, entry in API_ERRORS.items():
+			with self.subTest(code=code):
+				self.assertRegex(code, r"^[a-z][a-z0-9_]*$")
+				self.assertGreaterEqual(entry.status, 400)
+				self.assertLess(entry.status, 600)
+				self.assertTrue(entry.detail.isascii() and entry.detail.endswith("."), entry.detail)
+				self.assertEqual(entry.code, code)
+
+	def test_target_codes_have_the_status_of_the_target_check(self):
+		self.assertEqual(API_ERRORS["target_not_allowed"].status, 400)
+		self.assertEqual(API_ERRORS["target_unresolvable"].status, 400)
+
+	def test_api_error_uses_the_default_text_and_status(self):
+		error = api_error("last_admin_required")
+		self.assertIsInstance(error, ApiError)
+		self.assertEqual(error.status_code, API_ERRORS["last_admin_required"].status)
+		self.assertEqual(error.detail_text, API_ERRORS["last_admin_required"].detail)
+
+	def test_api_error_accepts_another_text_parameters_and_fields(self):
+		error = api_error("rate_limited", "Slow down.", params={"retry_after": 5}, fields={"name": [{"code": "x", "detail": "y"}]})
+		self.assertEqual(error.detail_text, "Slow down.")
+		self.assertEqual(error.params, {"retry_after": 5})
+		self.assertEqual(error.fields, {"name": [{"code": "x", "detail": "y"}]})
+
+	def test_an_unknown_code_is_rejected(self):
+		with self.assertRaises(KeyError):
+			api_error("this_code_does_not_exist")
+
+	def test_every_code_used_in_the_backend_exists_in_the_list(self):
+		pattern = re.compile(r"""(?:api_error|error_body|error_response)\(\s*["']([a-z0-9_]+)["']""")
+		unknown = []
+		for path in sorted(Path(settings.BASE_DIR).rglob("*.py")):
+			relative = path.relative_to(settings.BASE_DIR)
+			if {"tests", "migrations"}.intersection(relative.parts) or relative.name == "api_errors.py":
+				continue
+			for code in pattern.findall(path.read_text(encoding="utf-8")):
+				if code not in API_ERRORS:
+					unknown.append(f"{relative}: {code}")
+		self.assertEqual(unknown, [])
+
+
+class ErrorBodyTests(SimpleTestCase):
+	def test_body_has_detail_code_and_the_transition_key(self):
+		self.assertEqual(
+			error_body("not_found"),
+			{"detail": API_ERRORS["not_found"].detail, "code": "not_found", "error": API_ERRORS["not_found"].detail},
+		)
+
+	def test_body_carries_parameters_and_fields(self):
+		body = error_body("rate_limited", params={"retry_after": 5}, fields={"a": [{"code": "x", "detail": "y"}]})
+		self.assertEqual(body["params"], {"retry_after": 5})
+		self.assertEqual(body["fields"], {"a": [{"code": "x", "detail": "y"}]})
+
+
+class ExceptionHandlerTests(SimpleTestCase):
+	def handle(self, exception):
+		return exception_handler(exception, {})
+
+	def test_an_api_error_becomes_the_format(self):
+		response = self.handle(api_error("rate_limited", params={"retry_after": 5}))
+		self.assertEqual(response.status_code, API_ERRORS["rate_limited"].status)
+		self.assertEqual(response.data["code"], "rate_limited")
+		self.assertEqual(response.data["params"], {"retry_after": 5})
+		self.assertEqual(response.data["error"], response.data["detail"])
+
+	def test_validation_errors_get_the_code_the_fields_and_the_old_keys(self):
+		response = self.handle(exceptions.ValidationError({"name": ["This field is required."]}))
+		self.assertEqual(response.status_code, 400)
+		self.assertEqual(response.data["code"], "validation_error")
+		self.assertEqual(response.data["fields"], {"name": [{"code": "invalid", "detail": "This field is required."}]})
+		# The field errors stay at the top level while the frontend is not switched yet.
+		self.assertEqual(response.data["name"], ["This field is required."])
+		self.assertEqual(response.data["error"], response.data["detail"])
+
+	def test_the_codes_of_the_validators_are_kept(self):
+		serializer_error = exceptions.ValidationError({"password": [exceptions.ErrorDetail("Too short.", code="password_too_short")]})
+		response = self.handle(serializer_error)
+		self.assertEqual(response.data["fields"]["password"], [{"code": "password_too_short", "detail": "Too short."}])
+
+	def test_a_field_called_code_does_not_replace_the_error_code(self):
+		response = self.handle(exceptions.ValidationError({"code": ["Not valid."]}))
+		self.assertEqual(response.data["code"], "validation_error")
+		self.assertEqual(response.data["fields"]["code"][0]["detail"], "Not valid.")
+
+	def test_a_plain_validation_message_has_no_field(self):
+		response = self.handle(exceptions.ValidationError("Something is wrong."))
+		self.assertEqual(response.data["code"], "validation_error")
+		self.assertEqual(response.data["fields"], {"non_field_errors": [{"code": "invalid", "detail": "Something is wrong."}]})
+
+	def test_standard_exceptions_get_their_default_codes(self):
+		cases = (
+			(exceptions.NotAuthenticated(), "not_authenticated"),
+			(exceptions.PermissionDenied(), "permission_denied"),
+			(exceptions.NotFound(), "not_found"),
+			(exceptions.MethodNotAllowed("PUT"), "method_not_allowed"),
+			(exceptions.ParseError(), "bad_request"),
+		)
+		for exception, code in cases:
+			with self.subTest(code=code):
+				response = self.handle(exception)
+				self.assertEqual(response.data["code"], code)
+				self.assertEqual(response.data["error"], response.data["detail"])
+
+	def test_throttling_gets_the_wait_time_as_a_parameter(self):
+		response = self.handle(exceptions.Throttled(wait=7))
+		self.assertEqual(response.status_code, 429)
+		self.assertEqual(response.data["code"], "rate_limited")
+		self.assertEqual(response.data["params"], {"retry_after": 7})
+
+	def test_a_failed_csrf_check_of_the_session_login_has_its_own_code(self):
+		response = self.handle(exceptions.PermissionDenied("CSRF Failed: CSRF token missing."))
+		self.assertEqual(response.data["code"], "csrf_failed")
+
+	def test_other_exceptions_are_left_to_django(self):
+		self.assertIsNone(self.handle(RuntimeError("boom")))
+
+
+class ErrorResponsesBelowApiTests(TestCase):
+	def setUp(self):
+		self.user = CustomUser.objects.create_user(username="member", password=CREDENTIAL, name="Member")
+		self.client = APIClient()
+		self.client.force_login(self.user)
+
+	def test_a_response_built_by_a_view_gets_the_format(self):
+		response = self.client.get("/api/search/", {"inventory": "x"})
+		self.assertEqual(response.status_code, 400)
+		body = response.json()
+		self.assertEqual(body["detail"], "Query parameter 'q' is required.")
+		self.assertEqual(body["code"], "bad_request")
+		self.assertEqual(body["error"], "Query parameter 'q' is required.")
+
+	def test_field_errors_built_by_a_view_become_fields(self):
+		response = self.client.post("/api/article-attachments/", {}, format="multipart")
+		self.assertEqual(response.status_code, 400)
+		body = response.json()
+		self.assertEqual(body["code"], "validation_error")
+		self.assertEqual(body["fields"]["entry"][0]["detail"], "An entry UUID is required.")
+		self.assertEqual(body["entry"], "An entry UUID is required.")
+
+	def test_a_missing_object_is_not_found(self):
+		response = self.client.get("/api/entries/00000000-0000-4000-8000-000000000000/")
+		self.assertEqual(response.status_code, 404)
+		self.assertEqual(response.json()["code"], "not_found")
+		self.assertEqual(response.json()["detail"], "Not found.")
+
+	def test_an_unknown_api_path_answers_with_json_instead_of_html(self):
+		response = self.client.get("/api/this-does-not-exist/")
+		self.assertEqual(response.status_code, 404)
+		self.assertEqual(response["Content-Type"], "application/json")
+		self.assertEqual(response.json()["code"], "not_found")
+
+	def test_the_texts_stay_english_for_other_languages(self):
+		response = self.client.get("/api/this-does-not-exist/", HTTP_ACCEPT_LANGUAGE="de")
+		self.assertEqual(response.json()["detail"], API_ERRORS["not_found"].detail)
+		response = self.client.get("/api/entries/00000000-0000-4000-8000-000000000000/", HTTP_ACCEPT_LANGUAGE="de-DE,de;q=0.9")
+		self.assertEqual(response.json()["detail"], "Not found.")
+
+	def test_an_unhandled_exception_answers_with_json(self):
+		self.client.raise_request_exception = False
+		with patch.object(InventoryViewSet, "list", side_effect=RuntimeError("boom")):
+			response = self.client.get("/api/inventories/")
+		self.assertEqual(response.status_code, 500)
+		self.assertEqual(response["Content-Type"], "application/json")
+		self.assertEqual(response.json()["code"], "server_error")
+		self.assertNotIn("boom", response.content.decode())
+
+	def test_a_failed_csrf_check_has_its_own_code(self):
+		client = APIClient(enforce_csrf_checks=True)
+		client.force_login(self.user)
+		response = client.post("/api/api-keys/", {"name": "key"}, format="json")
+		self.assertEqual(response.status_code, 403)
+		self.assertEqual(response.json()["code"], "csrf_failed")
+
+	def test_requests_without_login_get_a_code_too(self):
+		response = APIClient().get("/api/users/")
+		self.assertIn(response.status_code, (401, 403))
+		self.assertIn(response.json()["code"], ("not_authenticated", "permission_denied"))
+
+	def test_successful_responses_are_not_touched(self):
+		response = self.client.get("/api/health")
+		self.assertEqual(response.json(), {"status": "healthy"})
+
+	def test_pages_outside_api_stay_as_they_are(self):
+		response = self.client.get("/definitely-not-a-route")
+		self.assertEqual(response.status_code, 404)
+		self.assertNotEqual(response["Content-Type"], "application/json")
+
+
+class CodesOfConvertedEndpointsTests(TestCase):
+	def setUp(self):
+		self.admin = CustomUser.objects.create_superuser(username="admin", password=CREDENTIAL, name="Admin")
+		self.member = CustomUser.objects.create_user(username="member", password=CREDENTIAL, name="Member")
+		self.inventory = Inventory.objects.create(name="Home")
+		self.inventory.users.add(self.admin, self.member)
+		self.client = APIClient()
+		self.client.force_login(self.admin)
+
+	def assert_error(self, response, status, code):
+		self.assertEqual(response.status_code, status, response.content)
+		body = response.json()
+		self.assertEqual(body["code"], code)
+		self.assertEqual(body["detail"], API_ERRORS[code].detail)
+		self.assertEqual(body["error"], body["detail"])
+		return body
+
+	def test_an_administrator_cannot_remove_their_own_administrator_access(self):
+		response = self.client.patch(f"/api/users/{self.admin.uuid}/", {"is_superuser": False}, format="json")
+		self.assert_error(response, 400, "cannot_remove_own_admin")
+
+	def test_an_administrator_cannot_delete_their_own_account(self):
+		response = self.client.delete(f"/api/users/{self.admin.uuid}/")
+		self.assert_error(response, 400, "cannot_delete_own_account")
+
+	def test_the_module_list_must_be_a_list(self):
+		response = self.client.patch("/api/instance-settings/", {"enabled_modules": "loans"}, format="json")
+		body = self.assert_error(response, 400, "invalid_module_list")
+		self.assertEqual(body["fields"]["enabled_modules"][0]["code"], "invalid_module_list")
+
+	def test_unavailable_modules_are_rejected_with_a_code(self):
+		response = self.client.patch("/api/instance-settings/", {"enabled_modules": ["does_not_exist"]}, format="json")
+		self.assert_error(response, 400, "module_unavailable")
+
+	def test_a_failed_release_check_has_a_code(self):
+		fetcher = Mock()
+		fetcher.fetch_latest_release.side_effect = RuntimeError("offline")
+		with patch("openinvento.views.VersionFetcher", return_value=fetcher):
+			response = self.client.get("/api/instance-settings/version-check/")
+		self.assert_error(response, 503, "release_info_unavailable")
+
+	@override_settings(ALLOW_INVENTORY_USER_INVITES=False)
+	def test_disabled_invites_have_a_code(self):
+		response = self.client.post(f"/api/inventories/{self.inventory.uuid}/members/", {"user_uuid": str(self.member.uuid)}, format="json")
+		self.assert_error(response, 403, "invites_disabled")
+
+	@override_settings(OIDC_GROUP_SYNC=True, OIDC_GROUP_INVENTORIES=["managed-group"], ALLOW_INVENTORY_USER_INVITES=True)
+	def test_members_of_a_managed_inventory_cannot_be_changed_by_hand(self):
+		self.inventory.oidc_group = "managed-group"
+		self.inventory.save()
+		response = self.client.post(f"/api/inventories/{self.inventory.uuid}/members/", {"user_uuid": str(self.member.uuid)}, format="json")
+		self.assert_error(response, 403, "managed_members_forbidden")
+
+	@override_settings(OIDC_GROUP_SYNC=True, OIDC_GROUP_INVENTORIES=["managed-group"])
+	def test_only_instance_administrators_delete_a_managed_inventory(self):
+		self.inventory.oidc_group = "managed-group"
+		self.inventory.save()
+		self.client.force_login(self.member)
+		response = self.client.delete(f"/api/inventories/{self.inventory.uuid}/")
+		self.assertEqual(response.status_code, 403)
+		body = response.json()
+		self.assertEqual(body["code"], "instance_admin_required")
+		self.assertEqual(body["detail"], "Only instance administrators can delete an inventory managed by single sign-on.")
+		self.assertEqual(body["error"], body["detail"])
+
+
+class UploadSizeTests(TestCase):
+	def test_the_validator_raises_the_code_with_an_english_text(self):
+		with override_settings(MAX_FILE_SIZE=2 * 1024 * 1024), self.assertRaises(DjangoValidationError) as raised:
+			validate_file_size(SimpleNamespace(size=3 * 1024 * 1024))
+		self.assertEqual(raised.exception.code, "file_too_large")
+		self.assertEqual(raised.exception.messages, ["The file must not be larger than 2 MB."])
+
+	def test_a_file_within_the_limit_passes(self):
+		with override_settings(MAX_FILE_SIZE=2 * 1024 * 1024):
+			validate_file_size(SimpleNamespace(size=1024))
+
+	@override_settings(MAX_FILE_SIZE=10)
+	def test_an_oversized_attachment_answers_with_the_code(self):
+		user = CustomUser.objects.create_user(username="uploader", password=CREDENTIAL, name="Uploader")
+		inventory = Inventory.objects.create(name="Home")
+		inventory.users.add(user)
+		entry = InventoryEntry.objects.create(inventory=inventory, type="article", name="Manual holder")
+		client = APIClient()
+		client.force_login(user)
+
+		response = client.post(
+			f"/api/article-attachments/?entry={entry.uuid}",
+			{"file": SimpleUploadedFile("note.txt", b"x" * 100, content_type="text/plain")},
+			format="multipart",
+		)
+
+		self.assertEqual(response.status_code, 400, response.content)
+		body = response.json()
+		self.assertEqual(body["code"], "validation_error")
+		self.assertIn("file_too_large", [item["code"] for item in body["fields"]["file"]])

@@ -1,9 +1,8 @@
 """Permissions for instance-wide functions (platform-conformance, Requirement 1)."""
 
-from rest_framework import exceptions, permissions
+from rest_framework import permissions
 
-INSTANCE_ADMIN_REQUIRED_CODE = "instance_admin_required"
-INSTANCE_ADMIN_REQUIRED_DETAIL = "Administrator access is required."
+from openinvento.api_errors import api_error
 
 
 def is_instance_admin(user):
@@ -17,9 +16,7 @@ def is_instance_admin(user):
 
 def instance_admin_required_error():
     """The error for a signed-in user who is no instance administrator."""
-    return exceptions.PermissionDenied(
-        {"detail": INSTANCE_ADMIN_REQUIRED_DETAIL, "code": INSTANCE_ADMIN_REQUIRED_CODE},
-    )
+    return api_error("instance_admin_required")
 
 
 class IsInstanceAdmin(permissions.BasePermission):
