@@ -18,5 +18,26 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // A leading underscore marks a value that is left out on purpose, for example when
+      // destructuring omits properties from an object.
+      '@typescript-eslint/no-unused-vars': ['error', {
+        argsIgnorePattern: '^_',
+        varsIgnorePattern: '^_',
+        ignoreRestSiblings: true,
+      }],
+      // Existing findings are tracked as warnings. The lint script caps their number with
+      // --max-warnings, so new code cannot add more. Fix them and lower the cap in package.json.
+      'react-hooks/set-state-in-effect': 'warn',
+      // Only affects fast refresh during development, not the production build.
+      'react-refresh/only-export-components': 'warn',
+    },
+  },
+  {
+    // shadcn components export their variants next to the component by design.
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])
