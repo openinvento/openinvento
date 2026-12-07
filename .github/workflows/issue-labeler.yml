@@ -19,8 +19,8 @@ jobs:
             const labels = [];
 
             // Markdown checkbox lines in these issue templates are rendered as
-            // task list items, for example: - [x] Core code
-            if (/^\s*[-*]\s+\[x\]\s+Core code\s*$/im.test(body)) labels.push('core');
+            // task list items, for example: - [x] OpenInvento main app
+            if (/^\s*[-*]\s+\[x\]\s+OpenInvento main app\s*$/im.test(body)) labels.push('core');
             if (/^\s*[-*]\s+\[x\]\s+Module\s*$/im.test(body)) labels.push('module');
 
             if (labels.length) {

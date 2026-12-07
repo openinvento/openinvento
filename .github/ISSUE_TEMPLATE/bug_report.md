@@ -32,5 +32,5 @@ If applicable, add screenshots to help explain your problem.
 Add any other context about the problem here.
 
 **Which part is relevant?**
-- [ ] Core code
+- [ ] OpenInvento main app
 - [ ] Module
