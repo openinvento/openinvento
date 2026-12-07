@@ -32,24 +32,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: screenshots
-    attributes:
-      label: Screenshots
-      description: If applicable, add screenshots to help explain your problem.
-  - type: textarea
-    id: system-details
-    attributes:
-      label: System details
-  - type: textarea
-    id: logs
-    attributes:
-      label: Relevant logs
-      description: For detailed logs, please set DEBUG=True in the environment variables.
-  - type: textarea
     id: additional-context
     attributes:
       label: Additional context
-      description: Add any other context about the problem here.
+      description: Include system details, relevant logs, screenshots, or anything else that may help. Set DEBUG=True in the environment variables for detailed logs.
   - type: checkboxes
     id: relevant-part
     attributes:
