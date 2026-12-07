@@ -272,6 +272,50 @@ class BarcodeLookupTests(TestCase):
 		self.assertEqual(get.call_args.kwargs["timeout"], 8)
 		self.assertIn("A%2F1.json", get.call_args.args[0])
 
+	def lookup_product(self, product):
+		provider, _ = ThirdPartyProvider.objects.get_or_create(
+			inventory=self.home,
+			provider="openfoodfacts",
+			type="barcode_lookup",
+			defaults={"name": "Open Food Facts", "encrypted_api_key": ""},
+		)
+		upstream = Mock(status_code=200)
+		upstream.json.return_value = {"status": 1, "product": product}
+		data = {"barcode": "8714789929415", "inventory": str(self.home.uuid), "provider": str(provider.uuid)}
+
+		with patch("inventory.views.requests.get", return_value=upstream) as get:
+			response = self.client.post("/api/barcodes/lookup/", data, format="json")
+
+		return response, get
+
+	def test_product_lookup_searches_all_open_facts_databases(self):
+		# Without product_type=all, products from Open Products Facts or Open Beauty Facts answer 404.
+		response, get = self.lookup_product({"product_name": "Bathroom cleaner"})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(get.call_args.kwargs["params"], {"product_type": "all"})
+
+	def test_product_lookup_names_the_database_that_has_the_product(self):
+		sources = {
+			"food": "Open Food Facts",
+			"product": "Open Products Facts",
+			"beauty": "Open Beauty Facts",
+			"petfood": "Open Pet Food Facts",
+			"": "Open Food Facts",
+			"unknown": "Open Food Facts",
+		}
+		for product_type, source in sources.items():
+			with self.subTest(product_type=product_type):
+				response, _ = self.lookup_product({"product_name": "Item", "product_type": product_type})
+
+				self.assertEqual(response.status_code, 200)
+				self.assertEqual(response.data["source"], source)
+
+	def test_product_lookup_without_product_type_keeps_food_as_source(self):
+		response, _ = self.lookup_product({"product_name": "Item"})
+
+		self.assertEqual(response.data["source"], "Open Food Facts")
+
 	def article(self, inventory, name, *barcodes, identifier=""):
 		entry = InventoryEntry.objects.create(inventory=inventory, type="article", name=name, identifier=identifier)
 		for kind, value in barcodes:

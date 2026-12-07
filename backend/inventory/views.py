@@ -689,6 +689,16 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 # region Magic inventoy import/ barcode lookup
 
+# Open Food Facts, Open Products Facts, Open Beauty Facts and Open Pet Food Facts share one API.
+# The product's product_type tells which of the databases has it.
+OPEN_FACTS_SOURCES = {
+    "food": "Open Food Facts",
+    "product": "Open Products Facts",
+    "beauty": "Open Beauty Facts",
+    "petfood": "Open Pet Food Facts",
+}
+
+
 class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Look up a scanned product through the inventory's configured catalog provider."""
 
@@ -718,6 +728,8 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
             openfoodfacts_api_url = "https://world.openfoodfacts.org/api/v2/product/"
             response = requests.get(
                 f"{openfoodfacts_api_url}{quote(barcode, safe='')}.json",
+                # Without product_type=all, a product from another database answers 404.
+                params={"product_type": "all"},
                 headers={"User-Agent": "OpenInvento/1.0 (barcode lookup)"},
                 timeout=8,
             )
@@ -734,7 +746,7 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
                 "brand": product.get("brands") or "",
                 "description": product.get("generic_name") or product.get("quantity") or "",
                 "image": product.get("image_front_url") or product.get("image_url"),
-                "source": "Open Food Facts",
+                "source": OPEN_FACTS_SOURCES.get(product.get("product_type"), "Open Food Facts"),
             })
         except (requests.RequestException, ValueError):
              return Response({"error": "Open Food Facts could not be reached."}, status=502)
