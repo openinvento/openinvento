@@ -98,19 +98,24 @@ def default_code_for_status(status):
 class ApiError(exceptions.APIException):
     """An error with a code from API_ERRORS, optional parameters and optional field errors."""
 
-    def __init__(self, code, detail=None, params=None, fields=None):
+    def __init__(self, code, detail=None, params=None, fields=None, old_keys=None):
         definition = API_ERRORS[code]
         self.code = code
         self.status_code = definition.status
         self.params = params
         self.fields = fields
+        self.old_keys = old_keys
         self.detail_text = detail if detail is not None else definition.detail
         super().__init__(detail=self.detail_text, code=code)
 
 
-def api_error(code, detail=None, params=None, fields=None):
-    """Build an error for ``raise api_error("code")``. An unknown code raises a KeyError."""
-    return ApiError(code, detail, params, fields)
+def api_error(code, detail=None, params=None, fields=None, old_keys=None):
+    """Build an error for ``raise api_error("code")``. An unknown code raises a KeyError.
+
+    ``old_keys`` are further top-level keys of the body an endpoint answered with before this format, kept for the
+    transition (see ``_with_old_keys``).
+    """
+    return ApiError(code, detail, params, fields, old_keys)
 
 
 def _field_error(code):
@@ -137,6 +142,24 @@ def error_body(code, detail=None, params=None, fields=None):
         body["params"] = params
     if fields:
         body["fields"] = fields
+    return body
+
+
+FORMAT_KEYS = frozenset({"detail", "code", "error", "params", "fields"})
+
+
+def _with_old_keys(body, fields, old_keys):
+    """Keep the keys that endpoints built by hand before this format answered with, like ``error``.
+
+    Each field name also stands at the top level with the English text, as in ``{"image": "..."}``, and ``old_keys``
+    are added as they are. Keys of the format are never replaced. Validation errors keep their own old shape instead.
+    """
+    for name, items in (fields or {}).items():
+        if name not in FORMAT_KEYS and items:
+            body.setdefault(name, items[0]["detail"])
+    for name, value in (old_keys or {}).items():
+        if name not in FORMAT_KEYS:
+            body.setdefault(name, value)
     return body
 
 
@@ -170,7 +193,7 @@ def _plain_text(exc, code):
 
 def _body_from_exception(exc):
     if isinstance(exc, ApiError):
-        return error_body(exc.code, exc.detail_text, exc.params, exc.fields)
+        return _with_old_keys(error_body(exc.code, exc.detail_text, exc.params, exc.fields), exc.fields, exc.old_keys)
     if isinstance(exc, exceptions.ValidationError):
         return _validation_body(exc)
     if isinstance(exc, exceptions.Throttled):

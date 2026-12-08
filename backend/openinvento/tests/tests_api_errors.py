@@ -475,3 +475,68 @@ class CodesOfFurtherEndpointsTests(TestCase):
 		self.assert_error(self.client.post("/api/api-keys/", {}, format="json"), 400, "parameter_required", {"parameter": "name"})
 		long_name = self.client.post("/api/api-keys/", {"name": "x" * 51}, format="json")
 		self.assert_error(long_name, 400, "invalid_parameter", {"parameter": "name", "max_length": 50})
+
+
+class OldTopLevelKeysTests(SimpleTestCase):
+	"""Errors that endpoints built by hand before kept their field names at the top level. They stay there during the
+	transition, like ``error``, so that existing clients keep working."""
+
+	def handle(self, exception):
+		return exception_handler(exception, {}).data
+
+	def test_a_required_parameter_keeps_its_name_at_the_top_level(self):
+		data = self.handle(api_error("parameter_required", params={"parameter": "image"},
+			fields={"image": [{"code": "parameter_required", "detail": API_ERRORS["parameter_required"].detail}]}))
+		self.assertEqual(data["image"], API_ERRORS["parameter_required"].detail)
+		self.assertEqual(data["fields"]["image"][0]["code"], "parameter_required")
+
+	def test_an_invalid_parameter_keeps_its_name_at_the_top_level(self):
+		data = self.handle(api_error("invalid_parameter", params={"parameter": "name", "max_length": 50},
+			fields={"name": [{"code": "invalid_parameter", "detail": API_ERRORS["invalid_parameter"].detail}]}))
+		self.assertEqual(data["name"], API_ERRORS["invalid_parameter"].detail)
+		self.assertEqual(data["params"], {"parameter": "name", "max_length": 50})
+
+	def test_a_field_named_like_a_key_of_the_format_does_not_replace_it(self):
+		fields = {name: [{"code": "parameter_required", "detail": "x"}] for name in ("code", "detail", "error", "params", "fields")}
+		data = self.handle(api_error("parameter_required", params={"parameter": "code"}, fields=fields))
+		self.assertEqual(data["code"], "parameter_required")
+		self.assertEqual(data["detail"], API_ERRORS["parameter_required"].detail)
+		self.assertEqual(data["error"], data["detail"])
+		self.assertEqual(data["params"], {"parameter": "code"})
+		self.assertEqual(set(data["fields"]), {"code", "detail", "error", "params", "fields"})
+
+	def test_old_keys_can_be_given_explicitly(self):
+		data = self.handle(api_error("inaccessible_items", params={"uuids": ["a"]}, old_keys={"uuids": ["a"]}))
+		self.assertEqual(data["uuids"], ["a"])
+		self.assertEqual(data["params"], {"uuids": ["a"]})
+
+	def test_an_error_without_fields_gets_no_further_keys(self):
+		data = self.handle(api_error("rate_limited", params={"retry_after": 5}))
+		self.assertEqual(set(data), {"detail", "code", "error", "params"})
+
+	def test_validation_errors_keep_their_lists_at_the_top_level(self):
+		data = self.handle(exceptions.ValidationError({"name": ["This field is required."]}))
+		self.assertEqual(data["name"], ["This field is required."])
+
+
+class OldTopLevelKeysOfEndpointsTests(TestCase):
+	def setUp(self):
+		self.user = CustomUser.objects.create_user(username="old-keys", password=CREDENTIAL)
+		self.inventory = Inventory.objects.create(name="Home")
+		self.inventory.users.add(self.user)
+		self.client = APIClient()
+		self.client.force_authenticate(self.user)
+
+	def test_the_code_pdf_still_lists_the_inaccessible_items_at_the_top_level(self):
+		foreign = InventoryEntry.objects.create(name="Foreign", type="area", inventory=Inventory.objects.create(name="Other"))
+		response = self.client.post("/api/codes/pdf/", {"uuids": [str(foreign.uuid)]}, format="json")
+		self.assertEqual(response.status_code, 400, response.content)
+		body = response.json()
+		self.assertEqual(body["code"], "inaccessible_items")
+		self.assertEqual(body["uuids"], [str(foreign.uuid)])
+
+	def test_the_api_key_name_stays_at_the_top_level(self):
+		self.client.force_login(self.user)
+		response = self.client.post("/api/api-keys/", {"name": ""}, format="json")
+		self.assertEqual(response.status_code, 400, response.content)
+		self.assertIn("name", response.json())

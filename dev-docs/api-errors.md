@@ -22,6 +22,8 @@ Every error response below `/api/` is a JSON object with a stable `code`. A clie
 
 Field errors of a validation error (`validation_error`) also stay at the top level under their field names, as before, so existing clients keep working.
 
+Errors that an endpoint built by hand before this format keep their old keys too. Each name in `fields` also stands at the top level with the English text, for example `"image": "A required parameter is missing."`. Where an endpoint answered with more data, such as the list `uuids` of inaccessible items, that key stays as well (`old_keys` in `api_error`). The keys of the format itself (`detail`, `code`, `error`, `params`, `fields`) are never replaced. These copies go away together with `error`.
+
 ## Default codes
 
 An error without a more specific code gets the code of its HTTP status: `bad_request` (400), `not_authenticated` (401), `permission_denied` (403), `not_found` (404), `method_not_allowed` (405), `not_acceptable` (406), `conflict` (409), `payload_too_large` (413), `unsupported_media_type` (415), `rate_limited` (429), `server_error` (500) and `service_unavailable` (503). Other statuses fall back to `bad_request` or `server_error`.
