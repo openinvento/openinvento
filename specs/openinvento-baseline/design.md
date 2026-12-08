@@ -11,7 +11,7 @@ Key decisions:
 - The frontend has no test suite in CI (`--passWithNoTests`). It is secured by the build, type checking and `i18n:check`.
 - Statements derived only from models and URLs are confirmed by a test first. If the result differs, the difference is named as a deviation. The baseline stays a snapshot, and a replacing spec sets the target behavior.
 - All checks can run in a container test environment that mirrors the CI. The plain commands work on the host as well.
-- Characterization tests for criteria that the scope table in requirements.md marks as replaced get the prefix `baseline_` in their test name and a comment naming the replacing spec. The replacing spec adjusts them in its first test task.
+- Characterization tests for criteria that the scope table in requirements.md marks as replaced get the prefix `baseline_` in their test name and a comment naming the replacing spec. The replacing spec adjusts them together with its own tests.
 
 ## Findings to clarify
 

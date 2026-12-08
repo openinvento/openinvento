@@ -63,7 +63,7 @@ node specs/check-specs.mjs
 node --test specs/check-specs.test.mjs
 ```
 
-The check fails when a specification is incomplete, has a file of another kind (for example the configuration of a tool), names a tool or a container engine, refers to a local branch or to a task list, or when a `Validates` line names a criterion that does not exist. The same check runs in the CI.
+The check fails when a specification is incomplete, has a file of another kind (for example the configuration of a tool), names a tool or a container engine, refers to a local branch, to a list of tasks or to task numbers, or when a `Validates` line names a criterion that does not exist. The same check runs in the CI.
 
 Containers are optional. The commands above work on the host. Whoever prefers a container can run the same commands in one.
 

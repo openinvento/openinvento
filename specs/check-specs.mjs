@@ -33,8 +33,9 @@ const TOOL_TERMS = [
 ];
 const LOCAL_STATE = /\blocal branch\b|\bnot yet (?:pushed|merged)\b/i;
 const BRANCH_NAME = /`((?:feat|fix|chore|refactor)\/[a-z0-9._-]+)`/g;
-// "tasks.md", "task 4.2", "tasks 1 and 2". A task of a user ("the tasks of a user") is not meant.
-const TASK_REFERENCE = /\btasks\.md\b|\btasks?\s+\d/i;
+// "tasks.md", "task 4.2", "tasks 1 and 2", "the task list", "the first test task". A task of a user
+// ("the tasks of a user") is not meant.
+const TASK_REFERENCE = /\btasks\.md\b|\btasks?\s+\d|\btask list\b|\b(?:first|next|last)\s+(?:test\s+)?task\b/i;
 
 const problems = [];
 

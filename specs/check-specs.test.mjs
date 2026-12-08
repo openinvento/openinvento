@@ -142,7 +142,7 @@ test("every reference of every property is checked", async () => {
 });
 
 test("references to a task list or to task numbers are reported", async () => {
-  for (const text of ["See tasks.md for the plan.", "This is done in task 4.2.", "Prerequisite: tasks 1 and 2 of the other spec."]) {
+  for (const text of ["See tasks.md for the plan.", "This is done in task 4.2.", "Prerequisite: tasks 1 and 2 of the other spec.", "Confirmed by tests in the task list.", "The replacing spec adjusts them in its first test task."]) {
     const result = await runCheck({ "example-spec": spec({ "design.md": `${DESIGN}\n${text}\n` }) });
     assert.equal(result.status, 1, text);
     assert.match(result.output, /refers to tasks, which are not part of the specs/, text);

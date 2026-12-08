@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This document describes the existing behavior of OpenInvento as a reference (baseline). OpenInvento is a self-hosted inventory manager. The backend uses Django with Django REST Framework. The frontend uses React, Vite and i18next. The requirements were derived from the code, routes, models and README. They serve as the basis for regression tests and future changes. Statements that come only from models or URLs are confirmed by characterization tests in the task list.
+This document describes the existing behavior of OpenInvento as a reference (baseline). OpenInvento is a self-hosted inventory manager. The backend uses Django with Django REST Framework. The frontend uses React, Vite and i18next. The requirements were derived from the code, routes, models and README. They serve as the basis for regression tests and future changes. Statements that come only from models or URLs are confirmed by characterization tests before they count as baseline behavior.
 
 Snapshot: the `main` branch of the project repository (`4c05416`) plus the barcode lookup extensions of issue #232 (search in all Open Facts databases and in Open Library), which are not part of `main` yet. This only affects the barcode lookup (Requirement 8.8).
 
