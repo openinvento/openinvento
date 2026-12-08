@@ -8,8 +8,8 @@ The scopes are ordered. A higher scope includes the lower ones.
 
 | Scope | Allows |
 | --- | --- |
-| `read` | Safe requests (`GET`, `HEAD`, `OPTIONS`) on the views that accept keys. Also the `POST` requests that only look something up or render a document: code lookup, PDF rendering and barcode lookup. |
-| `write` | Everything in `read`, and creating, changing and deleting entries, categories, category fields, attachments and provider settings. Also the inventory import and the image import. |
+| `read` | Safe requests (`GET`, `HEAD`, `OPTIONS`) on the views that accept keys. It also covers the `POST` requests that only look something up or render a document: code lookup, PDF rendering and barcode lookup. |
+| `write` | Everything in `read`, and creating, changing and deleting entries, categories, category fields, attachments and provider settings. It also covers the inventory import and the image import. |
 | `admin` | Everything in `write`, and listing, adding and removing members of an inventory, and reading, renaming and deleting an inventory. |
 
 Key management, user management, instance settings, the instance backup and the version check never accept keys. They need a session, whatever the scope.
@@ -49,4 +49,4 @@ A view that uses `StandardOrAPIKeyAuthMixin` sets `api_key_scope`:
 - a mapping from the HTTP method to a name, with `"*"` for all other methods, or
 - `READ_WRITE`, which means safe methods need `read` and all others need `write`.
 
-Choose the lowest scope that is safe. Do not give a key access to anything that lets it widen its own access, such as members or key management. A test goes through the URL patterns and fails for a view that accepts keys without a declaration.
+Choose the lowest scope that is safe. Do not let a key reach anything that lets it widen its own permissions, such as members or key management. A test goes through the URL patterns and fails for a view that accepts keys without a declaration.
