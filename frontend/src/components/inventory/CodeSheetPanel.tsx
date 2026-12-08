@@ -1,10 +1,12 @@
+import { useState } from "react"
 import { Link } from "react-router"
 import { ChevronDown, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type QrCodeSettings } from "@/utils/api/inventory"
+import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type QrCodeSettings, type UnprintableName } from "@/utils/api/inventory"
+import { codeErrorMessage } from "@/utils/code-errors"
 import { LABEL_CODE_GROUPINGS, groupingPattern } from "@/utils/label-code"
 
 export type CodeSheetOptions = Omit<CodePdfOptions, "uuids">
@@ -13,6 +15,13 @@ const codeTypes: CodePdfOptions["code_type"][] = [
 	"qr",
 	"barcode",
 ]
+
+// A sheet whose print waits for the member's answer: the request that was checked, so Continue sends exactly that,
+// and the selection and options it was built from.
+type PendingPrint = { print: boolean; request: CodePdfOptions; unprintable: UnprintableName[]; selectedIds: Set<string>; options: CodeSheetOptions }
+
+// Names listed in the warning before it says "and N more".
+const WARNING_NAMES = 10
 
 type Props = {
 	selectedIds: Set<string>
@@ -31,7 +40,12 @@ type Props = {
 // The options and the PDF of code sheets for regular printers (A4, A5, Letter).
 export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, defaultGrouping, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
 	const { t } = useTranslation()
+	const [pendingPrint, setPendingPrint] = useState<PendingPrint | null>(null)
+	// The warning belongs to the selection and options it was built from. Every change makes a new set or
+	// options object, so any change closes it.
+	const warning = pendingPrint && pendingPrint.selectedIds === selectedIds && pendingPrint.options === options ? pendingPrint : null
 
+	// Asks first which names the sheet would leave out, and prints once the member has seen them.
 	async function openCodes(print: boolean) {
 		if (selectedIds.size === 0) {
 			onError(t("manageCodes.errors.selectItem"))
@@ -39,13 +53,32 @@ export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, 
 		}
 
 		onError("")
+		setPendingPrint(null)
+		const request: CodePdfOptions = { ...options, uuids: [...selectedIds] }
+		if (options.name) {
+			onGeneratingChange(true)
+			try {
+				const { unprintable } = await inventoryApi.checkCodeNames(request)
+				if (unprintable.length > 0) {
+					setPendingPrint({ print, request, unprintable, selectedIds, options })
+					return
+				}
+			} catch (reason) {
+				onError(codeErrorMessage(t, reason, t("manageCodes.errors.generate")))
+				return
+			} finally {
+				onGeneratingChange(false)
+			}
+		}
+		await createSheet(request, print)
+	}
+
+	async function createSheet(request: CodePdfOptions, print: boolean) {
+		onError("")
 		onGeneratingChange(true)
 		try {
-			const pdf = await inventoryApi.generateCodesPdf({
-				...options,
-				uuids: [...selectedIds],
-			})
-			if (options.content === "label_code") onCodesCreated()
+			const pdf = await inventoryApi.generateCodesPdf(request)
+			if (request.content === "label_code") onCodesCreated()
 			const url = URL.createObjectURL(pdf)
 			const pdfWindow = window.open(url, "_blank", "noopener,noreferrer")
 			if (print && pdfWindow) {
@@ -53,10 +86,17 @@ export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, 
 			}
 			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 		} catch (reason) {
-			onError(reason instanceof Error ? reason.message : t("manageCodes.errors.generate"))
+			onError(codeErrorMessage(t, reason, t("manageCodes.errors.generate")))
 		} finally {
 			onGeneratingChange(false)
 		}
+	}
+
+	function continuePrint() {
+		if (!warning) return
+		const { request, print } = warning
+		setPendingPrint(null)
+		void createSheet(request, print)
 	}
 
 	return (
@@ -78,6 +118,13 @@ export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, 
 				<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => onOptionsChange({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
 					<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
 				</select>
+			</label>
+			<label className="flex items-start gap-2 text-sm">
+				<input type="checkbox" className="mt-1" checked={options.name} onChange={(event) => onOptionsChange({ ...options, name: event.target.checked })} />
+				<span className="min-w-0">
+					<span className="block font-medium">{t("manageCodes.printName")}</span>
+					<span className="block text-xs text-muted-foreground">{t("manageCodes.printNameSheetHint")}</span>
+				</span>
 			</label>
 			{options.code_type === "qr" && qrSettings?.include_url && (
 				<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
@@ -121,6 +168,24 @@ export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, 
 						)}
 					</CollapsibleContent>
 				</Collapsible>
+			)}
+			{warning && (
+				<div role="alert" className="grid gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+					<p className="font-medium">{t("manageCodes.nameWarningTitle")}</p>
+					<p className="text-xs">{t("manageCodes.nameWarningBody", { count: warning.unprintable.length })}</p>
+					<ul className="list-disc pl-5 text-xs">
+						{warning.unprintable.slice(0, WARNING_NAMES).map((entry) => (
+							<li key={entry.uuid} className="break-words">{t("manageCodes.nameWarningEntry", { name: entry.name, characters: entry.characters })}</li>
+						))}
+					</ul>
+					{warning.unprintable.length > WARNING_NAMES && (
+						<p className="text-xs">{t("manageCodes.nameWarningMore", { count: warning.unprintable.length - WARNING_NAMES })}</p>
+					)}
+					<div className="flex gap-2">
+						<Button size="sm" onClick={continuePrint} disabled={isGenerating}>{t("manageCodes.nameWarningContinue")}</Button>
+						<Button size="sm" variant="outline" onClick={() => setPendingPrint(null)}>{t("manageCodes.nameWarningCancel")}</Button>
+					</div>
+				</div>
 			)}
 			<div className="grid gap-2 pt-2">
 				<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>
