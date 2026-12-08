@@ -71,17 +71,17 @@ Containers are optional. The commands above work on the host. Whoever prefers a 
 
 | Specification | Topic | Issues |
 | --- | --- | --- |
-| `openinvento-baseline` | The current behavior, as the reference for characterization tests | |
-| `platform-conformance` | One check for instance administrators, one error format with stable codes, English API texts, dual stack (IPv4 and IPv6), target check for outgoing requests | |
-| `platform-infrastructure` | PostgreSQL, cache backends, module manifest, pages and settings of modules | #102, #170, #231 |
-| `entry-model-core` | Nested locations, entry types as data, attachments and fields for all types, several images, duplicating and templates, identifier prefixes | #139, #80, #225, #180 |
-| `entry-history-lifecycle-stock` | Event log, status and archive, trash, tags, relations, units, decimal quantities, lots | #158, #233, #203, #238, #222 |
-| `entry-modules-collections-purchase` | Collections, purchase data and value, comments, dimensions and fit check, owner | #214, #216, #241, #140, #236 |
-| `access-auth-notifications` | Roles, passkeys and a second factor, notifications outside the app | #219, #237, #215 |
-| `data-exchange-backup` | Import of the own export, scheduled backups and restore, foreign importers, personal data | #218, #226, #245, #244 |
-| `labels-printing-scan` | Names on labels, pre-printed sheets, contents lists, label printers, quick actions after a scan, NFC tags | #212, #186, #235, #153, #234, #240 |
-| `search-bulk-reports` | Full-text search and filters, selection and bulk actions, reports | #20, #217, #242 |
-| `shared-spaces-modules` | Reservations, kits, stocktake, maintenance, shopping list, floor plan, offline mode | #224, #236, #221, #220, #223, #243, #239 |
+| `openinvento-baseline` | The current behavior, as the reference for characterization tests | #276 |
+| `platform-conformance` | One check for instance administrators, one error format with stable codes, English API texts, dual stack (IPv4 and IPv6), target check for outgoing requests | #277 |
+| `platform-infrastructure` | PostgreSQL, cache backends, module manifest, pages and settings of modules | #278, #102, #170, #231 |
+| `entry-model-core` | Nested locations, entry types as data, attachments and fields for all types, several images, duplicating and templates, identifier prefixes | #273, #139, #80, #225, #180 |
+| `entry-history-lifecycle-stock` | Event log, status and archive, trash, tags, relations, units, decimal quantities, lots | #272, #158, #233, #203, #238, #222 |
+| `entry-modules-collections-purchase` | Collections, purchase data and value, comments, dimensions and fit check, owner | #274, #214, #216, #241, #140, #236 |
+| `access-auth-notifications` | Roles, passkeys and a second factor, notifications outside the app | #270, #219, #237, #215 |
+| `data-exchange-backup` | Import of the own export, scheduled backups and restore, foreign importers, personal data | #271, #218, #226, #245, #244 |
+| `labels-printing-scan` | Names on labels, pre-printed sheets, contents lists, label printers, quick actions after a scan, NFC tags | #275, #212, #186, #235, #153, #234, #240 |
+| `search-bulk-reports` | Full-text search and filters, selection and bulk actions, reports | #279, #20, #217, #242 |
+| `shared-spaces-modules` | Reservations, kits, stocktake, maintenance, shopping list, floor plan, offline mode | #280, #224, #236, #221, #220, #223, #243, #239 |
 | `api-key-scopes` | Scopes for API keys (read, write, admin), members and the management of an inventory with a key | |
 | `homebox-import-builtin-fields` | Bug fix: model number, serial number and purchase date in the Homebox import | #229 |
 
