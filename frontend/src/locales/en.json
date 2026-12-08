@@ -815,7 +815,7 @@
       "createError": "Could not create API key.",
       "createdOnce": "Copy this key now. It will not be shown again.",
       "creating": "Creating...",
-      "description": "Use a key to access your inventory through the API. Keys have the same access as your account.",
+      "description": "Use a key to access your inventory through the API. A key has at most the access of your account. Give it only the scope that the script needs.",
       "dismiss": "Dismiss",
       "empty": "No API keys yet.",
       "loadError": "Could not load API keys.",
@@ -830,6 +830,22 @@
       "revokeConfirm": "Revoke API key {{name}}? This cannot be undone.",
       "revokeError": "Could not revoke API key.",
       "revoked": "revoked",
+      "scopeLabel": "Scope",
+      "scopeShown": "Scope: {{scope}}",
+      "scopes": {
+        "admin": {
+          "description": "Can also manage the members and the settings of an inventory, including deleting it.",
+          "name": "Admin"
+        },
+        "read": {
+          "description": "Can read entries, search, export and look up codes. Cannot change anything.",
+          "name": "Read"
+        },
+        "write": {
+          "description": "Can also create, change and delete entries, categories, fields, attachments and provider settings, and import.",
+          "name": "Write"
+        }
+      },
       "title": "API keys",
       "updateError": "Could not rename API key."
     },
