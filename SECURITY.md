@@ -3,7 +3,7 @@
 
 ## Reporting a Vulnerability
 
-We take the security of **openinvento** seriously. If you believe you have found a security vulnerability, please report it responsibly using the **GitHub Security Advisories** feature.
+We take the security of **OpenInvento** seriously. If you believe you have found a security vulnerability, please report it responsibly using the **GitHub Security Advisories** feature.
 
 ### How to Report
 
@@ -14,4 +14,4 @@ We take the security of **openinvento** seriously. If you believe you have found
 
 *Please do not open public GitHub issues for security vulnerabilities.*
 
-Thank you for helping keep **openinvento** safe!
+Thank you for helping keep **OpenInvento** safe!
