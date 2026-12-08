@@ -1,0 +1,299 @@
+# Configuration and exceptions for tests/test_spelling.py (LanguageTool).
+# Add only what is correct and unknown to LanguageTool. Fix real errors in the text.
+#
+# sources         Which files are checked in which language (glob relative to the repo root).
+#                 Markdown files are checked as running text, JSON files by their values.
+# exclude         Files that are not checked despite matching sources (with a reason).
+# disabled_rules  Rules that are off for all texts (with a reason).
+# words           Technical terms, product names, abbreviations: apply only to the spelling rules.
+#                 Exactly as LanguageTool reports them (including hyphenated compounds).
+#                 Sorted alphabetically (case-insensitive).
+# ignore          A single finding in a file: file, rule, reported text, reason.
+
+sources:
+  # The first matching entry decides the language of a file.
+  - lang: de-DE
+    globs:
+      - frontend/src/locales/de.json
+  - lang: en-US
+    globs:
+      # All English texts use American English: documentation, specs and the frontend
+      # reference locale.
+      - specs/**/*.md
+      - README.md
+      - CONTRIBUTING.md
+      - SECURITY.md
+      - docs.md
+      - CLA/*.md
+      - .github/**/*.md
+      - backend/modules/README.md
+      - frontend/README.md
+      - frontend/src/locales/en.json
+  - lang: es
+    globs:
+      - frontend/src/locales/es.json
+  - lang: fr
+    globs:
+      - frontend/src/locales/fr.json
+
+exclude:
+  - file: frontend/THIRD_PARTY_LICENSES.md
+    reason: Generated license list, not our own texts.
+
+disabled_rules:
+  - rule: F_ANSTATT_PH
+    reason: Both "ph" and "f" are valid in German (e.g. Kryptographie/Kryptografie).
+  - rule: Z_ANSTATT_T
+    reason: Both "potential-" and "potenzial-" are valid in German.
+  - rule: DE_COMPOUND_COHERENCY
+    reason: The test checks many texts in one request. The rule then compares spellings across text boundaries and reports depending on the bundling.
+  - rule: GERMAN_WORD_REPEAT_BEGINNING_RULE
+    reason: Style hint about consecutive sentences. With bundled texts it hits sentences from different places.
+  - rule: DE_WORD_COHERENCY
+    reason: Compares spelling variants (e.g. selbstständig/selbständig) across the bundled texts. The result depends on the bundling.
+  - rule: UPPERCASE_SENTENCE_START
+    reason: UI labels and list items that continue a sentence are fragments and start in lowercase on purpose.
+  - rule: MAYUSCULAS_INICIO_FRASE
+    reason: Spanish counterpart of UPPERCASE_SENTENCE_START. Labels such as "ID" are not sentence starts.
+  - rule: AUSLASSUNGSPUNKTE_LEERZEICHEN
+    reason: Loading texts such as "Wird geladen..." use three dots without a space on purpose, as in the other languages.
+  - rule: FILE_EXTENSIONS_CASE
+    reason: File extensions such as jpg or pdf are written as they appear in file names.
+  - rule: ENGLISH_WORD_REPEAT_BEGINNING_RULE
+    reason: English counterpart of GERMAN_WORD_REPEAT_BEGINNING_RULE. With bundled texts it hits sentences from different places.
+
+words:
+  - "APP_URL"
+  - "booleans"
+  - "bugfix"
+  - "Bugfix"
+  - "Bugfixes"
+  - "csv"
+  - "DRF"
+  - "EAN"
+  - "entrypoint"
+  - "eslint-plugin-react-dom"
+  - "eslint-plugin-react-x"
+  - "Gemini"
+  - "Grocy"
+  - "gunicorn"
+  - "hashers"
+  - "healthcheck"
+  - "Healthchecks"
+  - "HMAC"
+  - "Homebox"
+  - "HomeBox"
+  - "HomeBox-API-Token"
+  - "HomeBox-Einträge"
+  - "HomeBox-URL"
+  - "instanzweite"
+  - "Intro"
+  - "kategoriespezifischen"
+  - "llava"
+  - "loopback"
+  - "NDEF"
+  - "netmask"
+  - "Niimbot"
+  - "ntfy"
+  - "odt"
+  - "Ollama"
+  - "Ollama-Server-URL"
+  - "OLLAMA_API_URL"
+  - "OpenInvento"
+  - "OpenInvento-Konto"
+  - "OpenInvento-Updates"
+  - "Oxc"
+  - "Pinch-"
+  - "plugin-react-swc"
+  - "pnpm"
+  - "Podman"
+  - "PolyForm"
+  - "ppp"
+  - "py"
+  - "querysets"
+  - "Redis"
+  - "rtf"
+  - "SCAN_BASE_URL"
+  - "serializer"
+  - "serializers"
+  - "Stocktake"
+  - "stocktake"
+  - "Trivy"
+  - "txt"
+  - "TZe"
+  - "UPC"
+  - "viewset"
+  - "Vite"
+  - "WebAuthn"
+  - "webauthn"
+  - "worktrees"
+
+ignore:
+  - file: frontend/src/locales/en.json
+    rule: MORFOLOGIK_RULE_EN_US
+    match: "OLLAMA"
+    reason: Part of the environment variable OLLAMA_API_URL, which the English tokenizer splits at the underscore.
+  - file: frontend/src/locales/es.json
+    rule: ES_SIMPLE_REPLACE_SIMPLE_ZOOM
+    match: "zoom"
+    reason: '"zoom" is the usual term in Spanish interfaces, the suggestion "zum" is uncommon.'
+  - file: frontend/src/locales/fr.json
+    rule: QUOI_FAIRE
+    match: "quoi supprimer"
+    reason: Short UI label "Choisir quoi supprimer", the informal construction is intended.
+  - file: frontend/src/locales/fr.json
+    rule: NOMBRES_EN_LETTRES_2_IMPROVED
+    match: "8"
+    reason: Minimum password length as a digit, as in the other languages.
+  - file: frontend/src/locales/fr.json
+    rule: DETERMINER_SENT_END
+    match: "à X"
+    reason: X stands for the placeholder {{time}}, the sentence is complete.
+  - file: frontend/src/locales/fr.json
+    rule: DETERMINER_SENT_END
+    match: "de X"
+    reason: X stands for the placeholder {{kind}}, the sentence is complete.
+  - file: frontend/src/locales/fr.json
+    rule: ETRE_VPPA_OU_ADJ
+    match: "déplacée"
+    reason: In "l’entrée est déplacée" the participle agrees with the feminine "l’entrée".
+  - file: frontend/src/locales/fr.json
+    rule: AGREEMENT_POSTPONED_ADJ
+    match: "rejoint"
+    reason: '"rejoint" is the verb ("une personne rejoint le groupe"), not an adjective.'
+  - file: specs/access-auth-notifications/design.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "loans"
+    reason: "\"loans\" is a noun adjunct (the loans module or field), not a possessive."
+  - file: specs/access-auth-notifications/design.md
+    rule: ANY_BODY
+    match: "any body"
+    reason: "Property statement \"*For any* body\": \"body\" is the request body."
+  - file: specs/access-auth-notifications/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "levels"
+    reason: "\"the fixed levels viewer, borrower, editor or admin\" lists the levels, no possessive."
+  - file: specs/access-auth-notifications/requirements.md
+    rule: RETURN_IN_THE
+    match: "returning in"
+    reason: "\"borrowing and returning in the loans module\": \"in\" refers to the module, not to a destination."
+  - file: specs/access-auth-notifications/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "loans"
+    reason: "\"loans\" is a noun adjunct (the loans module or field), not a possessive."
+  - file: specs/access-auth-notifications/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "channels"
+    reason: "\"channels\" is a noun adjunct (the channels module or field), not a possessive."
+  - file: specs/entry-history-lifecycle-stock/requirements.md
+    rule: KIND_OF_A
+    match: "kind of an"
+    reason: "Glossary term \"Event kind\": \"the kind of an event\" names the attribute."
+  - file: specs/entry-history-lifecycle-stock/requirements.md
+    rule: LOT_OF
+    match: "a lot changes"
+    reason: "\"lot\" is a batch of stock here, not a quantity."
+  - file: specs/entry-model-core/design.md
+    rule: IT_IS
+    match: "its"
+    reason: "Possessive \"its\" (the frontend replaces its comparisons) is correct."
+  - file: specs/entry-model-core/design.md
+    rule: COMMA_PARENTHESIS_WHITESPACE
+    match: " \" "
+    reason: "Literal suffix \" (copy)\" with a leading space."
+  - file: specs/entry-model-core/design.md
+    rule: EN_UNPAIRED_QUOTES
+    match: "\""
+    reason: "Literal suffix \" (copy)\" with a leading space."
+  - file: specs/entry-model-core/requirements.md
+    rule: COMMA_PARENTHESIS_WHITESPACE
+    match: " \" "
+    reason: "Literal suffix \" (copy)\" with a leading space."
+  - file: specs/entry-model-core/requirements.md
+    rule: EN_UNPAIRED_QUOTES
+    match: "\""
+    reason: "Literal suffix \" (copy)\" with a leading space."
+  - file: specs/entry-modules-collections-purchase/design.md
+    rule: A_NNS
+    match: "a stack onwards"
+    reason: "\"from the second container of a stack onwards\" is correct."
+  - file: specs/entry-modules-collections-purchase/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "collections"
+    reason: "\"collections\" is a noun adjunct (the collections module or field), not a possessive."
+  - file: specs/entry-modules-collections-purchase/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "comments"
+    reason: "\"comments\" is a noun adjunct (the comments module or field), not a possessive."
+  - file: specs/entry-modules-collections-purchase/requirements.md
+    rule: COMMA_COMPOUND_SENTENCE_2
+    match: " and"
+    reason: "EARS clause \"WHERE ... and ..., THE Backend SHALL\": the \"and\" joins two conditions."
+  - file: specs/labels-printing-scan/design.md
+    rule: ANY_BODY
+    match: "any body"
+    reason: "Property statement \"*For any* body\": \"body\" is the request body."
+  - file: specs/labels-printing-scan/requirements.md
+    rule: COMMA_COMPOUND_SENTENCE_2
+    match: " and"
+    reason: "EARS clause \"WHERE ... and ..., THE Frontend SHALL\": the \"and\" joins two conditions."
+  - file: specs/openinvento-baseline/requirements.md
+    rule: COMMA_COMPOUND_SENTENCE_2
+    match: " and"
+    reason: "EARS clause \"WHERE ... and ..., THE Backend SHALL\": the \"and\" joins two conditions."
+  - file: specs/openinvento-baseline/requirements.md
+    rule: PERIOD_QUOTE_PERIOD
+    match: "values.\"."
+    reason: "The quoted error message ends with its own period, the sentence with another."
+  - file: specs/platform-infrastructure/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "uses"
+    reason: "\"uses\" is the field name from module.json (\"each uses value\")."
+  - file: specs/platform-infrastructure/requirements.md
+    rule: SCENT_SENT
+    match: "sent"
+    reason: "\"a sent value\" is a value sent by the client."
+  - file: specs/search-bulk-reports/design.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "reports"
+    reason: "\"reports\" is a noun adjunct (the reports module or field), not a possessive."
+  - file: specs/search-bulk-reports/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "reports"
+    reason: "\"reports\" is a noun adjunct (the reports module or field), not a possessive."
+  - file: specs/search-bulk-reports/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "loans"
+    reason: "\"loans\" is a noun adjunct (the loans module or field), not a possessive."
+  - file: specs/search-bulk-reports/requirements.md
+    rule: ALL_OF_THE
+    match: "all of the"
+    reason: "\"all of the user's inventories\" is correct, the rule is a style hint."
+  - file: specs/search-bulk-reports/requirements.md
+    rule: HAVE_PART_AGREEMENT
+    match: "image"
+    reason: "Filter name \"has image\" in quotes."
+  - file: specs/shared-spaces-modules/design.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "loans"
+    reason: "\"loans\" is a noun adjunct (the loans module or field), not a possessive."
+  - file: specs/shared-spaces-modules/design.md
+    rule: A_INFINITIVE
+    match: "the write"
+    reason: "\"the write endpoints\": \"write\" is an adjective (endpoints that write)."
+  - file: specs/shared-spaces-modules/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "loans"
+    reason: "\"loans\" is a noun adjunct (the loans module or field), not a possessive."
+  - file: specs/shared-spaces-modules/requirements.md
+    rule: POSSESSIVE_APOSTROPHE
+    match: "collections"
+    reason: "\"collections\" is a noun adjunct (the collections module or field), not a possessive."
+  - file: specs/shared-spaces-modules/requirements.md
+    rule: COMMA_COMPOUND_SENTENCE_2
+    match: " and"
+    reason: "EARS clause \"WHERE ... and ..., THE Backend SHALL\": the \"and\" joins two conditions."
+  - file: specs/shared-spaces-modules/requirements.md
+    rule: PCT_SINGULAR_NOUN_PLURAL_VERB_AGREEMENT
+    match: "log"
+    reason: "\"maintenance log\" is a noun, not a verb."

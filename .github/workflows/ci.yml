@@ -102,3 +102,31 @@ jobs:
             -v "$PWD/docker/trusted-proxies.conf:/tmp/trusted-proxies.conf:ro" \
             nginx:stable \
             sh -c 'mkdir -p /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp && nginx -t'
+
+  spelling-ci:
+    runs-on: ubuntu-latest
+    # LanguageTool runs as a local service for tests/test_spelling.py. The texts do not
+    # leave the runner. Community image (erikvl87), pinned exactly.
+    services:
+      languagetool:
+        image: docker.io/erikvl87/languagetool:6.8-dockerupdate-1
+        ports:
+          - 8010:8010
+        env:
+          Java_Xmx: 1g
+    env:
+      # localhost resolves to IPv4 and IPv6, the published port answers on both.
+      OPENINVENTO_LT_URL: http://localhost:8010
+      OPENINVENTO_LT_REQUIRED: "1"   # without a server the test fails instead of being skipped
+      OPENINVENTO_LT_TIMEOUT: "180"  # start-up time of the service
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Install dependencies
+        run: pip install -r tests/requirements.txt
+      - name: Check spelling and grammar
+        run: python -m pytest -v tests/test_spelling.py

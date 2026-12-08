@@ -67,6 +67,26 @@ Tip: For local development, the VSC extension "i18n Ally" is very helpful. It al
 * All pages have to be responsive and work on mobile devices. Use the Tailwind CSS responsive utilities to achieve this.
 * All pages and components have to have a dark mode. Use the Tailwind CSS `dark:` utilities to achieve this or use defined default styles like `className: "card-bg"`
 
+## Spelling and Grammar
+
+The CI checks the documentation and the frontend translations with a local
+LanguageTool server. No text is sent to a third party. The checked files and
+their languages are listed under `sources` in `tests/spelling.yaml`.
+
+To run the check locally in containers (the script uses Podman or Docker; set `CONTAINER_ENGINE` to choose):
+
+```sh
+docker/test-spelling.sh
+```
+
+The script starts LanguageTool in a container, runs `tests/test_spelling.py`
+and removes the container afterward.
+
+If the check reports a finding, fix the text first. Only add correct terms that
+LanguageTool does not know (product names, technical terms) to `words` in
+`tests/spelling.yaml`, sorted alphabetically. A single false positive goes to
+`ignore` with the file, the rule, the reported text and a reason.
+
 ## Reporting Issues
 
 If you find a bug or have a feature request, please open an issue and provide
