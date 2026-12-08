@@ -415,9 +415,9 @@
     "title": "Error"
   },
   "imagePreview": {
-    "close": "Close fullscreen preview",
-    "open": "Open {{alt}} fullscreen",
-    "title": "{{alt}} fullscreen preview"
+    "close": "Close the full-screen preview",
+    "open": "Open {{alt}} in full screen",
+    "title": "{{alt}} in full screen"
   },
   "inventory": {
     "categories": {
