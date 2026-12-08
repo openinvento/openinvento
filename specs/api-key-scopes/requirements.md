@@ -77,4 +77,5 @@ API access: the scope of a key is created and changed through the API under `/ap
 
 1. THE Frontend SHALL offer the three scopes when a key is created, with the scope `read` selected first, and a short explanation of each scope.
 2. THE Frontend SHALL show the scope of every key in the list.
-3. THE Frontend SHALL translate the names and explanations of the scopes in every language file, and it SHALL translate the error code `api_key_scope_insufficient`.
+3. THE Frontend SHALL translate the names and explanations of the scopes in every language file.
+4. WHERE the Frontend translates API error codes, THE Frontend SHALL translate the error code `api_key_scope_insufficient` too.

@@ -17,9 +17,8 @@ Decisions:
 | File | Task |
 | --- | --- |
 | `account_auth/models.py` | `UserAPIKey.scope` with the choices `read`, `write`, `admin` and the default `write`, and the migration. |
-| `account_auth/api_key_scopes.py` | The scope order, `scope_allows(key_scope, needed)` and the helper that reads the declaration of a view. |
-| `account_auth/permissions.py` | `ApiKeyScopePermission`. |
-| `account_auth/authentication.py` | `StandardOrAPIKeyAuthMixin` adds the permission class to the permissions of the view. |
+| `account_auth/api_key_scopes.py` | The scope order, the constant `READ_WRITE`, `scope_allows(key_scope, needed)`, `required_scope(view, method)` and the two error codes. |
+| `account_auth/authentication.py` | `ApiKeyScopePermission`, and `StandardOrAPIKeyAuthMixin`, which adds the permission class to the permissions of the view. |
 | `account_auth/views.py` | Key list, create, rename and change of the scope. |
 | `inventory/views.py`, `third_party_providers/views.py`, `modules/metrics/views.py` | The declaration of the needed scope per view. The members and the management of an inventory accept keys with `admin`. |
 | `frontend/src/components/settings/UserSettings.tsx`, `frontend/src/utils/api/` | Selection and display of the scope. |
@@ -48,7 +47,7 @@ A view that accepts keys sets `api_key_scope` to one of the names (`"read"`, `"w
 
 ### Interface (Requirement 5)
 
-`UserSettings.tsx` gets a selection with the three scopes for the create form, with `read` selected first, and shows the scope next to each key. The names and explanations are keys under `settings.apiKeys.scopes`, and the error is `errors.api_key_scope_insufficient` in `en`, `de`, `es` and `fr`.
+`UserSettings.tsx` gets a selection with the three scopes for the create form, with `read` selected first, and shows the scope next to each key. The names and explanations are keys under `settings.apiKeys.scopes` (and `scopeLabel` and `scopeShown`) in `en`, `de`, `es` and `fr`. The error code `api_key_scope_insufficient` is translated as `errors.api_key_scope_insufficient` as soon as the Frontend translates API error codes (`platform-conformance`).
 
 ## Data Models
 
