@@ -1,0 +1,6 @@
+{
+  "config": {
+    // The Validates line of a property in design.md is bold text on purpose, see specs/README.md.
+    "MD036": false
+  }
+}

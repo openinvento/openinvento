@@ -40,7 +40,6 @@ Findings on dual stack and languages:
 - The frontend has hard-coded English `aria-label`, `placeholder` and `title` values, for example in `article-icon-picker.tsx`.
 - Already fine: `_host_from_url` puts IPv6 in square brackets, OIDC knows `::1`, `gettext` is not used, and `en`, `de`, `es` and `fr` are complete.
 
-
 ## Architecture
 
 ```mermaid
