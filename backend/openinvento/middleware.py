@@ -1,4 +1,4 @@
-"""Gives all error responses below /api/ the format of api_errors.py (spec platform-conformance, Requirement 2.9)."""
+"""Gives all error responses below /api/ the format of api_errors.py."""
 
 import json
 

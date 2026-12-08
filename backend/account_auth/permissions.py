@@ -1,4 +1,4 @@
-"""Permissions for instance-wide functions (platform-conformance, Requirement 1)."""
+"""Permissions for instance-wide functions."""
 
 from rest_framework import permissions
 

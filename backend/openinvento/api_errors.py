@@ -1,4 +1,4 @@
-"""One error format for the API (spec platform-conformance, Requirements 2 and 3).
+"""One error format for the API.
 
 Every error response below ``/api/`` is a JSON object with an English ``detail`` and a stable ``code``. Errors with
 parameters carry them in ``params``, errors of single fields carry a code and a text per field in ``fields``.
@@ -76,7 +76,7 @@ API_ERRORS = _definitions(
     ("invites_disabled", 403, "Inventory user invites are disabled."),
     ("managed_members_forbidden", 403, "Members of this inventory are managed by single sign-on."),
     ("file_too_large", 400, "The file is too large."),
-    # Targets of outgoing requests (platform-conformance, Requirement 6)
+    # Targets of outgoing requests
     ("target_not_allowed", 400, "The target address is not allowed."),
     ("target_unresolvable", 400, "The host name of the target cannot be resolved."),
 )
