@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
@@ -51,14 +51,15 @@ export default function AreaDetailScreen() {
   const [saving, setSaving] = useState(false)
   const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({})
 
-  async function load() {
-    if (!areaId) return
-    setError("")
-    try {
-      const [allAreas, scopedEntries] = await Promise.all([
-        inventoryApi.listAreas(),
-        inventoryApi.listEntries({ within: areaId }),
-      ])
+  // State is set only when the requests settle, never synchronously in the effect. The error is cleared
+  // when a load succeeds instead of before it starts.
+  const load = useCallback(() => {
+    if (!areaId) return Promise.resolve()
+    return Promise.all([
+      inventoryApi.listAreas(),
+      inventoryApi.listEntries({ within: areaId }),
+    ]).then(([allAreas, scopedEntries]) => {
+      setError("")
       setArea(allAreas.find((item) => item.uuid === areaId) ?? null)
       setAllAreas(allAreas)
       const scopedShelves = scopedEntries.filter((item) => item.type === "shelf") as Shelf[]
@@ -66,19 +67,15 @@ export default function AreaDetailScreen() {
       setAllShelves(scopedShelves)
       setBoxes(scopedEntries.filter((item) => item.type === "box") as Box[])
       setArticles(scopedEntries.filter((item) => item.type === "article") as Article[])
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : t("areas.detail.errors.load"),
-      )
-    }
-  }
+    }, (reason: unknown) => {
+      setError(reason instanceof Error ? reason.message : t("areas.detail.errors.load"))
+    })
+  }, [areaId, t])
   useEffect(() => {
     void load()
     window.addEventListener("openinvento:inventory-moved", load)
     return () => window.removeEventListener("openinvento:inventory-moved", load)
-  }, [areaId])
+  }, [load])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

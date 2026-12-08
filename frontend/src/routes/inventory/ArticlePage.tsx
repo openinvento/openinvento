@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react"
+import { useCallback, useEffect, useEffectEvent, useId, useState, type ChangeEvent, type FormEvent } from "react"
 import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Tags, Trash2, Upload } from "lucide-react"
 import { Link, useBlocker, useNavigate, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
@@ -57,13 +57,17 @@ export default function ArticlePage() {
   const imageInputId = useId()
   const [unsavedChanges, setUnsavedChanges] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
-  const blocker = useBlocker(unsavedChanges)
+  // React Router calls this when a navigation starts, so the warning is set like in an event handler.
+  const shouldBlock = useCallback(() => {
+    if (!unsavedChanges) return false
+    setError(t("articles.page.errors.unsavedChanges"))
+    return true
+  }, [t, unsavedChanges])
+  const blocker = useBlocker(shouldBlock)
 
   useEffect(() => {
-    if (blocker.state !== "blocked") return
-    setError(t("articles.page.errors.unsavedChanges"))
-    blocker.reset()
-  }, [blocker, t])
+    if (blocker.state === "blocked") blocker.reset()
+  }, [blocker])
 
   useEffect(() => {
     if (!unsavedChanges) return
@@ -75,15 +79,18 @@ export default function ArticlePage() {
     return () => window.removeEventListener("beforeunload", warnBeforeUnload)
   }, [unsavedChanges])
 
+  // Navigates once the saved state has rendered, so the blocker no longer sees unsaved changes. The target
+  // is always another route, which unmounts this page, so pendingNavigation needs no reset.
   useEffect(() => {
     if (!pendingNavigation || unsavedChanges) return
     navigate(pendingNavigation)
-    setPendingNavigation(null)
   }, [navigate, pendingNavigation, unsavedChanges])
 
+  // Error texts only: a change of the language must not reload the article and drop unsaved edits.
+  const translate = useEffectEvent((key: string) => t(key))
   useEffect(() => { void (async () => { 
     try {
-      if (!articleId) throw new Error(t("articles.page.errors.load"))
+      if (!articleId) throw new Error(translate("articles.page.errors.load"))
       const [fetchedArticle, fetchedAreas, fetchedCategories, fetchedFields, fetchedTags] = await Promise.all([
         inventoryApi.getEntry<Article>(articleId),
         inventoryApi.listAreas(),
@@ -124,7 +131,7 @@ export default function ArticlePage() {
       if (fetchedArticle) setAttachments(await inventoryApi.listArticleAttachments(fetchedArticle.uuid))
     }
     catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("articles.page.errors.load")) } })()
+      setError(reason instanceof Error ? reason.message : translate("articles.page.errors.load")) } })()
     }, [articleId])
   
   

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
@@ -40,10 +40,12 @@ export default function BoxPage() {
   const [tags, setTags] = useState<Tag[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
-  async function load() {
-    if (!boxId) return
-    setError("")
-    try {
+  // State is set only when the requests settle, never synchronously in the effect. The error is cleared
+  // when a load succeeds instead of before it starts.
+  const load = useCallback(() => {
+    if (!boxId) return Promise.resolve()
+    // Fetch first and set state afterwards: the shelves depend on the area of the box.
+    const fetchBox = async () => {
       const nextBox = await inventoryApi.getEntry<Box>(boxId)
       const [allArticles, allAreas, allShelves, allTags] = await Promise.all([
         inventoryApi.listArticles({ within: boxId }),
@@ -51,6 +53,10 @@ export default function BoxPage() {
         nextBox?.area ? inventoryApi.listShelves({ within: nextBox.area }) : Promise.resolve([]),
         inventoryApi.listTags(),
       ])
+      return { nextBox, allArticles, allAreas, allShelves, allTags }
+    }
+    return fetchBox().then(({ nextBox, allArticles, allAreas, allShelves, allTags }) => {
+      setError("")
       setArea(allAreas.find((item) => item.uuid === nextBox?.area) || null)
       setBox(nextBox)
       setTags(allTags)
@@ -58,10 +64,10 @@ export default function BoxPage() {
       setArticles(allArticles)
       setAreas(allAreas)
       setShelves(allShelves)
-    } catch (reason) {
+    }, (reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t("boxes.errors.load"))
-    }
-  }
+    })
+  }, [boxId, t])
 
   async function updateBox(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -97,7 +103,7 @@ export default function BoxPage() {
     void load()
     window.addEventListener("openinvento:inventory-moved", load)
     return () => window.removeEventListener("openinvento:inventory-moved", load)
-  }, [boxId])
+  }, [load])
 
   async function remove(article: Article) {
     if (!window.confirm(t("boxes.confirmDelete", { name: article.name }))) return
