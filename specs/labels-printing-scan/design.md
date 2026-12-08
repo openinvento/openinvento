@@ -30,7 +30,7 @@ flowchart TD
 
 ### Renderer options (Req. 1, 3)
 
-The renderer gets `include_name`. Text is measured with `reportlab.pdfbase.pdfmetrics.stringWidth` and shortened with "…". `CodePdfView` and the PNG endpoint pass the option through. The contents list is a new endpoint `GET /api/entries/<uuid>/contents.pdf` with `page_size`, `depth`, `images` and `lang`.
+The tape endpoint and `CodePdfView` take the boolean `name`. On the tape endpoint it exists already and is `false` without it. On the PDF endpoint it is `true` without it, and the old cut after 32 characters is gone. The name on a sheet is drawn in the font of the tape labels (registered once with `reportlab`), measured with `reportlab.pdfbase.pdfmetrics.stringWidth` and shortened with "…" to the width of the cell. `printable_characters()` of the tape font decides which characters can be drawn. A name with characters outside it is left out of its label on a sheet, and the tape endpoint refuses it with HTTP 400. `CodePdfView` also takes `check_only`: with `true` it answers `{"unprintable": [{"uuid", "name", "characters"}]}` and creates neither a PDF nor a label code. The frontend asks first when the name is selected, and shows a warning with the affected names before the member continues. The contents list is a new endpoint `GET /api/entries/<uuid>/contents.pdf` with `page_size`, `depth`, `images` and `lang`.
 
 ### Preprinted sheets (Req. 2)
 
@@ -58,7 +58,7 @@ Web Bluetooth (Niimbot) and Web NFC can technically only run in the browser. The
 
 ### Texts and dual stack
 
-- Codes: `label_count_out_of_range`, `label_already_assigned`, `reserved_code_unknown`, `move_not_allowed`, `target_not_allowed`, `target_unresolvable`, `printer_unreachable`, `printer_rejected`, `printer_timeout`, `nfc_unsupported`. The code `quantity_exceeded` comes from `entry-history-lifecycle-stock`.
+- Codes: `label_count_out_of_range`, `label_already_assigned`, `reserved_code_unknown`, `move_not_allowed`, `target_not_allowed`, `target_unresolvable`, `printer_unreachable`, `printer_rejected`, `printer_timeout`, `nfc_unsupported`, `label_name_unprintable`. The code `quantity_exceeded` comes from `entry-history-lifecycle-stock`, and `invalid_parameter` from `platform-conformance`.
 - Deliberate, documented exception to "API texts are always English": the contents list and other printable PDFs accept `lang`, because they are printed documents read without the app. `inventory/pdf_texts.py` contains `PDF_TEXTS = {"en": …, "de": …, "es": …, "fr": …}`. A test checks that every language has all keys of `en`. Unknown languages fall back to English. The exception is also written in `platform-conformance` Requirement 3.2. Labels themselves contain only data (name, code) and no fixed texts.
 - Printer targets go through `resolve_allowed_target` (`platform-conformance` Requirement 6), which resolves host names over both families and returns the checked address. Tests use `::1`, `fc00::1`, `::ffff:127.0.0.1` and `[2001:db8::1]:9100`, with and without `allow_private`.
 
@@ -105,6 +105,10 @@ Tests first, then the full backend suite (`python manage.py test`), `ruff check`
 *For any* sequence of withdrawals and additions: the quantity is never negative, and rejected withdrawals do not change the quantity.
 
 **Validates: Requirements 7.6**
+
+**Property 5: A name that cannot be drawn never fails a sheet**
+*For any* selection of entries and any names: a sheet request with `name: true` outputs a PDF, a label whose name has characters that the font cannot draw carries no name, and the check reports exactly the entries with such names, without creating a PDF or a label code.
+**Validates: Requirements 1.6, 1.7**
 
 ### Further tests
 

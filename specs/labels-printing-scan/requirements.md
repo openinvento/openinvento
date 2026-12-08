@@ -32,9 +32,17 @@ This spec combines the issues about labels, printing and scanning: #212 (entry n
 
 #### Acceptance Criteria
 
-1. WHERE the option "print name" is selected, THE Backend SHALL print the entry's name on PDF and tape labels.
+1. WHERE the option `name` is true, THE Backend SHALL print the entry's name on PDF and tape labels.
 2. IF the name does not fit into the available space, THEN THE Backend SHALL shorten it and mark it with an ellipsis.
-3. WHERE the option is not selected, THE Backend SHALL print labels without a name as before.
+3. WHERE the option `name` is false, THE Backend SHALL print no name.
+4. IF the option `name` is missing, THEN THE Backend SHALL use `true` for PDF sheets and `false` for tape labels. PDF sheets print the name today, so a request without the option still gets a name.
+5. THE Backend SHALL draw the name on PDF sheets in the font of the tape labels, so that the characters of this font (Latin, Latin Extended, Greek and Cyrillic) print on sheets as well.
+6. IF a name has characters that the font cannot draw, such as Chinese, Japanese or Korean characters and emoji, THEN THE Backend SHALL leave the name out of this label on a PDF sheet and still output the sheet, and it SHALL refuse the name on a tape label with HTTP 400 and the error code `label_name_unprintable`.
+7. WHEN a member sends `check_only` with the value `true` to the PDF endpoint, THE Backend SHALL answer with a JSON list of the entries whose names have characters that the font cannot draw (`uuid`, `name`, `characters`), and it SHALL NOT output a PDF or create a label code.
+8. IF `name` or `check_only` is not a boolean, THEN THE Backend SHALL answer with HTTP 400 and the error code `invalid_parameter`.
+9. THE Frontend SHALL offer the option "print the name" for sheets and for tape labels, selected for sheets and not selected for tape labels at first, and it SHALL send the value as an explicit boolean.
+10. WHEN a member prints sheets with the name selected, THE Frontend SHALL first ask the Backend for the check in 1.7, and IF the list is not empty, THEN THE Frontend SHALL show the affected names and let the member continue or cancel.
+11. THE Frontend SHALL translate the texts of the option and of the warning in every language file.
 
 ### Requirement 2: Preprinted label sheets
 
