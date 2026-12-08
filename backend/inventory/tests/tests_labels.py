@@ -389,7 +389,7 @@ class LabelPrinterViewTests(TestCase):
 		self.entry.save()
 		response = self.labels(name=True)
 		self.assertEqual(response.status_code, 400)
-		self.assertEqual(response.data["code"], "label_not_printable")
+		self.assertEqual(response.data["code"], "label_name_unprintable")
 		self.assertIn("工具", response.data["detail"])
 		self.assertIn("G65JJKS", response.data["detail"])
 		self.assertFalse(Label.objects.exists())

@@ -66,6 +66,7 @@ from .labels import (
     normalized_name,
     png,
     render_label,
+    unprintable_characters,
 )
 from .models import (
     ArticleAttachment,
@@ -650,6 +651,13 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response({"include_url": include_url, "base_url": base_url if include_url else ""})
 
 
+def label_error(error: LabelError):
+    """The 400 for a label that can't be rendered, with the characters when the font can't draw the name."""
+    if error.code == ApiError.LABEL_NAME_UNPRINTABLE.code:
+        return api_error(ApiError.LABEL_NAME_UNPRINTABLE, str(error), params={"characters": error.characters})
+    return api_error(ApiError.LABEL_NOT_PRINTABLE, str(error))
+
+
 class SelectedEntriesMixin:
     """Resolve the entries selected on the code page, in the order given."""
 
@@ -676,6 +684,13 @@ class SelectedEntriesMixin:
 
 
 class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Code sheets as PDF.
+
+    name: true (the default) prints the name shortened to the cell in the tape font, false prints
+    none. A name with characters the font can't draw is left out of its label.
+    check_only: true returns {"unprintable": [{uuid, name, characters}]}, the entries whose names are
+    left out, and creates neither label codes nor a PDF.
+    """
     page_sizes: ClassVar[dict[str, tuple[str, int, int]]] = {
         "a4": ("A4", 210, 297),
         "a5": ("A5", 148, 210),
@@ -695,9 +710,14 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         page_size_name = str(request.data.get("size", "a4")).lower()
         layout = request.data.get("layout", "vertical")
         error_correction = request.data.get("error_correction", "M")
+        name = request.data.get("name", True)
+        check_only = request.data.get("check_only", False)
 
         if not isinstance(item_uuids, list) or not item_uuids:
             raise invalid_parameter("uuids")
+        for option, value in (("name", name), ("check_only", check_only)):
+            if not isinstance(value, bool):
+                raise invalid_parameter(option)
         if code_type not in self.code_types:
             raise invalid_parameter("code_type", allowed=list(self.code_types))
         if page_size_name not in self.page_sizes:
@@ -714,6 +734,17 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
             raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
+        if check_only:
+            seen: set[uuid.UUID] = set()
+            unprintable = []
+            for entry in entries:
+                if entry.uuid in seen:
+                    continue
+                seen.add(entry.uuid)
+                characters = unprintable_characters(entry.name)
+                if characters:
+                    unprintable.append({"uuid": str(entry.uuid), "name": entry.name, "characters": characters})
+            return Response({"unprintable": unprintable})
 
         if content == CONTENT_LABEL_CODE:
             for entry in entries:
@@ -728,6 +759,7 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
             use_urls=InstanceSettings.get_solo().qr_codes_include_url,
             content=content,
             grouping=grouping,
+            name=name,
         )
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
@@ -807,9 +839,9 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
             try:
                 check_label(self.sample_content(entries[0], grouping, use_urls, ""), layout, media)
                 for entry in entries if include_name else ():
-                    check_printable(normalized_name(entry.name), f"name of {entry.identifier}")
+                    check_printable(normalized_name(entry.name), f"name of {entry.identifier}", code="label_name_unprintable")
             except LabelError as error:
-                raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
+                raise label_error(error) from error
             for entry in entries:
                 get_or_create_label(entry)
 
@@ -827,7 +859,7 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
                 response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
                 response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
         except LabelError as error:
-            raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
+            raise label_error(error) from error
         return response
 
     @staticmethod
