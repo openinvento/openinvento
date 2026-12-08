@@ -173,7 +173,7 @@
         "category": "Categoría",
         "chooseImage": "Elegir imagen",
         "description": "Descripción",
-        "icon": "Icon",
+        "icon": "Icono",
         "identifier": "Identificador",
         "identifierHelp": "El identificador ayuda a identificar elementos de tu inventario y se utiliza principalmente para códigos de barras y códigos QR.",
         "identifierHelpLabel": "Acerca de los identificadores",
@@ -382,7 +382,8 @@
       "serial_number": "Número de serie",
       "size": "Tamaño",
       "stock_level": "nivel de inventario",
-      "warranty_months": "Warranty period en months"
+      "warranty_months": "Warranty period en months",
+      "manufacturer": "Fabricante"
     },
     "view": {
       "grid": "Vista de cuadrícula",

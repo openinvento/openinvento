@@ -382,7 +382,8 @@
       "serial_number": "Serial number",
       "size": "Size",
       "stock_level": "Inventory level",
-      "warranty_months": "Warranty period in months"
+      "warranty_months": "Warranty period in months",
+      "manufacturer": "Manufacturer"
     },
     "view": {
       "grid": "Grid view",
