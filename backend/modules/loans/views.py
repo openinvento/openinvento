@@ -4,11 +4,13 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from account_auth.authentication import StandardOrAPIKeyAuthMixin
+
 from .models import Loan
 from .serializers import LoanSerializer
 
 
-class LoanViewSet(viewsets.ModelViewSet):
+class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     serializer_class = LoanSerializer
     permission_classes = (IsAuthenticated,)
 
