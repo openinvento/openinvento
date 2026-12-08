@@ -8,7 +8,7 @@ The reason for the scopes is the member management. A key that could add a membe
 
 Existing keys keep exactly the functions they have today. Key management, user management, instance settings, the instance backup and the version check stay session-only for every scope.
 
-API access: the scope of a key is created and changed through the API under `/api/api-keys/` (with a session, as before). All functions that a scope allows are API functions. Error codes: `invalid_api_key_scope` and `api_key_scope_insufficient`. IPv6: not applicable, because the change contains no network code and no address handling.
+API access: the scope of a key is created and changed through the API under `/api/api-keys/` (with a session, as before). Every function that a scope allows is an API function. Error codes: `invalid_api_key_scope` and `api_key_scope_insufficient`. IPv6: not applicable, because the change contains no network code and no address handling.
 
 ## Glossary
 

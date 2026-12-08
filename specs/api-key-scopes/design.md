@@ -43,7 +43,7 @@ A view that accepts keys sets `api_key_scope` to one of the names (`"read"`, `"w
 
 ### Keys (Requirement 2)
 
-`POST /api/api-keys/` reads `scope`, validates it and stores it. The list, the create and the rename answer with `scope`. `PATCH /api/api-keys/<id>/` accepts `name` and `scope`. The key endpoints use only session authentication, so a key cannot change a key.
+`POST /api/api-keys/` reads `scope`, validates it and stores it. The responses of listing, creating and renaming contain `scope`. `PATCH /api/api-keys/<id>/` accepts `name` and `scope`. The key endpoints use only session authentication, so a key cannot change a key.
 
 ### Interface (Requirement 5)
 
@@ -77,7 +77,7 @@ Tests first. API tests per scope and per view group (requests that are allowed a
 **Validates: Requirements 1.4**
 
 **Property 3: A rejected request changes nothing**
-*For any* request that is rejected because of the scope: the data of the inventory is the same afterwards.
+*For any* request that is rejected because of the scope: the data of the inventory is the same afterward.
 **Validates: Requirements 3.4**
 
 **Property 4: Existing keys keep their functions**
