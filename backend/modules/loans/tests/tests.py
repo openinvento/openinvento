@@ -123,4 +123,4 @@ class LoanAPITests(TestCase):
     def test_loan_endpoints_require_authentication(self):
         self.client.force_authenticate(user=None)
 
-        self.assertEqual(self.client.get("/api/loans/").status_code, 403)
+        self.assertEqual(self.client.get("/api/loans/").status_code, 401)

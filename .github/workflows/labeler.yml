@@ -55,3 +55,25 @@ jobs:
                 labels: labelsToAdd
               });
             }
+
+  label-small-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Label small pull requests
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const changedLines = pr.additions + pr.deletions;
+
+            if (changedLines < 20) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                labels: ['small-pr']
+              });
+            }

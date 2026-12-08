@@ -681,7 +681,7 @@
         "updateAvailable": "Version {{version}} est disponible."
       },
       "settingsDescription": "Gérez les paramètres de l’instance, les modules, la maintenance et les utilisateurs.",
-      "generalSettings": "Param?tres g?n?raux",
+      "generalSettings": "Paramètres généraux",
       "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
       "maintenance": "Maintenance",
       "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
@@ -836,11 +836,11 @@
     "settings": "Paramètres"
   },
   "inventorySwitcher": {
-    "create": "Cr?er un inventaire",
-    "createTitle": "Cr?er un nouvel inventaire",
+    "create": "Créer un inventaire",
+    "createTitle": "Créer un nouvel inventaire",
     "createDescription": "Donnez un nom à votre inventaire. Vous pourrez inviter des membres dans les paramètres.",
-    "name": "Nom de l?inventaire",
-    "creating": "Cr?ation?",
-    "createError": "Impossible de cr?er l?inventaire."
+    "name": "Nom de l’inventaire",
+    "creating": "Création…",
+    "createError": "Impossible de créer l’inventaire."
   }
 }

@@ -299,7 +299,7 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         return response
 
 
-class ImportInventoryView(InventoryAccessMixin, APIView):
+class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def post(self, request, inventory_uuid):
@@ -393,7 +393,7 @@ class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     select_related_fields = ("inventory", "category")
 
 
-class ArticleAttachmentsView(InventoryScopedAPIView):
+class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """ API view for managing attachments for inventory entries of type 'article'."""
     parser_classes = (MultiPartParser, FormParser)
 
@@ -744,7 +744,7 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
         except (requests.RequestException, ValueError):
              raise api_error("upstream_unreachable", params={"service": "open_food_facts"}) from None
 
-class MagicArticleImportView(InventoryScopedAPIView):
+class MagicArticleImportView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
     parser_classes = (MultiPartParser, FormParser)
 
