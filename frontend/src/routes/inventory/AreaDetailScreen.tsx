@@ -23,13 +23,9 @@ import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
 
+// The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
-  const minimumQuantity = article.field_values.find((field) => field.key === "minimum_quantity")?.value
-  return article.stock_tracking &&
-    typeof minimumQuantity === "number" &&
-    article.quantity <= minimumQuantity
-    ? label
-    : undefined
+  return article.low_stock ? label : undefined
 }
 
 export default function AreaDetailScreen() {
