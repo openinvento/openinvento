@@ -1,4 +1,4 @@
-"""Scopes of API keys (spec api-key-scopes).
+"""Scopes of API keys (see dev-docs/api-key-scopes.md).
 
 A key has one of three scopes in a fixed order: ``read`` < ``write`` < ``admin``. A view that accepts
 keys declares the scope it needs in ``api_key_scope``: one name for all methods, or a mapping from the
