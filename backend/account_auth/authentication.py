@@ -1,6 +1,8 @@
 from rest_framework import exceptions
 from rest_framework.authentication import BaseAuthentication, SessionAuthentication
+from rest_framework.permissions import BasePermission
 
+from .api_key_scopes import SCOPE_INSUFFICIENT_CODE, required_scope, scope_allows
 from .models import UserAPIKey
 
 # Additional authentication classes can be added here in the future if needed.
@@ -35,10 +37,34 @@ class UserAPIKeyAuthentication(BaseAuthentication):
         return "Api-Key"
 
 
+class ApiKeyScopePermission(BasePermission):
+    """Check the scope of the key of a request. Requests without a key (a session) are not restricted here."""
+
+    def has_permission(self, request, view):
+        key = request.auth
+        if not isinstance(key, UserAPIKey):
+            return True
+        needed = required_scope(view, request.method)
+        if scope_allows(key.scope, needed):
+            return True
+        raise exceptions.PermissionDenied({
+            "detail": f"This API key has the scope {key.scope!r}, the request needs {needed!r}.",
+            "code": SCOPE_INSUFFICIENT_CODE,
+            "required": needed,
+        })
+
+
 class StandardOrAPIKeyAuthMixin:
-    """Opt a view into API-key authentication while retaining session auth."""
+    """Opt a view into API-key authentication while retaining session auth.
+
+    A view that uses it declares the scope it needs in ``api_key_scope`` (see api_key_scopes.py).
+    """
 
     authentication_classes = (SessionAuthentication, UserAPIKeyAuthentication)
+    api_key_scope = None
+
+    def get_permissions(self):
+        return [*super().get_permissions(), ApiKeyScopePermission()]
 
     def get_authenticate_header(self, request):
         """Advertise the API-key challenge so anonymous API requests get 401."""

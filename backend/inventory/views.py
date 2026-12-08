@@ -21,6 +21,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser, InstanceSettings
 from account_auth.serializers import UserSerializer
@@ -58,6 +59,7 @@ ARTICLE_LUCIDE_ICONS = frozenset(LUCIDE_ARTICLE_ICONS)
 
 class InventoryViewSet(StandardOrAPIKeyAuthMixin, viewsets.ReadOnlyModelViewSet):
     """ Viewset for listing and retrieving inventories. """
+    api_key_scope = "read"
     serializer_class = InventorySerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
     http_method_names = ("get", "post", "head", "options")
@@ -193,8 +195,9 @@ class InventoryScopedAPIView(APIView):
 MANAGED_MEMBERS_ERROR = "Members of this inventory are managed by single sign-on."
 
 
-class InventoryMembersView(InventoryAccessMixin, APIView):
+class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     """ API view for managing members of a specific inventory."""
+    api_key_scope = "admin"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def get(self, request, inventory_uuid):
@@ -248,7 +251,8 @@ class InventoryMembersView(InventoryAccessMixin, APIView):
         return Response(status=204)
 
 
-class InventoryManageView(InventoryAccessMixin, APIView):
+class InventoryManageView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "admin"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def get(self, request, inventory_uuid):
@@ -285,6 +289,7 @@ class InventoryManageView(InventoryAccessMixin, APIView):
         return Response(status=204)
 
 class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def get(self, request, inventory_uuid):
@@ -297,6 +302,7 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
 
 class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "write"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def post(self, request, inventory_uuid):
@@ -317,6 +323,7 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
 
 class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    api_key_scope = "read"
     def get(self, request, *args, **kwargs):
         inventories = self.get_accessible_inventories()
         inventory_uuid = validate_inventory_uuid_param(request.query_params.get("inventory"))
@@ -358,6 +365,7 @@ class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 
 class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
     queryset = InventoryEntry.objects.all() # We use a base queryset here, but the actual queryset is filtered in get_queryset() based on accessible inventories and query parameters.
     serializer_class = InventoryEntrySerializer
     select_related_fields = ("inventory", "parent", "category", "label")
@@ -381,11 +389,13 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
     queryset = ArticleCategory.objects.all()
     serializer_class = ArticleCategorySerializer
 
 
 class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
     queryset = CategoryField.objects.all()
     serializer_class = CategoryFieldSerializer
     select_related_fields = ("inventory", "category")
@@ -398,6 +408,7 @@ class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """ API view for managing attachments for inventory entries of type 'article'."""
+    api_key_scope = READ_WRITE
     parser_classes = (MultiPartParser, FormParser)
 
     def get_entry(self, request):
@@ -449,6 +460,7 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """
     Search for articles in the inventory.
     """
+    api_key_scope = "read"
     def get(self, request, *args, **kwargs):
         query = request.query_params.get("q", "")
         if not query:
@@ -487,6 +499,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     come back alone. A barcode can be
     on several entries, so all of them come back, those of the given inventory first. No match is a 404.
     """
+    api_key_scope = "read"
 
     MAX_BARCODE_MATCHES = 50
 
@@ -609,6 +622,7 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
 
     The code page shows it before printing: labels stop working if that address changes.
     """
+    api_key_scope = "read"
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, *args, **kwargs):
@@ -618,6 +632,7 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    api_key_scope = "read"
     page_sizes: ClassVar[dict[str, tuple[str, int, int]]] = {
         "a4": ("A4", 210, 297),
         "a5": ("A5", 148, 210),
@@ -699,6 +714,7 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Look up a scanned product through the inventory's configured catalog provider."""
+    api_key_scope = "read"
 
     def post(self, request):
         barcode = str(request.data.get("barcode", "")).strip()
@@ -749,6 +765,7 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
 
 class MagicArticleImportView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
+    api_key_scope = "write"
     parser_classes = (MultiPartParser, FormParser)
 
     def post(self, request):

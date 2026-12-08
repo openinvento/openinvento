@@ -86,6 +86,7 @@ class IgnoreAcceptHeader(BaseContentNegotiation):
 
 
 class MetricsView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     # Scrapers have no session, so they use an API key; signed-in users can open it in the browser.
     permission_classes = (IsAuthenticated,)
     content_negotiation_class = IgnoreAcceptHeader
