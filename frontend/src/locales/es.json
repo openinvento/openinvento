@@ -382,7 +382,7 @@
       "serial_number": "Número de serie",
       "size": "Tamaño",
       "stock_level": "nivel de inventario",
-      "warranty_months": "Warranty period en months",
+      "warranty_months": "Periodo de garantía en meses",
       "manufacturer": "Fabricante"
     },
     "view": {
