@@ -294,7 +294,7 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         return response
 
 
-class ImportInventoryView(InventoryAccessMixin, APIView):
+class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def post(self, request, inventory_uuid):
@@ -739,7 +739,7 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
         except (requests.RequestException, ValueError):
              return Response({"error": "Open Food Facts could not be reached."}, status=502)
 
-class MagicArticleImportView(InventoryScopedAPIView):
+class MagicArticleImportView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
     parser_classes = (MultiPartParser, FormParser)
 
