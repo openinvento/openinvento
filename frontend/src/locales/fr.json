@@ -715,12 +715,12 @@
       "createError": "Impossible de créer la clé API.",
       "createdOnce": "Copiez cette clé maintenant. Elle ne sera plus affichée.",
       "creating": "Création…",
-      "description": "Utilisez une clé pour accéder à votre inventaire via l’API. Les clés disposent des mêmes accès que votre compte.",
-      "menuDescription": "Gérez les clés API.",
+      "description": "Utilisez une clé pour accéder à votre inventaire via l’API. Une clé a au plus les accès de votre compte. Donnez-lui seulement le niveau dont le script a besoin.",
       "dismiss": "Fermer",
       "empty": "Aucune clé API pour le moment.",
       "loadError": "Impossible de charger les clés API.",
       "loading": "Chargement des clés API…",
+      "menuDescription": "Gérez les clés API.",
       "nameLabel": "Nom de la clé API",
       "namePlaceholder": "Nom de la clé",
       "prefix": "Préfixe de la clé : {{prefix}}",
@@ -730,6 +730,22 @@
       "revokeConfirm": "Révoquer la clé API {{name}} ? Cette action est irréversible.",
       "revokeError": "Impossible de révoquer la clé API.",
       "revoked": "révoquée",
+      "scopeLabel": "Niveau d’accès",
+      "scopeShown": "Niveau d’accès : {{scope}}",
+      "scopes": {
+        "read": {
+          "name": "Lecture",
+          "description": "Peut lire les entrées, rechercher, exporter et consulter des codes. Ne peut rien modifier."
+        },
+        "write": {
+          "name": "Écriture",
+          "description": "Peut aussi créer, modifier et supprimer des entrées, catégories, champs, pièces jointes et réglages de fournisseurs, ainsi qu’importer."
+        },
+        "admin": {
+          "name": "Administration",
+          "description": "Peut aussi gérer les membres et les réglages d’un inventaire, y compris le supprimer."
+        }
+      },
       "title": "Clés API",
       "updateError": "Impossible de renommer la clé API."
     },

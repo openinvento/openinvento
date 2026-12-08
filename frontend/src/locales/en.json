@@ -715,12 +715,12 @@
       "createError": "Could not create API key.",
       "createdOnce": "Copy this key now. It will not be shown again.",
       "creating": "Creating...",
-      "description": "Use a key to access your inventory through the API. Keys have the same access as your account.",
-      "menuDescription": "Manage API keys.",
+      "description": "Use a key to access your inventory through the API. A key has at most the access of your account. Give it only the scope that the script needs.",
       "dismiss": "Dismiss",
       "empty": "No API keys yet.",
       "loadError": "Could not load API keys.",
       "loading": "Loading API keys...",
+      "menuDescription": "Manage API keys.",
       "nameLabel": "API key name",
       "namePlaceholder": "Key name",
       "prefix": "Key prefix: {{prefix}}",
@@ -730,6 +730,22 @@
       "revokeConfirm": "Revoke API key {{name}}? This cannot be undone.",
       "revokeError": "Could not revoke API key.",
       "revoked": "revoked",
+      "scopeLabel": "Scope",
+      "scopeShown": "Scope: {{scope}}",
+      "scopes": {
+        "read": {
+          "name": "Read",
+          "description": "Can read entries, search, export and look up codes. Cannot change anything."
+        },
+        "write": {
+          "name": "Write",
+          "description": "Can also create, change and delete entries, categories, fields, attachments and provider settings, and import."
+        },
+        "admin": {
+          "name": "Admin",
+          "description": "Can also manage the members and the settings of an inventory, including deleting it."
+        }
+      },
       "title": "API keys",
       "updateError": "Could not rename API key."
     },
