@@ -843,7 +843,7 @@
     "createTitle": "Create a new inventory",
     "createDescription": "Give your inventory a name. You can invite members later in inventory settings.",
     "name": "Inventory name",
-    "creating": "Creating?",
+    "creating": "Creating...",
     "createError": "Could not create inventory."
   }
 }
