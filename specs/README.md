@@ -82,6 +82,7 @@ Containers are optional. The commands above work on the host. Whoever prefers a 
 | `labels-printing-scan` | Names on labels, pre-printed sheets, contents lists, label printers, quick actions after a scan, NFC tags | #212, #186, #235, #153, #234, #240 |
 | `search-bulk-reports` | Full-text search and filters, selection and bulk actions, reports | #20, #217, #242 |
 | `shared-spaces-modules` | Reservations, kits, stocktake, maintenance, shopping list, floor plan, offline mode | #224, #236, #221, #220, #223, #243, #239 |
+| `api-key-scopes` | Scopes for API keys (read, write, admin), members and the management of an inventory with a key | |
 | `homebox-import-builtin-fields` | Bug fix: model number, serial number and purchase date in the Homebox import | #229 |
 
 ## Order between specifications
@@ -99,4 +100,5 @@ A specification builds on the ones in this table. The error format and the check
 | `entry-modules-collections-purchase` | `platform-infrastructure` (manifest, pages, module settings), `entry-history-lifecycle-stock` (comments, rules), `entry-model-core` (dimensions). The PDF with the `lang` parameter (Requirements 5.5 to 5.7) needs the PDF texts of `labels-printing-scan`. |
 | `search-bulk-reports` | `platform-conformance` Requirements 1 to 3. The same results on PostgreSQL (Requirement 1.7) need `platform-infrastructure`, the CSV of the results (Requirement 3.6) needs `data-exchange-backup` Requirement 2. |
 | `shared-spaces-modules` | `platform-infrastructure`, `access-auth-notifications` (roles, notification service), `entry-history-lifecycle-stock` (status, lots), `labels-printing-scan` (slot for quick actions in the stocktake) and the shared throttle class of `platform-conformance` Requirement 5.8. The maintenance costs (5.7), the vendor grouping (6.5, 6.10) and the availability in public collections (2.7) need `entry-modules-collections-purchase`. |
+| `api-key-scopes` | None. If the error format of `platform-conformance` is in place, the two new error codes use it. |
 | `homebox-import-builtin-fields` | None. Its target check follows `platform-conformance` Requirement 6.1. |
