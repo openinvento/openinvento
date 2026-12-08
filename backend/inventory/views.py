@@ -388,7 +388,7 @@ class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     select_related_fields = ("inventory", "category")
 
 
-class ArticleAttachmentsView(InventoryScopedAPIView):
+class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """ API view for managing attachments for inventory entries of type 'article'."""
     parser_classes = (MultiPartParser, FormParser)
 
