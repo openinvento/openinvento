@@ -841,7 +841,7 @@
     "createTitle": "Neues Inventar erstellen",
     "createDescription": "Gib deinem Inventar einen Namen. Mitglieder kannst du später in den Inventareinstellungen einladen.",
     "name": "Inventarname",
-    "creating": "Wird erstellt?",
+    "creating": "Wird erstellt…",
     "createError": "Inventar konnte nicht erstellt werden."
   }
 }
