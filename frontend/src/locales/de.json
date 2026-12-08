@@ -834,7 +834,7 @@
       "scopeShown": "Stufe: {{scope}}",
       "scopes": {
         "admin": {
-          "description": "Kann zusätzlich die Mitglieder und die Einstellungen eines Inventars verwalten, auch löschen.",
+          "description": "Zusätzlich erlaubt: die Verwaltung der Mitglieder und der Einstellungen eines Inventars, einschließlich des Löschens.",
           "name": "Verwalten"
         },
         "read": {
