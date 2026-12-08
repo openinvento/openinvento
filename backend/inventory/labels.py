@@ -116,7 +116,12 @@ class LabelContent:
 
 
 class LabelError(ValueError):
-    pass
+    """A label that can't be rendered. A code names the reason for clients; characters lists what the font can't draw."""
+
+    def __init__(self, message: str, code: str | None = None, characters: str | None = None):
+        super().__init__(message)
+        self.code = code
+        self.characters = characters
 
 
 def qr_matrix(value: str, error_correction: str) -> list[list[bool]]:
@@ -346,11 +351,17 @@ def printable_characters() -> frozenset[int]:
     return frozenset(TTFontFile(str(FONT_PATH)).charToGlyph)
 
 
-def check_printable(text: str, part: str) -> None:
+def unprintable_characters(text: str) -> str:
+    """The characters of text the label font can't draw, each once, in order of first use."""
+    allowed = printable_characters()
+    return "".join(dict.fromkeys(char for char in text if not char.isspace() and ord(char) not in allowed))
+
+
+def check_printable(text: str, part: str, code: str | None = None) -> None:
     """Refuse text the font can't draw, like CJK, instead of printing empty boxes in its place."""
-    missing = dict.fromkeys(char for char in text if not char.isspace() and ord(char) not in printable_characters())
+    missing = unprintable_characters(text)
     if missing:
-        raise LabelError(f"The label font can't print these characters of the {part}: {''.join(missing)}")
+        raise LabelError(f"The label font can't print these characters of the {part}: {missing}", code=code, characters=missing)
 
 
 def render_label(content: LabelContent, layout: str, media: str) -> Label:
@@ -359,7 +370,7 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     if layout not in profile.layouts:
         raise LabelError(f"The layout {layout} doesn't fit on this tape.")
     check_printable(content.identifier, "code")
-    check_printable(content.name, "name")
+    check_printable(content.name, "name", code="label_name_unprintable")
     image, level = RENDERERS[layout](content.value, content.identifier, profile)
     if content.name:
         image = append_name(image, content.name, profile)
@@ -398,5 +409,5 @@ def labels_zip(contents: list[LabelContent], layout: str, media: str) -> bytes:
                 archive.writestr(name, label_png(content, layout, media))
             except LabelError as error:
                 # Several labels: say which one failed.
-                raise LabelError(f"{content.identifier}: {error}") from error
+                raise LabelError(f"{content.identifier}: {error}", code=error.code, characters=error.characters) from error
     return buffer.getvalue()

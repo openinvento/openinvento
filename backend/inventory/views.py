@@ -50,6 +50,7 @@ from .labels import (
     labels_zip,
     png,
     render_label,
+    unprintable_characters,
 )
 from .models import (
     ArticleAttachment,
@@ -663,6 +664,13 @@ class SelectedEntriesMixin:
 
 
 class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Code sheets as PDF.
+
+    name: true (the default) prints the name shortened to the cell in the tape font, false prints
+    none. A name with characters the font can't draw is left out of its label.
+    check_only: true returns {"unprintable": [{uuid, name, characters}]}, the entries whose names are
+    left out, and creates neither label codes nor a PDF.
+    """
     page_sizes: ClassVar[dict[str, tuple[str, int, int]]] = {
         "a4": ("A4", 210, 297),
         "a5": ("A5", 148, 210),
@@ -682,9 +690,14 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         page_size_name = str(request.data.get("size", "a4")).lower()
         layout = request.data.get("layout", "vertical")
         error_correction = request.data.get("error_correction", "M")
+        name = request.data.get("name", True)
+        check_only = request.data.get("check_only", False)
 
         if not isinstance(item_uuids, list) or not item_uuids:
             return Response({"error": "uuids must be a non-empty list."}, status=400)
+        for option, value in (("name", name), ("check_only", check_only)):
+            if not isinstance(value, bool):
+                return Response({"error": f"{option} must be true or false.", "code": "invalid_parameter"}, status=400)
         if code_type not in self.code_types:
             return Response({"error": "code_type must be qr or barcode."}, status=400)
         if page_size_name not in self.page_sizes:
@@ -701,6 +714,17 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
             return Response({"error": "Some selected items are invalid or inaccessible.", "uuids": invalid_uuids}, status=400)
+        if check_only:
+            seen: set[uuid.UUID] = set()
+            unprintable = []
+            for entry in entries:
+                if entry.uuid in seen:
+                    continue
+                seen.add(entry.uuid)
+                characters = unprintable_characters(entry.name)
+                if characters:
+                    unprintable.append({"uuid": str(entry.uuid), "name": entry.name, "characters": characters})
+            return Response({"unprintable": unprintable})
 
         if content == CONTENT_LABEL_CODE:
             for entry in entries:
@@ -715,6 +739,7 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
             use_urls=InstanceSettings.get_solo().qr_codes_include_url,
             content=content,
             grouping=grouping,
+            name=name,
         )
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
@@ -791,9 +816,9 @@ class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventorySc
             try:
                 check_label(self.sample_content(entries[0], grouping, use_urls, ""), layout, media)
                 for entry in entries if include_name else ():
-                    check_printable(entry.name, f"name of {entry.identifier}")
+                    check_printable(entry.name, f"name of {entry.identifier}", code="label_name_unprintable")
             except LabelError as error:
-                return Response({"error": str(error)}, status=400)
+                return self.label_error_response(error)
             for entry in entries:
                 get_or_create_label(entry)
 
@@ -811,8 +836,17 @@ class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventorySc
                 response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
                 response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
         except LabelError as error:
-            return Response({"error": str(error)}, status=400)
+            return self.label_error_response(error)
         return response
+
+    @staticmethod
+    def label_error_response(error: LabelError) -> Response:
+        """The 400 for a label that can't be rendered: the English text, and the code and characters when it has them."""
+        body = {"error": str(error)}
+        if error.code:
+            body["code"] = error.code
+            body["characters"] = error.characters
+        return Response(body, status=400)
 
     @staticmethod
     def sample_content(entry, grouping, use_urls, name):
