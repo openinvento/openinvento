@@ -1,8 +1,8 @@
 import { Archive, Box, DoorOpen, type LucideIcon } from "lucide-react"
 import { EntityContextMenu } from "./entity-context-menu"
-import { getArticleIcon } from "./article-icon-picker"
+import { getArticleIcon } from "@/utils/article-icons"
 import { getMediaUrl } from "@/utils/api/base"
-import type { InventoryViewMode } from "./view-mode"
+import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type CardProps = { name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode }
 

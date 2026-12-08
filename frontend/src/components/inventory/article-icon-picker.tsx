@@ -1,17 +1,7 @@
-import * as LucideIcons from "lucide-react"
 import { useState } from "react"
-import { Shapes, type LucideIcon } from "lucide-react"
+import { Shapes } from "lucide-react"
+import { articleIconOptions, getArticleIcon } from "@/utils/article-icons"
 
-const iconMap = LucideIcons as unknown as Record<string, LucideIcon>
-const nonIconExports = new Set(["Icon", "DynamicIcon"])
-
-export const articleIconOptions = Object.entries(iconMap)
-  .filter(([name, icon]) => /^[A-Z]/.test(name) && !nonIconExports.has(name) && typeof icon !== "string")
-  .sort(([left], [right]) => left.localeCompare(right))
-
-export function getArticleIcon(name: string | null | undefined): LucideIcon {
-  return (name && !nonIconExports.has(name) && iconMap[name]) || LucideIcons.Package
-}
 
 type Props = { value: string | null | undefined; onChange: (value: string) => void; hideIconPreview?: boolean }
 
