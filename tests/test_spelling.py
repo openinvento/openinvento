@@ -1,7 +1,7 @@
 """Spelling and grammar check of the project texts with LanguageTool.
 
 The files listed under `sources` in tests/spelling.yaml are checked: Markdown documents
-(documentation and specs) as running text and the frontend language files by their values.
+(documentation) as running text and the frontend language files by their values.
 Each source has its own language (de-DE, en-GB, en-US, es, fr). In the language files, values
 that equal the English value (not translated) are skipped.
 
@@ -400,25 +400,24 @@ def test_article_before_placeholder_is_allowed():
 
 
 def test_markdown_sources_use_american_english():
-    """Spec spelling-grammar-check 1.2: all Markdown sources, specs included, are en-US."""
+    """All Markdown sources are en-US."""
     languages = {
         pattern: source["lang"]
         for source in CONFIG["sources"]
         for pattern in source["globs"]
         if pattern.endswith(".md")
     }
-    assert "specs/**/*.md" in languages
     wrong = {pattern: lang for pattern, lang in languages.items() if lang != "en-US"}
     assert not wrong, f"Markdown sources must be checked as en-US: {wrong}"
 
 
 def test_generated_files_are_excluded():
-    """Spec spelling-grammar-check 1.5: generated license lists are not checked."""
+    """Generated license lists are not checked."""
     assert "frontend/THIRD_PARTY_LICENSES.md" not in FILES
 
 
 def test_words_apply_only_to_spelling_rules():
-    """Spec spelling-grammar-check 4.2: a word in words does not hide a grammar finding."""
+    """A word in words does not hide a grammar finding."""
     word = min(WORDS)
     assert is_allowed("README.md", {"rule": "MORFOLOGIK_RULE_EN_US", "match": word})
     assert is_allowed("frontend/src/locales/de.json", {"rule": "GERMAN_SPELLER_RULE", "match": word})
@@ -426,7 +425,7 @@ def test_words_apply_only_to_spelling_rules():
 
 
 def test_ignore_applies_only_to_its_file():
-    """Spec spelling-grammar-check 4.3: an ignore entry allows one finding in one file."""
+    """An ignore entry allows one finding in one file."""
     entry = (CONFIG.get("ignore") or [])[0]
     finding = {"rule": entry["rule"], "match": entry["match"]}
     assert is_allowed(entry["file"], finding)
@@ -434,14 +433,14 @@ def test_ignore_applies_only_to_its_file():
 
 
 def test_offsets_count_utf16_units():
-    """Spec spelling-grammar-check 3.4: offsets are counted like Java (UTF-16)."""
+    """Offsets are counted like Java (UTF-16)."""
     assert utf16_len("abc") == 3
     assert utf16_len("äöü") == 3
     assert utf16_len("😀") == 2
 
 
 def test_requests_bypass_proxies(monkeypatch):
-    """Spec spelling-grammar-check 2.3: the local server is never reached through a proxy."""
+    """The local server is never reached through a proxy."""
     monkeypatch.setenv("http_proxy", "http://proxy.example:3128")
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.example:3128")
     opener = make_opener()
@@ -449,7 +448,7 @@ def test_requests_bypass_proxies(monkeypatch):
 
 
 def test_config_is_tool_neutral():
-    """Specs live in `specs/`: the configuration refers to no tool-specific directory."""
+    """The configuration refers to no tool-specific directory."""
     text = (ROOT / "tests" / "spelling.yaml").read_text(encoding="utf-8")
     assert ".kiro" not in text
     assert "tasks.md" not in text
