@@ -6,7 +6,7 @@ export default function MobileZoomControl() {
     let enabled = localStorage.getItem('disableMobileZoom') !== 'false'
     let lastTouchEnd = 0
     const preventPinchZoom = (event: TouchEvent) => {
-    const touchEvent = event as any; 
+    const touchEvent = event as TouchEvent & { scale?: number }
       if (enabled && touchEvent.scale !== undefined && touchEvent.scale !== 1) touchEvent.preventDefault()
     }
     const preventDoubleTapZoom = (touchEvent: TouchEvent) => {
