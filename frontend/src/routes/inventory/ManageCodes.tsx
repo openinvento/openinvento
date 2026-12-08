@@ -7,7 +7,8 @@ import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
-import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
+import { ApiError } from "@/utils/api/base"
+import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings, type UnprintableName } from "@/utils/api/inventory"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
 import { LABEL_CODE_GROUPINGS, formatLabelCode, groupingPattern } from "@/utils/label-code"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -55,6 +56,14 @@ const PREVIEW_PX_PER_MM = 2.2
 
 type LabelPreview = { url: string; errorCorrection: string; lengthMm: number }
 
+// A sheet whose print waits for the member's answer: the request that was checked, so Continue sends exactly that.
+type PendingPrint = { print: boolean; request: CodePdfOptions; unprintable: UnprintableName[] }
+
+// The server's error codes the page translates. Other errors show the server's English text.
+const ERROR_CODES = ["label_name_unprintable", "invalid_parameter"]
+// Names listed in the warning before it says "and N more".
+const WARNING_NAMES = 10
+
 export default function ManageCodes() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
@@ -67,7 +76,7 @@ export default function ManageCodes() {
 		return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items
 	}, [items, searchQuery])
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-	const [options, setOptions] = useState<Omit<CodePdfOptions, "uuids">>({
+	const [options, setOptions] = useState<Omit<CodePdfOptions, "uuids" | "name">>({
 		code_type: "qr",
 		size: "a4",
 		layout: "vertical",
@@ -82,7 +91,10 @@ export default function ManageCodes() {
 	const [labelOptions, setLabelOptions] = useState<LabelOptions | null>(null)
 	const [labelMediaId, setLabelMediaId] = useState("")
 	const [labelLayout, setLabelLayout] = useState<LabelLayout>("large")
-	const [printName, setPrintName] = useState(false)
+	// Sheets print the name unless it is unticked, like the server's default. Labels for tape only print it when ticked.
+	const [sheetName, setSheetName] = useState(true)
+	const [tapeName, setTapeName] = useState(false)
+	const [pendingPrint, setPendingPrint] = useState<PendingPrint | null>(null)
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
@@ -155,8 +167,8 @@ export default function ManageCodes() {
 	const previewContent = options.content
 	const previewLabelCode = previewItem?.label_code ?? ""
 	// The printed name too, so a renamed entry gets a new preview after the list reloads.
-	const previewName = printName ? previewItem?.name ?? "" : ""
-	const previewKey = previewUuid && labelMedia ? `${previewUuid}|${labelMedia.id}|${printName}|${previewName}|${previewContent}|${grouping}|${previewLabelCode}` : ""
+	const previewName = tapeName ? previewItem?.name ?? "" : ""
+	const previewKey = previewUuid && labelMedia ? `${previewUuid}|${labelMedia.id}|${tapeName}|${previewName}|${previewContent}|${grouping}|${previewLabelCode}` : ""
 	const previewUsesSampleCode = previewContent === "label_code" && !previewLabelCode
 	const labelPreviews = labelPreview && labelPreview.key === previewKey ? labelPreview.labels : {}
 	useEffect(() => {
@@ -165,7 +177,7 @@ export default function ManageCodes() {
 		let shown: Partial<Record<LabelLayout, LabelPreview>> | null = null
 		const media = labelMedia
 		void Promise.all(media.layouts.map(async (layout) => {
-			const { image, errorCorrection } = await inventoryApi.generateCodeLabel({ uuid: previewUuid, media: media.id, layout, name: printName, content: previewContent, grouping, preview: true })
+			const { image, errorCorrection } = await inventoryApi.generateCodeLabel({ uuid: previewUuid, media: media.id, layout, name: tapeName, content: previewContent, grouping, preview: true })
 			const { width } = await createImageBitmap(image)
 			// The image runs along the tape at the printer's resolution.
 			return { layout, image, errorCorrection, lengthMm: Math.round(width / media.dpi * 25.4) }
@@ -185,9 +197,15 @@ export default function ManageCodes() {
 			// Drop the revoked previews, unless a newer effect has replaced them already.
 			setLabelPreview((current) => (current?.labels === revoked ? null : current))
 		}
-	}, [previewKey, previewUuid, labelMedia, printName, previewContent, grouping])
+	}, [previewKey, previewUuid, labelMedia, tapeName, previewContent, grouping])
 
+	function changeOptions(next: typeof options) {
+		// The warning belongs to the options it was built from, so any change closes it.
+		setPendingPrint(null)
+		setOptions(next)
+	}
 	function toggleSelected(uuid: string) {
+		setPendingPrint(null)
 		setSelectedIds((current) => {
 			const next = new Set(current)
 			if (next.has(uuid)) next.delete(uuid)
@@ -197,9 +215,47 @@ export default function ManageCodes() {
 	}
 
 	function toggleAll() {
+		setPendingPrint(null)
 		setSelectedIds((current) => current.size === items.length ? new Set() : new Set(items.map((item) => item.uuid)))
 	}
 
+	// One checkbox per output, each with its own state and the hint of that output.
+	function nameField(target: Output) {
+		const checked = target === "tape" ? tapeName : sheetName
+		return (
+			<label className="flex items-start gap-2 text-sm">
+				<input
+					type="checkbox"
+					className="mt-1"
+					checked={checked}
+					onChange={(event) => {
+						if (target === "tape") {
+							setTapeName(event.target.checked)
+						} else {
+							// The warning was made for the old setting.
+							setPendingPrint(null)
+							setSheetName(event.target.checked)
+						}
+					}}
+				/>
+				<span className="min-w-0">
+					<span className="block font-medium">{t("manageCodes.printName")}</span>
+					<span className="block text-xs text-muted-foreground">{t(target === "tape" ? "manageCodes.printNameHint" : "manageCodes.printNameSheetHint")}</span>
+				</span>
+			</label>
+		)
+	}
+
+	// The server answers in English with a code and the characters; the page translates by code.
+	function codeErrorMessage(reason: unknown, fallback: string) {
+		if (!(reason instanceof Error)) return fallback
+		const payload = reason instanceof ApiError && reason.payload && typeof reason.payload === "object" ? reason.payload as Record<string, unknown> : {}
+		const code = typeof payload.code === "string" ? payload.code : ""
+		if (!ERROR_CODES.includes(code)) return reason.message
+		return t(`manageCodes.errors.${code}`, { characters: typeof payload.characters === "string" ? payload.characters : "" })
+	}
+
+	// Asks first which names the sheet would leave out, and prints once the member has seen them.
 	async function openCodes(print: boolean) {
 		if (selectedIds.size === 0) {
 			setError(t("manageCodes.errors.selectItem"))
@@ -207,13 +263,32 @@ export default function ManageCodes() {
 		}
 
 		setError("")
+		setPendingPrint(null)
+		const request: CodePdfOptions = { ...options, name: sheetName, uuids: [...selectedIds] }
+		if (sheetName) {
+			setIsGenerating(true)
+			try {
+				const { unprintable } = await inventoryApi.checkCodeNames(request)
+				if (unprintable.length > 0) {
+					setPendingPrint({ print, request, unprintable })
+					return
+				}
+			} catch (reason) {
+				setError(codeErrorMessage(reason, t("manageCodes.errors.generate")))
+				return
+			} finally {
+				setIsGenerating(false)
+			}
+		}
+		await createSheet(request, print)
+	}
+
+	async function createSheet(request: CodePdfOptions, print: boolean) {
+		setError("")
 		setIsGenerating(true)
 		try {
-			const pdf = await inventoryApi.generateCodesPdf({
-				...options,
-				uuids: [...selectedIds],
-			})
-			if (options.content === "label_code") void reloadItems()
+			const pdf = await inventoryApi.generateCodesPdf(request)
+			if (request.content === "label_code") void reloadItems()
 			const url = URL.createObjectURL(pdf)
 			const pdfWindow = window.open(url, "_blank", "noopener,noreferrer")
 			if (print && pdfWindow) {
@@ -221,10 +296,17 @@ export default function ManageCodes() {
 			}
 			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 		} catch (reason) {
-			setError(reason instanceof Error ? reason.message : t("manageCodes.errors.generate"))
+			setError(codeErrorMessage(reason, t("manageCodes.errors.generate")))
 		} finally {
 			setIsGenerating(false)
 		}
+	}
+
+	function continuePrint() {
+		if (!pendingPrint) return
+		const { request, print } = pendingPrint
+		setPendingPrint(null)
+		void createSheet(request, print)
 	}
 
 	async function downloadLabels() {
@@ -241,7 +323,7 @@ export default function ManageCodes() {
 		setIsGenerating(true)
 		try {
 			if (!labelMedia) return
-			const file = await inventoryApi.generateCodeLabels({ uuids: [...selectedIds], media: labelMedia.id, layout: activeLayout, name: printName, content: options.content, grouping: options.grouping })
+			const file = await inventoryApi.generateCodeLabels({ uuids: [...selectedIds], media: labelMedia.id, layout: activeLayout, name: tapeName, content: options.content, grouping: options.grouping })
 			const url = URL.createObjectURL(file)
 			const link = document.createElement("a")
 			link.href = url
@@ -249,7 +331,7 @@ export default function ManageCodes() {
 			link.click()
 			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 		} catch (reason) {
-			setError(reason instanceof Error ? reason.message : t("manageCodes.errors.label"))
+			setError(codeErrorMessage(reason, t("manageCodes.errors.label")))
 		} finally {
 			// Codes created for the download show up in the list and replace the preview's sample code.
 			// Reloaded after a failure too, in case codes were stored before it.
@@ -320,7 +402,7 @@ export default function ManageCodes() {
 						<div className="mt-4 grid min-w-0 gap-4">
 							<label className="grid gap-1.5 text-sm font-medium">
 								{t("manageCodes.output")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={output} onChange={(event) => setOutput(event.target.value as Output)}>
+								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={output} onChange={(event) => { setPendingPrint(null); setOutput(event.target.value as Output) }}>
 									<option value="sheet">{t("manageCodes.outputs.sheet")}</option>
 									{/* Labels need the tapes from the server; without them only the PDF is offered. */}
 									{labelOptions && <option value="tape">{t("manageCodes.outputs.tape")}</option>}
@@ -328,7 +410,7 @@ export default function ManageCodes() {
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium">
 								{t("manageCodes.content")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.content} onChange={(event) => setOptions({ ...options, content: event.target.value as CodePdfOptions["content"] })}>
+								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.content} onChange={(event) => changeOptions({ ...options, content: event.target.value as CodePdfOptions["content"] })}>
 									{contents.map((content) => <option key={content} value={content}>{t(`manageCodes.contents.${content}`)}</option>)}
 								</select>
 							</label>
@@ -386,13 +468,7 @@ export default function ManageCodes() {
 											{previewItem && previewUsesSampleCode && <> {t("manageCodes.labelPreviewSampleCode")}</>}
 										</p>
 									</fieldset>
-									<label className="flex items-start gap-2 text-sm">
-										<input type="checkbox" className="mt-1" checked={printName} onChange={(event) => setPrintName(event.target.checked)} />
-										<span className="min-w-0">
-											<span className="block font-medium">{t("manageCodes.printName")}</span>
-											<span className="block text-xs text-muted-foreground">{t("manageCodes.printNameHint")}</span>
-										</span>
-									</label>
+									{nameField("tape")}
 									{qrSettings?.include_url && (
 										<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
 											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
@@ -413,7 +489,7 @@ export default function ManageCodes() {
 															<select
 																className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
 																value={options.grouping ?? ""}
-																onChange={(event) => setOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
+																onChange={(event) => changeOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
 															>
 																<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
 																{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
@@ -438,22 +514,23 @@ export default function ManageCodes() {
 								<>
 									<label className="grid gap-1.5 text-sm font-medium">
 										{t("manageCodes.codeType")}
-										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => setOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => changeOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
 											{codeTypes.map((type) => <option key={type} value={type}>{t(`manageCodes.codeTypes.${type}`)}</option>)}
 										</select>
 									</label>
 									<label className="grid gap-1.5 text-sm font-medium">
 										{t("manageCodes.paperSize")}
-										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.size} onChange={(event) => setOptions({ ...options, size: event.target.value as CodePdfOptions["size"] })}>
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.size} onChange={(event) => changeOptions({ ...options, size: event.target.value as CodePdfOptions["size"] })}>
 											<option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option>
 										</select>
 									</label>
 									<label className="grid gap-1.5 text-sm font-medium">
 										{t("manageCodes.layout")}
-										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => setOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => changeOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
 											<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
 										</select>
 									</label>
+									{nameField("sheet")}
 									{options.code_type === "qr" && qrSettings?.include_url && (
 										<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
 											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
@@ -473,7 +550,7 @@ export default function ManageCodes() {
 															<select
 																className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
 																value={options.grouping ?? ""}
-																onChange={(event) => setOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
+																onChange={(event) => changeOptions({ ...options, grouping: (event.target.value || undefined) as LabelCodeGrouping | undefined })}
 															>
 																<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
 																{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
@@ -488,7 +565,7 @@ export default function ManageCodes() {
 												{options.code_type === "qr" && (
 													<label className="grid gap-1.5 text-sm font-medium">
 														{t("manageCodes.errorCorrection")}
-														<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
+														<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => changeOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
 															<option value="M">{t("manageCodes.errorCorrections.M")}</option>
 															<option value="L">{t("manageCodes.errorCorrections.L")}</option>
 														</select>
@@ -496,6 +573,24 @@ export default function ManageCodes() {
 												)}
 											</CollapsibleContent>
 										</Collapsible>
+									)}
+									{pendingPrint && (
+										<div role="alert" className="grid gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+											<p className="font-medium">{t("manageCodes.nameWarningTitle")}</p>
+											<p className="text-xs">{t("manageCodes.nameWarningBody", { count: pendingPrint.unprintable.length })}</p>
+											<ul className="list-disc pl-5 text-xs">
+												{pendingPrint.unprintable.slice(0, WARNING_NAMES).map((entry) => (
+													<li key={entry.uuid} className="break-words">{t("manageCodes.nameWarningEntry", { name: entry.name, characters: entry.characters })}</li>
+												))}
+											</ul>
+											{pendingPrint.unprintable.length > WARNING_NAMES && (
+												<p className="text-xs">{t("manageCodes.nameWarningMore", { count: pendingPrint.unprintable.length - WARNING_NAMES })}</p>
+											)}
+											<div className="flex gap-2">
+												<Button size="sm" onClick={continuePrint} disabled={isGenerating}>{t("manageCodes.nameWarningContinue")}</Button>
+												<Button size="sm" variant="outline" onClick={() => setPendingPrint(null)}>{t("manageCodes.nameWarningCancel")}</Button>
+											</div>
+										</div>
 									)}
 									<div className="grid gap-2 pt-2">
 										<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>

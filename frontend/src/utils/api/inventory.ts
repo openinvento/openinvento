@@ -131,7 +131,12 @@ export type CodePdfOptions = {
   content: "label_code" | "identifier"
   // Overrides the inventory's default grouping of printed label codes for this print job.
   grouping?: LabelCodeGrouping
+  // Print the entry's name above the code, shortened to fit. Always sent, so the server's default never decides.
+  name: boolean
 }
+
+// An entry whose name the label font can't draw, with the characters it lacks. A sheet leaves such a name out.
+export type UnprintableName = { uuid: string; name: string; characters: string }
 
 // Labels for label printers as PNG in printer dots; several entries come back as a ZIP of PNGs.
 export type LabelLayout = "large" | "compact" | "narrow"
@@ -429,6 +434,9 @@ export const inventoryApi = {
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
+  // Asks which names a sheet would leave out. Creates no label codes and no PDF.
+  checkCodeNames: (options: CodePdfOptions) =>
+    postData<{ unprintable: UnprintableName[] }>("/api/codes/pdf/", { ...options, check_only: true }),
   generateCodeLabels: (options: CodeLabelOptions) =>
     postData<Blob>("/api/codes/label/", options),
   // One label with the error correction it got, which depends on the tape and the code's content.
