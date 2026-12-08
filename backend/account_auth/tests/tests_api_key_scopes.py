@@ -1,4 +1,4 @@
-"""Scopes of API keys (spec api-key-scopes): read, write and admin."""
+"""Scopes of API keys: read, write and admin (see dev-docs/api-key-scopes.md)."""
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 from django.urls import get_resolver
