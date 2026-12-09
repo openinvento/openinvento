@@ -1,4 +1,12 @@
 {
+  "inventoryTags": {
+    "label": "Etiquetas",
+    "addTags": "Añadir etiquetas",
+    "editTags": "Editar etiquetas",
+    "searchPlaceholder": "Buscar etiquetas…",
+    "noResults": "No se encontraron etiquetas.",
+    "removeTag": "Quitar {{name}}"
+  },
   "accounts": {
     "logoutBtn": "Cerrar sesión"
   },
@@ -748,6 +756,21 @@
       "settingsOverview": "Configuración del inventario",
       "generalMenuDescription": "Nombre e ID del inventario.",
       "dataMenuDescription": "Importa o exporta los registros del inventario.",
+      "tags": {
+        "title": "Gestionar etiquetas",
+        "description": "Crea y gestiona las etiquetas de este inventario.",
+        "menuDescription": "Crea etiquetas de colores para organizar los artículos.",
+        "nameLabel": "Nombre de la etiqueta",
+        "namePlaceholder": "Nombre de la etiqueta",
+        "colorLabel": "Color de la etiqueta",
+        "randomColor": "Color aleatorio",
+        "create": "Crear etiqueta",
+        "save": "Guardar etiqueta",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "deleteConfirm": "¿Eliminar esta etiqueta? Los artículos conservarán sus demás etiquetas.",
+        "empty": "Todavía no hay etiquetas. Crea una para empezar."
+      },
       "membersMenuDescription": "Gestiona quién puede acceder a este inventario.",
       "dangerMenuDescription": "Elimina este inventario y su contenido.",
       "sectionNotFound": "No se encontró esta página de configuración.",

@@ -1,4 +1,12 @@
 {
+  "inventoryTags": {
+    "label": "Étiquettes",
+    "addTags": "Ajouter des étiquettes",
+    "editTags": "Modifier les étiquettes",
+    "searchPlaceholder": "Rechercher des étiquettes…",
+    "noResults": "Aucune étiquette trouvée.",
+    "removeTag": "Supprimer {{name}}"
+  },
   "accounts": {
     "logoutBtn": "Déconnexion"
   },
@@ -748,6 +756,21 @@
       "settingsOverview": "Paramètres de l’inventaire",
       "generalMenuDescription": "Nom et identifiant de l’inventaire.",
       "dataMenuDescription": "Importez ou exportez les données de l’inventaire.",
+      "tags": {
+        "title": "Gérer les étiquettes",
+        "description": "Créer et gérer les étiquettes de cet inventaire.",
+        "menuDescription": "Créer des étiquettes colorées pour organiser les entrées.",
+        "nameLabel": "Nom de l’étiquette",
+        "namePlaceholder": "Nom de l’étiquette",
+        "colorLabel": "Couleur de l’étiquette",
+        "randomColor": "Couleur aléatoire",
+        "create": "Créer l’étiquette",
+        "save": "Enregistrer l’étiquette",
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "deleteConfirm": "Supprimer cette étiquette ? Les autres étiquettes des entrées seront conservées.",
+        "empty": "Aucune étiquette. Créez-en une pour commencer."
+      },
       "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
       "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
       "sectionNotFound": "Cette page de paramètres est introuvable.",

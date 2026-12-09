@@ -183,6 +183,7 @@ class InventoryEntry(models.Model):
     ])
     icon = models.CharField(max_length=40, blank=True, null=True)
     category = models.ForeignKey("ArticleCategory", on_delete=models.SET_NULL, null=True, blank=True)
+    tags = models.ManyToManyField("Tag", blank=True, related_name="entries")
 
     class Meta:
         ordering = ("name",)
@@ -277,6 +278,18 @@ class ArticleCategory(InventoryComponent):
 
     class Meta:
         verbose_name_plural = "Article Categories"
+
+
+class Tag(InventoryComponent):
+    name = models.CharField(max_length=100)
+    color = models.CharField(max_length=7, default="#6b7280")
+
+    class Meta:
+        ordering = ("name",)
+        constraints = (models.UniqueConstraint(fields=("inventory", "name"), name="unique_inventory_tag_name"),)
+
+    def __str__(self):
+        return self.name
 
 
 class CategoryField(InventoryComponent):
