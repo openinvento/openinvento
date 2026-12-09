@@ -287,7 +287,7 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
     const data = new FormData()
     payload.forEach((value, key) => {
       const isLocationField = ["area", "shelf", "box", "parent_box", "field_values"].includes(key)
-      if (!isLocationField) data.append(key, value)
+      if (!isLocationField && key !== "tags") data.append(key, value)
     })
 
     const parent = getParentValue(type, payload)
@@ -297,6 +297,8 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
 
     const fieldValues = payload.get("field_values")
     if (fieldValues !== null) data.append("field_values_input", fieldValues)
+    const tags = payload.get("tags")
+    if (tags !== null) data.append("tags", tags)
     return data
   }
 
@@ -306,6 +308,11 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
   if ("field_values" in data) {
     data.field_values_input = data.field_values
     delete data.field_values
+  }
+  if (Array.isArray(data.tags)) {
+    data.tags = data.tags.map((tag) =>
+      typeof tag === "string" ? tag : (tag as Tag).uuid,
+    )
   }
   return { ...data, type, ...(parent !== undefined ? { parent } : {}) }
 }

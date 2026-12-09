@@ -79,7 +79,7 @@ export default function BoxPage() {
         area,
         shelf,
         parent_box,
-        tags: selectedTags.map((uuid) => ({ uuid } as Tag)),
+        tags: selectedTags,
       })
       setBox(updated)
       setEditOpen(false)
@@ -217,11 +217,6 @@ export default function BoxPage() {
               {error}
             </p>
           )}
-          <TagSelector
-            tags={tags}
-            value={selectedTags}
-            onChange={setSelectedTags}
-          />
           <label className="grid gap-1.5 text-sm font-medium">
             {t("navActions.name")}
             <input
@@ -269,6 +264,11 @@ export default function BoxPage() {
                 ))}
             </select>
           </label>
+          <TagSelector
+            tags={tags}
+            value={selectedTags}
+            onChange={setSelectedTags}
+          />
         </InventoryModal>
       )}
 
