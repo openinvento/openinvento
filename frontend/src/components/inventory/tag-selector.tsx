@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Check, Pencil, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -13,7 +13,7 @@ type TagSelectorProps = {
   tags: Tag[]
   value: string[]
   onChange: (value: string[]) => void
-  label?: string
+  label?: ReactNode
 }
 
 export function TagSelector({
@@ -47,7 +47,7 @@ export function TagSelector({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          className="cursor-pointer text-left text-sm font-medium"
+          className="inline-flex cursor-pointer items-center gap-2 text-left text-sm font-medium"
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}

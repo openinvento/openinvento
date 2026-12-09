@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowLeft, Save } from "lucide-react"
+import { ArrowLeft, Save, TagsIcon } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -262,15 +262,21 @@ export default function ArticleCreateScreen() {
               <SelectContent><SelectItem value="">{t("areas.detail.noBox")}</SelectItem>{visibleBoxes.map((box) => <SelectItem key={box.uuid} value={box.uuid}>{box.name}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <TagSelector
-            tags={tags}
-            value={selectedTags}
-            onChange={setSelectedTags}
-          />
         </section>
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
           <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
           <BarcodeListField value={barcodes} onChange={setBarcodes} />
+          <TagSelector
+            tags={tags}
+            value={selectedTags}
+            onChange={setSelectedTags}
+            label={
+                <span className="inline-flex items-center gap-2">
+                  <TagsIcon className="size-4" />
+                  {t("inventoryTags.label")}
+                </span>
+              }
+          />
           <CategoryFields fields={otherFields} />
           {stockTracking && <CategoryFields fields={stockFields} className="border-t pt-5" />}
         </section>

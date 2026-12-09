@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Trash2, Upload } from "lucide-react"
+import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Tags, Trash2, Upload } from "lucide-react"
 import { Link, useBlocker, useNavigate, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
@@ -480,6 +480,12 @@ export default function ArticlePage() {
             <TagSelector
               tags={tags}
               value={selectedTags}
+              label={
+                <span className="inline-flex items-center gap-2">
+                  <Tags className="size-4" />
+                  {t("inventoryTags.label")}
+                </span>
+              }
               onChange={(value) => {
                 setSelectedTags(value)
                 setUnsavedChanges(true)
