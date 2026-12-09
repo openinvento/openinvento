@@ -346,7 +346,16 @@ function mapEntryLocations(all: EntryRecord[]) {
     const area = ancestry.find((item) => item.type === "area")?.uuid ?? (entry.type === "shelf" ? entry.parent : null)
     const shelf = ancestry.find((item) => item.type === "shelf")?.uuid ?? null
     const box = ancestry.find((item) => item.type === "box")?.uuid ?? null
-    return { ...entry, area, shelf, box, parent_box: entry.type === "box" && ancestry[0]?.type === "box" ? ancestry[0].uuid : null }
+  return {
+    ...entry,
+    tags: entry.tag_details ?? [],
+    area,
+    shelf,
+    box,
+    parent_box: entry.type === "box" && ancestry[0]?.type === "box"
+      ? ancestry[0].uuid
+      : null,
+  }
   }
   return all.map(legacy)
 }

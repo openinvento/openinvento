@@ -1,4 +1,12 @@
 {
+  "inventoryTags": {
+    "label": "Schlagwörter",
+    "addTags": "Schlagwörter hinzufügen",
+    "editTags": "Schlagwörter bearbeiten",
+    "searchPlaceholder": "Schlagwörter suchen…",
+    "noResults": "Keine Schlagwörter gefunden.",
+    "removeTag": "{{name}} entfernen"
+  },
   "accounts": {
     "logoutBtn": "Abmelden"
   },
@@ -749,6 +757,21 @@
       "settingsOverview": "Inventareinstellungen",
       "generalMenuDescription": "Inventarname und ID.",
       "dataMenuDescription": "Inventardaten importieren oder exportieren.",
+      "tags": {
+        "title": "Schlagwörter verwalten",
+        "description": "Schlagwörter für dieses Inventar erstellen und verwalten.",
+        "menuDescription": "Farbige Schlagwörter erstellen und Inventareinträge organisieren.",
+        "nameLabel": "Name des Schlagworts",
+        "namePlaceholder": "Name des Schlagworts",
+        "colorLabel": "Farbe des Schlagworts",
+        "randomColor": "Zufällige Farbe",
+        "create": "Schlagwort erstellen",
+        "save": "Schlagwort speichern",
+        "edit": "Bearbeiten",
+        "delete": "Löschen",
+        "deleteConfirm": "Dieses Schlagwort löschen? Alle anderen Schlagwörter der Einträge bleiben erhalten.",
+        "empty": "Noch keine Schlagwörter. Erstelle das erste Schlagwort."
+      },
       "membersMenuDescription": "Verwalte den Zugriff auf dieses Inventar.",
       "dangerMenuDescription": "Lösche dieses Inventar und seine Inhalte.",
       "sectionNotFound": "Diese Einstellungsseite wurde nicht gefunden.",

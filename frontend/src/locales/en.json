@@ -1,4 +1,12 @@
 {
+  "inventoryTags": {
+    "label": "Tags",
+    "addTags": "Add tags",
+    "editTags": "Edit tags",
+    "searchPlaceholder": "Search tags…",
+    "noResults": "No tags found.",
+    "removeTag": "Remove {{name}}"
+  },
   "accounts": {
     "logoutBtn": "Logout"
   },
@@ -751,6 +759,21 @@
       "settingsOverview": "Inventory settings",
       "generalMenuDescription": "Inventory name and ID.",
       "dataMenuDescription": "Import or export inventory records.",
+      "tags": {
+        "title": "Manage tags",
+        "description": "Create and manage tags for this inventory.",
+        "menuDescription": "Create colored tags and organize inventory entries.",
+        "nameLabel": "Tag name",
+        "namePlaceholder": "Tag name",
+        "colorLabel": "Tag color",
+        "randomColor": "Random color",
+        "create": "Create tag",
+        "save": "Save tag",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleteConfirm": "Delete this tag? Entries will keep all their other tags.",
+        "empty": "No tags yet. Create one to get started."
+      },
       "membersMenuDescription": "Manage who can access this inventory.",
       "dangerMenuDescription": "Delete this inventory and its contents.",
       "sectionNotFound": "This settings page could not be found.",

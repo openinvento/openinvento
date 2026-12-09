@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Check, ChevronDown, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -15,8 +16,9 @@ export function TagSelector({
   tags,
   value,
   onChange,
-  label = "Tags",
+  label,
 }: TagSelectorProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
 
@@ -38,7 +40,9 @@ export function TagSelector({
 
   return (
     <div className="grid gap-2">
-      <span className="text-sm font-medium">{label}</span>
+      <span className="text-sm font-medium">
+        {label ?? t("inventoryTags.label")}
+      </span>
 
       <div className="flex flex-wrap gap-1.5">
         {selectedTags.map((tag) => (
@@ -54,7 +58,7 @@ export function TagSelector({
             <button
               type="button"
               onClick={() => toggleTag(tag.uuid)}
-              aria-label={`Remove ${tag.name}`}
+              aria-label={t("inventoryTags.removeTag", { name: tag.name })}
             >
               <X className="size-3" />
             </button>
@@ -66,7 +70,9 @@ export function TagSelector({
             render={<Button type="button" variant="outline" size="sm" />}
           >
             <ChevronDown className="size-4" />
-            {selectedTags.length ? "Edit tags" : "Add tags"}
+            {selectedTags.length
+              ? t("inventoryTags.editTags")
+              : t("inventoryTags.addTags")}
           </PopoverTrigger>
 
           <PopoverContent align="start" className="w-72 p-2">
@@ -74,7 +80,7 @@ export function TagSelector({
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search tags..."
+              placeholder={t("inventoryTags.searchPlaceholder")}
               className="mb-2 h-9 w-full rounded-md border bg-background px-3 text-sm"
             />
 
@@ -99,7 +105,7 @@ export function TagSelector({
 
               {!filteredTags.length && (
                 <p className="px-2 py-3 text-sm text-muted-foreground">
-                  No tags found.
+                  {t("inventoryTags.noResults")}
                 </p>
               )}
             </div>

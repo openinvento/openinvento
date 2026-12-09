@@ -74,7 +74,13 @@ export default function BoxPage() {
     setSaving(true)
     setError("")
     try {
-      const updated = await inventoryApi.update<Box>("boxes", box.uuid, { name, area, shelf, parent_box, tags: selectedTags })
+      const updated = await inventoryApi.update<Box>("boxes", box.uuid, {
+        name,
+        area,
+        shelf,
+        parent_box,
+        tags: selectedTags.map((uuid) => ({ uuid } as Tag)),
+      })
       setBox(updated)
       setEditOpen(false)
       await load()
