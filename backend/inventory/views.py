@@ -39,6 +39,7 @@ from .models import (
     InventoryEntry,
     Label,
     LabelCodeGrouping,
+    Tag,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
@@ -46,9 +47,10 @@ from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
-    InventoryEntrySerializer,
     InventoryCreateSerializer,
+    InventoryEntrySerializer,
     InventorySerializer,
+    TagSerializer,
 )
 
 ARTICLE_LUCIDE_ICONS = frozenset(LUCIDE_ARTICLE_ICONS)
@@ -362,6 +364,7 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     prefetch_related_fields = (
         "field_values__field",
         "barcodes",
+        "tags",
         Prefetch("inventory__categoryfield_set", queryset=CategoryField.objects.all(), to_attr="_category_fields"),
     )
     ordering = ("name",)
@@ -386,6 +389,11 @@ class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     queryset = CategoryField.objects.all()
     serializer_class = CategoryFieldSerializer
     select_related_fields = ("inventory", "category")
+
+
+class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    queryset = Tag.objects.all()
+    serializer_class = TagSerializer
 
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
