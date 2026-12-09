@@ -56,12 +56,15 @@ export type InventoryEntry = EntityBase & {
   stock_tracking?: boolean
   icon?: string | null
   category?: string | null
+  tags?: Tag[]
+  tag_details?: Tag[]
   field_values?: ArticleFieldValue[]
   category_fields?: CategoryField[]
   barcodes?: Barcode[]
 }
 
 export type BarcodeKind = "ean" | "isbn" | "pzn" | "other"
+export type Tag = EntityBase & { color: string }
 // Product barcodes of an entry. Saving sends the whole list as barcodes_input; an empty kind is detected by the backend.
 export type Barcode = { kind: BarcodeKind; value: string }
 
@@ -415,6 +418,10 @@ export const inventoryApi = {
     listEntryType<Shelf>("shelf", query),
   listThirdPartyProviderConfigurations: () =>
     fetchData<ThirdPartyProviderConfiguration[]>("/api/third-party-providers/configurations/"),
+  listTags: () => fetchData<Tag[]>(scopedPath("/api/tags/")),
+  createTag: (payload: { inventory: string; name: string; color: string }) => postData<Tag>("/api/tags/", payload),
+  updateTag: (uuid: string, payload: { name?: string; color?: string }) => patchData<Tag>(`/api/tags/${uuid}/`, payload),
+  deleteTag: (uuid: string) => deleteData<void>(`/api/tags/${uuid}/`),
   listThirdPartyProviders: (inventory: string) =>
     fetchData<ThirdPartyProvider[]>(`/api/third-party-providers/?inventory=${encodeURIComponent(inventory)}`),
   lookupBarcodeProduct: (barcode: string, inventory: string, provider: string | null) =>

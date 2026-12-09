@@ -16,6 +16,7 @@ import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
+import { TagSelector } from "@/components/inventory/tag-selector"
 
 export default function ArticleCreateScreen() {
   const { areaId } = useParams()
@@ -40,20 +41,24 @@ export default function ArticleCreateScreen() {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [stockTracking, setStockTracking] = useState(false)
   const [barcodes, setBarcodes] = useState<BarcodeDraft[]>([])
+  const [tags, setTags] = useState<Awaited<ReturnType<typeof inventoryApi.listTags>>>([])
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     void (async () => {
       try {
-        const [fetchedAreas, fetchedCategories, fetchedFields] = await Promise.all([
+        const [fetchedAreas, fetchedCategories, fetchedFields, fetchedTags] = await Promise.all([
           inventoryApi.listAreas(),
           inventoryApi.listCategories(),
           inventoryApi.listCategoryFields(),
+          inventoryApi.listTags(),
         ])
         setAreas(fetchedAreas)
         setCategories(fetchedCategories)
         setFields(fetchedFields)
+        setTags(fetchedTags)
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : t("areas.detail.errors.load"))
       }
@@ -129,6 +134,7 @@ export default function ArticleCreateScreen() {
       payload.append("description", form.get("description")?.toString() || "")
       payload.append("icon", selectedIcon)
       payload.append("field_values", JSON.stringify(fieldValues))
+      payload.append("tags", JSON.stringify(selectedTags))
       payload.append("barcodes_input", barcodesPayload(barcodes))
       if (image) payload.append("image", image)
 
@@ -165,7 +171,11 @@ export default function ArticleCreateScreen() {
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
       </Link>
       {error && <p className="mb-6 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-      <form id="article-create-form" className="grid gap-6 lg:grid-cols-2" onSubmit={save}>
+      <form
+        id="article-create-form"
+        className="grid gap-6 lg:grid-cols-2"
+        onSubmit={save}
+      >
         <section className="grid content-start gap-5 rounded-xl border bg-muted/15 p-5">
           <h2 className="text-sm font-semibold">{t("articles.page.headings.general")}</h2>
           <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required /></Field>
@@ -252,6 +262,11 @@ export default function ArticleCreateScreen() {
               <SelectContent><SelectItem value="">{t("areas.detail.noBox")}</SelectItem>{visibleBoxes.map((box) => <SelectItem key={box.uuid} value={box.uuid}>{box.name}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
+          <TagSelector
+            tags={tags}
+            value={selectedTags}
+            onChange={setSelectedTags}
+          />
         </section>
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
           <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
