@@ -1,0 +1,111 @@
+import { useMemo, useState } from "react"
+import { Check, ChevronDown, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import type { Tag } from "@/utils/api/inventory"
+
+type TagSelectorProps = {
+  tags: Tag[]
+  value: string[]
+  onChange: (value: string[]) => void
+  label?: string
+}
+
+export function TagSelector({
+  tags,
+  value,
+  onChange,
+  label = "Tags",
+}: TagSelectorProps) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+
+  const selectedTags = useMemo(
+    () => tags.filter((tag) => value.includes(tag.uuid)),
+    [tags, value],
+  )
+  const filteredTags = tags.filter((tag) =>
+    tag.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+  )
+
+  function toggleTag(tagId: string) {
+    const nextValue = value.includes(tagId)
+      ? value.filter((id) => id !== tagId)
+      : [...value, tagId]
+
+    onChange(nextValue)
+  }
+
+  return (
+    <div className="grid gap-2">
+      <span className="text-sm font-medium">{label}</span>
+
+      <div className="flex flex-wrap gap-1.5">
+        {selectedTags.map((tag) => (
+          <span
+            key={tag.uuid}
+            className="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs"
+            style={{
+              borderColor: tag.color,
+              backgroundColor: `${tag.color}18`,
+            }}
+          >
+            {tag.name}
+            <button
+              type="button"
+              onClick={() => toggleTag(tag.uuid)}
+              aria-label={`Remove ${tag.name}`}
+            >
+              <X className="size-3" />
+            </button>
+          </span>
+        ))}
+
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            render={<Button type="button" variant="outline" size="sm" />}
+          >
+            <ChevronDown className="size-4" />
+            {selectedTags.length ? "Edit tags" : "Add tags"}
+          </PopoverTrigger>
+
+          <PopoverContent align="start" className="w-72 p-2">
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search tags..."
+              className="mb-2 h-9 w-full rounded-md border bg-background px-3 text-sm"
+            />
+
+            <div className="max-h-60 overflow-y-auto">
+              {filteredTags.map((tag) => (
+                <button
+                  key={tag.uuid}
+                  type="button"
+                  onClick={() => toggleTag(tag.uuid)}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+                >
+                  <span
+                    className="size-3 rounded-full"
+                    style={{ backgroundColor: tag.color }}
+                  />
+                  {tag.name}
+                  {value.includes(tag.uuid) && (
+                    <Check className="ml-auto size-4" />
+                  )}
+                </button>
+              ))}
+
+              {!filteredTags.length && (
+                <p className="px-2 py-3 text-sm text-muted-foreground">
+                  No tags found.
+                </p>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  )
+}
