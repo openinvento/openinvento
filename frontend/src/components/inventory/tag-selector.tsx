@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Check, ChevronDown, X } from "lucide-react"
+import { Check, Pencil, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  ResponsivePopover,
+  ResponsivePopoverContent,
+  ResponsivePopoverTrigger,
+} from "@/components/ui/responsive-popover"
 import type { Tag } from "@/utils/api/inventory"
 
 type TagSelectorProps = {
@@ -40,42 +44,38 @@ export function TagSelector({
 
   return (
     <div className="grid gap-2">
-      <span className="text-sm font-medium">
-        {label ?? t("inventoryTags.label")}
-      </span>
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          className="cursor-pointer text-left text-sm font-medium"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          {label ?? t("inventoryTags.label")}
+        </button>
 
-      <div className="flex flex-wrap gap-1.5">
-        {selectedTags.map((tag) => (
-          <span
-            key={tag.uuid}
-            className="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs"
-            style={{
-              borderColor: tag.color,
-              backgroundColor: `${tag.color}18`,
-            }}
+        <ResponsivePopover open={open} onOpenChange={setOpen}>
+          <ResponsivePopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-sm"
+              />
+            }
           >
-            {tag.name}
-            <button
-              type="button"
-              onClick={() => toggleTag(tag.uuid)}
-              aria-label={t("inventoryTags.removeTag", { name: tag.name })}
-            >
-              <X className="size-3" />
-            </button>
-          </span>
-        ))}
+            <Pencil className="size-3.5" />
+            {t("inventoryTags.editTags")}
+          </ResponsivePopoverTrigger>
 
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger
-            render={<Button type="button" variant="outline" size="sm" />}
+          <ResponsivePopoverContent
+            title={label ?? t("inventoryTags.label")}
+            align="start"
+            className="w-72 p-2"
+            mobileClassName="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
-            <ChevronDown className="size-4" />
-            {selectedTags.length
-              ? t("inventoryTags.editTags")
-              : t("inventoryTags.addTags")}
-          </PopoverTrigger>
-
-          <PopoverContent align="start" className="w-72 p-2">
             <input
               autoFocus
               value={query}
@@ -109,8 +109,30 @@ export function TagSelector({
                 </p>
               )}
             </div>
-          </PopoverContent>
-        </Popover>
+          </ResponsivePopoverContent>
+        </ResponsivePopover>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {selectedTags.map((tag) => (
+          <span
+            key={tag.uuid}
+            className="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs"
+            style={{
+              borderColor: tag.color,
+              backgroundColor: `${tag.color}18`,
+            }}
+          >
+            {tag.name}
+            <button
+              type="button"
+              onClick={() => toggleTag(tag.uuid)}
+              aria-label={t("inventoryTags.removeTag", { name: tag.name })}
+            >
+              <X className="size-3" />
+            </button>
+          </span>
+        ))}
       </div>
     </div>
   )
