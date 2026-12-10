@@ -72,7 +72,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 		let shown: Partial<Record<LabelLayout, LabelPreview>> | null = null
 		const media = labelMedia
 		void Promise.all(media.layouts.map(async (layout) => {
-			const { image, errorCorrection } = await inventoryApi.generateLabelPrinterPreview({ uuid: previewUuid, media: media.id, layout, name: printName, content: previewContent, grouping, preview: true })
+			const { image, errorCorrection } = await inventoryApi.generateLabelPrinterPreview({ uuid: previewUuid, media: media.id, layout, name: printName, content: previewContent, grouping: selectedGrouping, preview: true })
 			const { width } = await createImageBitmap(image)
 			// The image runs along the tape at the printer's resolution.
 			return { layout, image, errorCorrection, lengthMm: Math.round(width / media.dpi * 25.4) }
@@ -92,7 +92,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 			// Drop the revoked previews, unless a newer effect has replaced them already.
 			setLabelPreview((current) => (current?.labels === revoked ? null : current))
 		}
-	}, [previewKey, previewUuid, labelMedia, printName, previewContent, grouping])
+	}, [previewKey, previewUuid, labelMedia, printName, previewContent, selectedGrouping])
 
 	async function downloadLabels() {
 		if (selectedIds.size === 0) {
