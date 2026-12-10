@@ -95,6 +95,9 @@ export default function ManageCodes() {
 	const [sheetName, setSheetName] = useState(true)
 	const [tapeName, setTapeName] = useState(false)
 	const [pendingPrint, setPendingPrint] = useState<PendingPrint | null>(null)
+	// Counts changes to the selection and the sheet options, so a name check that was still
+	// running when one happened knows its answer is stale.
+	const nameCheck = useRef(0)
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
@@ -199,13 +202,19 @@ export default function ManageCodes() {
 		}
 	}, [previewKey, previewUuid, labelMedia, tapeName, previewContent, grouping])
 
-	function changeOptions(next: typeof options) {
-		// The warning belongs to the options it was built from, so any change closes it.
+	// The warning belongs to the selection and options it was built from, so any change closes it
+	// and drops the answer of a check that is still running.
+	function closeWarning() {
+		nameCheck.current += 1
 		setPendingPrint(null)
+	}
+
+	function changeOptions(next: typeof options) {
+		closeWarning()
 		setOptions(next)
 	}
 	function toggleSelected(uuid: string) {
-		setPendingPrint(null)
+		closeWarning()
 		setSelectedIds((current) => {
 			const next = new Set(current)
 			if (next.has(uuid)) next.delete(uuid)
@@ -215,7 +224,7 @@ export default function ManageCodes() {
 	}
 
 	function toggleAll() {
-		setPendingPrint(null)
+		closeWarning()
 		setSelectedIds((current) => current.size === items.length ? new Set() : new Set(items.map((item) => item.uuid)))
 	}
 
@@ -233,7 +242,7 @@ export default function ManageCodes() {
 							setTapeName(event.target.checked)
 						} else {
 							// The warning was made for the old setting.
-							setPendingPrint(null)
+							closeWarning()
 							setSheetName(event.target.checked)
 						}
 					}}
@@ -263,18 +272,21 @@ export default function ManageCodes() {
 		}
 
 		setError("")
-		setPendingPrint(null)
+		closeWarning()
+		const check = nameCheck.current
 		const request: CodePdfOptions = { ...options, name: sheetName, uuids: [...selectedIds] }
 		if (sheetName) {
 			setIsGenerating(true)
 			try {
 				const { unprintable } = await inventoryApi.checkCodeNames(request)
+				// The selection or an option changed during the check: print nothing for the old one.
+				if (check !== nameCheck.current) return
 				if (unprintable.length > 0) {
 					setPendingPrint({ print, request, unprintable })
 					return
 				}
 			} catch (reason) {
-				setError(codeErrorMessage(reason, t("manageCodes.errors.generate")))
+				if (check === nameCheck.current) setError(codeErrorMessage(reason, t("manageCodes.errors.generate")))
 				return
 			} finally {
 				setIsGenerating(false)
@@ -402,7 +414,7 @@ export default function ManageCodes() {
 						<div className="mt-4 grid min-w-0 gap-4">
 							<label className="grid gap-1.5 text-sm font-medium">
 								{t("manageCodes.output")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={output} onChange={(event) => { setPendingPrint(null); setOutput(event.target.value as Output) }}>
+								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={output} onChange={(event) => { closeWarning(); setOutput(event.target.value as Output) }}>
 									<option value="sheet">{t("manageCodes.outputs.sheet")}</option>
 									{/* Labels need the tapes from the server; without them only the PDF is offered. */}
 									{labelOptions && <option value="tape">{t("manageCodes.outputs.tape")}</option>}
@@ -588,7 +600,7 @@ export default function ManageCodes() {
 											)}
 											<div className="flex gap-2">
 												<Button size="sm" onClick={continuePrint} disabled={isGenerating}>{t("manageCodes.nameWarningContinue")}</Button>
-												<Button size="sm" variant="outline" onClick={() => setPendingPrint(null)}>{t("manageCodes.nameWarningCancel")}</Button>
+												<Button size="sm" variant="outline" onClick={closeWarning}>{t("manageCodes.nameWarningCancel")}</Button>
 											</div>
 										</div>
 									)}
