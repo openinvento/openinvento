@@ -355,10 +355,21 @@ class TapeNameTests(TestCase):
 		with self.assertRaises(LabelError) as error:
 			render_label(LabelContent("HTTPS://X.DE/I/URB29/G65JJKS", "東京"), "large", "tze-36-360")
 		self.assertIsNone(error.exception.code)
-	def test_req_1_6_the_tape_gets_no_invalid_parameter_code(self):
-		response = self.labels(name="yes")
+	def test_req_1_6_the_tape_gets_the_invalid_parameter_code(self):
+		for option in ("name", "preview"):
+			with self.subTest(option=option):
+				response = self.labels(**{option: "yes"})
+				self.assertEqual(response.status_code, 400)
+				self.assertEqual(response.json()["code"], "invalid_parameter")
+	def test_an_identifier_with_a_line_break_gets_no_tape_label(self):
+		for identifier in ("G65J\nJKS", "G65J\r\nJKS", "G65J\u2028JKS", "G65JJKS\n"):
+			with self.subTest(identifier=identifier), self.assertRaises(LabelError):
+				render_label(LabelContent("HTTPS://X.DE/I/URB29/G65JJKS", identifier), "large", "tze-36-360")
+		self.entry.identifier = "G65J\nJKS"
+		self.entry.save()
+		response = self.labels(content="identifier")
 		self.assertEqual(response.status_code, 400)
-		self.assertNotIn("code", response.json())
+		self.assertIn("line break", response.json()["error"])
 	def test_req_1_6_a_blank_name_leaves_the_png_as_it_is(self):
 		plain = self.png()
 		self.entry.name = "   "

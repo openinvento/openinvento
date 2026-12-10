@@ -796,13 +796,13 @@ class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventorySc
         if not isinstance(layout, str) or layout not in layouts:
             return Response({"error": f"layout must be one of: {', '.join(layouts)}."}, status=400)
         if not isinstance(include_name, bool):
-            return Response({"error": "name must be true or false."}, status=400)
+            return Response({"error": "name must be true or false.", "code": "invalid_parameter"}, status=400)
         if content not in CONTENTS:
             return Response({"error": "content must be label_code or identifier."}, status=400)
         if grouping is not None and grouping not in LabelCodeGrouping.values:
             return Response({"error": f"grouping must be one of: {', '.join(LabelCodeGrouping.values)}."}, status=400)
         if not isinstance(preview, bool):
-            return Response({"error": "preview must be true or false."}, status=400)
+            return Response({"error": "preview must be true or false.", "code": "invalid_parameter"}, status=400)
 
         entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
