@@ -263,4 +263,4 @@ class OwnerSettingsTests(PublicPageTestCase):
         self.assertTrue(PublicPage.objects.filter(entry=self.drill).exists())
 
     def test_requires_login(self):
-        self.assertEqual(self.client.get(self.url(self.drill)).status_code, 403)
+        self.assertEqual(self.client.get(self.url(self.drill)).status_code, 401)

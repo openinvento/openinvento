@@ -5,7 +5,7 @@
   <img alt="Header" width="100%" src="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/banner_light.png">
 </picture>
 
-# OpenInvento - Selfhosted Inventory Manager
+# OpenInvento - Self-hosted Inventory Manager
 
 [![Release](https://img.shields.io/github/v/release/openinvento/openinvento)](https://github.com/openinvento/openinvento/releases/latest) 
 [![Build](https://github.com/openinvento/openinvento/actions/workflows/docker.yml/badge.svg)](https://github.com/openinvento/openinvento/actions/workflows/docker.yml) 
@@ -66,7 +66,7 @@ Follow the instructions in the [documentation](https://openinvento.github.io/doc
 
 
 # Configuration and Environment Variables
-For a complete list of configuratin options and environment variables, please refer to the [documentation](https://openinvento.github.io/docs/docs/setup-installation/configuration).
+For a complete list of configuration options and environment variables, please refer to the [documentation](https://openinvento.github.io/docs/docs/setup-installation/configuration).
 
 
 

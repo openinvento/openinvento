@@ -74,16 +74,26 @@ def _entity_field_value(field):
         return field.get("booleanValue", False)
     if field_type == "number":
         return field.get("numberValue")
-    if field_type == "time":
+    if field_type in {"time", "date"}:
         value = field.get("timeValue") or field.get("textValue")
         return str(value)[:10] if value else None
     return field.get("textValue")
 
 
+# HomeBox custom field types, plus the OpenInvento types used for HomeBox's built-in
+# entity properties (see _builtin_field_values).
+FIELD_TYPES = {
+    "text": "text",
+    "number": "number",
+    "boolean": "boolean",
+    "time": "date",
+    "date": "date",
+    "barcode": "barcode",
+}
+
+
 def _field_type(field):
-    return {"text": "text", "number": "number", "boolean": "boolean", "time": "date"}.get(
-        str(field.get("type", "text")).lower(), "text"
-    )
+    return FIELD_TYPES.get(str(field.get("type", "text")).lower(), "text")
 
 
 def _prepare_custom_fields(inventory, entity_details):
@@ -140,9 +150,17 @@ def _prepare_custom_fields(inventory, entity_details):
 
 
 def _builtin_field_values(entity_details):
-    """HomeBox exposes manufacturer/model/serial and purchase metadata as entity properties."""
+    """HomeBox exposes manufacturer, model, serial number and purchase date as entity properties.
+
+    The keys and types match OpenInvento's defaults, so the purchase date lands in the
+    global ``purchase_date`` date field every inventory has, and the serial number is a
+    scannable barcode field like ``serial_number`` in the default electronics category.
+    HomeBox sends an empty string for an unset date, which is skipped like other empty values.
+    """
     names = {
         "manufacturer": ("manufacturer", "manufacturer", "text"),
+        "modelNumber": ("model_number", "model_number", "text"),
+        "serialNumber": ("serial_number", "serial_number", "barcode"),
         "purchaseDate": ("purchase_date", "purchase_date", "date"),
     }
     return [

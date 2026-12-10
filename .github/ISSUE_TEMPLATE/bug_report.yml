@@ -1,0 +1,45 @@
+name: Bug report
+description: Create a report to help us improve
+labels:
+  - bug
+assignees:
+  - mrtncode
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: To Reproduce
+      description: Steps to reproduce the behavior.
+      placeholder: |
+        1. Go to '...'
+        2. Click on '....'
+        3. Scroll down to '....'
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: A clear and concise description of what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Include system details, relevant logs, screenshots, or anything else that may help. Set DEBUG=True in the environment variables for detailed logs.
+  - type: checkboxes
+    id: relevant-part
+    attributes:
+      label: Which part is relevant?
+      options:
+        - label: OpenInvento main app
+        - label: Module

@@ -56,12 +56,15 @@ export type InventoryEntry = EntityBase & {
   stock_tracking?: boolean
   icon?: string | null
   category?: string | null
+  tags?: Tag[]
+  tag_details?: Tag[]
   field_values?: ArticleFieldValue[]
   category_fields?: CategoryField[]
   barcodes?: Barcode[]
 }
 
 export type BarcodeKind = "ean" | "isbn" | "pzn" | "other"
+export type Tag = EntityBase & { color: string }
 // Product barcodes of an entry. Saving sends the whole list as barcodes_input; an empty kind is detected by the backend.
 export type Barcode = { kind: BarcodeKind; value: string }
 
@@ -284,7 +287,7 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
     const data = new FormData()
     payload.forEach((value, key) => {
       const isLocationField = ["area", "shelf", "box", "parent_box", "field_values"].includes(key)
-      if (!isLocationField) data.append(key, value)
+      if (!isLocationField && key !== "tags") data.append(key, value)
     })
 
     const parent = getParentValue(type, payload)
@@ -294,6 +297,8 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
 
     const fieldValues = payload.get("field_values")
     if (fieldValues !== null) data.append("field_values_input", fieldValues)
+    const tags = payload.get("tags")
+    if (tags !== null) data.append("tags", tags)
     return data
   }
 
@@ -303,6 +308,11 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
   if ("field_values" in data) {
     data.field_values_input = data.field_values
     delete data.field_values
+  }
+  if (Array.isArray(data.tags)) {
+    data.tags = data.tags.map((tag) =>
+      typeof tag === "string" ? tag : (tag as Tag).uuid,
+    )
   }
   return { ...data, type, ...(parent !== undefined ? { parent } : {}) }
 }
@@ -343,7 +353,16 @@ function mapEntryLocations(all: EntryRecord[]) {
     const area = ancestry.find((item) => item.type === "area")?.uuid ?? (entry.type === "shelf" ? entry.parent : null)
     const shelf = ancestry.find((item) => item.type === "shelf")?.uuid ?? null
     const box = ancestry.find((item) => item.type === "box")?.uuid ?? null
-    return { ...entry, area, shelf, box, parent_box: entry.type === "box" && ancestry[0]?.type === "box" ? ancestry[0].uuid : null }
+  return {
+    ...entry,
+    tags: entry.tag_details ?? [],
+    area,
+    shelf,
+    box,
+    parent_box: entry.type === "box" && ancestry[0]?.type === "box"
+      ? ancestry[0].uuid
+      : null,
+  }
   }
   return all.map(legacy)
 }
@@ -415,6 +434,10 @@ export const inventoryApi = {
     listEntryType<Shelf>("shelf", query),
   listThirdPartyProviderConfigurations: () =>
     fetchData<ThirdPartyProviderConfiguration[]>("/api/third-party-providers/configurations/"),
+  listTags: () => fetchData<Tag[]>(scopedPath("/api/tags/")),
+  createTag: (payload: { inventory: string; name: string; color: string }) => postData<Tag>("/api/tags/", payload),
+  updateTag: (uuid: string, payload: { name?: string; color?: string }) => patchData<Tag>(`/api/tags/${uuid}/`, payload),
+  deleteTag: (uuid: string) => deleteData<void>(`/api/tags/${uuid}/`),
   listThirdPartyProviders: (inventory: string) =>
     fetchData<ThirdPartyProvider[]>(`/api/third-party-providers/?inventory=${encodeURIComponent(inventory)}`),
   lookupBarcodeProduct: (barcode: string, inventory: string, provider: string | null) =>

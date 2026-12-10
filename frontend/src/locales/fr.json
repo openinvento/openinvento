@@ -1,4 +1,12 @@
 {
+  "inventoryTags": {
+    "label": "Étiquettes",
+    "addTags": "Ajouter des étiquettes",
+    "editTags": "Modifier les étiquettes",
+    "searchPlaceholder": "Rechercher des étiquettes…",
+    "noResults": "Aucune étiquette trouvée.",
+    "removeTag": "Supprimer {{name}}"
+  },
   "accounts": {
     "logoutBtn": "Déconnexion"
   },
@@ -681,7 +689,7 @@
         "updateAvailable": "Version {{version}} est disponible."
       },
       "settingsDescription": "Gérez les paramètres de l’instance, les modules, la maintenance et les utilisateurs.",
-      "generalSettings": "Param?tres g?n?raux",
+      "generalSettings": "Paramètres généraux",
       "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
       "maintenance": "Maintenance",
       "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
@@ -748,6 +756,21 @@
       "settingsOverview": "Paramètres de l’inventaire",
       "generalMenuDescription": "Nom et identifiant de l’inventaire.",
       "dataMenuDescription": "Importez ou exportez les données de l’inventaire.",
+      "tags": {
+        "title": "Gérer les étiquettes",
+        "description": "Créer et gérer les étiquettes de cet inventaire.",
+        "menuDescription": "Créer des étiquettes colorées pour organiser les entrées.",
+        "nameLabel": "Nom de l’étiquette",
+        "namePlaceholder": "Nom de l’étiquette",
+        "colorLabel": "Couleur de l’étiquette",
+        "randomColor": "Couleur aléatoire",
+        "create": "Créer l’étiquette",
+        "save": "Enregistrer l’étiquette",
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "deleteConfirm": "Supprimer cette étiquette ? Les autres étiquettes des entrées seront conservées.",
+        "empty": "Aucune étiquette. Créez-en une pour commencer."
+      },
       "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
       "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
       "sectionNotFound": "Cette page de paramètres est introuvable.",
@@ -836,11 +859,11 @@
     "settings": "Paramètres"
   },
   "inventorySwitcher": {
-    "create": "Cr?er un inventaire",
-    "createTitle": "Cr?er un nouvel inventaire",
+    "create": "Créer un inventaire",
+    "createTitle": "Créer un nouvel inventaire",
     "createDescription": "Donnez un nom à votre inventaire. Vous pourrez inviter des membres dans les paramètres.",
-    "name": "Nom de l?inventaire",
-    "creating": "Cr?ation?",
-    "createError": "Impossible de cr?er l?inventaire."
+    "name": "Nom de l’inventaire",
+    "creating": "Création…",
+    "createError": "Impossible de créer l’inventaire."
   }
 }

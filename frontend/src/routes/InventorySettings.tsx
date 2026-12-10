@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
-import { ArrowLeft, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug } from "lucide-react"
+import { ArrowLeft, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug, Tags } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -52,6 +52,10 @@ export default function InventorySettingsPage() {
   const [providerName, setProviderName] = useState("")
   const [providerKey, setProviderKey] = useState("")
   const [providerModel, setProviderModel] = useState("")
+  const [tags, setTags] = useState<Awaited<ReturnType<typeof inventoryApi.listTags>>>([])
+  const [tagName, setTagName] = useState("")
+  const [tagColor, setTagColor] = useState("#6b7280")
+  const [editingTag, setEditingTag] = useState<string | null>(null)
   const providerConfigurationGroups = configurations.reduce<Array<{ label: string; items: ThirdPartyProviderConfiguration[] }>>((groups, configuration) => {
     const group = groups.find((item) => item.label === configuration.type_label)
     if (group) group.items.push(configuration)
@@ -70,6 +74,7 @@ export default function InventorySettingsPage() {
       if (!inventoryUuid) return
       const loadedMembership = await inventoryApi.getMembership(inventoryUuid)
       setProviders(await inventoryApi.listThirdPartyProviders(inventoryUuid))
+      setTags(await inventoryApi.listTags())
       setInventoryName(loadedMembership.inventory.name)
       setMembership(loadedMembership)
       // Only the admin-only controls need the session, so a slow or failed request does not block the page.
@@ -80,6 +85,39 @@ export default function InventorySettingsPage() {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.loadError"))
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function saveTag() {
+    if (!membership || !tagName.trim()) return
+    setSaving(true)
+    setError("")
+    try {
+      const payload = { name: tagName.trim(), color: tagColor }
+      if (editingTag) {
+        await inventoryApi.updateTag(editingTag, payload)
+      } else {
+        await inventoryApi.createTag({ inventory: membership.inventory.uuid, ...payload })
+      }
+
+      setTagName("")
+      setTagColor("#6b7280")
+      setEditingTag(null)
+      setTags(await inventoryApi.listTags())
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteTag(uuid: string) {
+    if (!window.confirm(t("settings.inventory.tags.deleteConfirm"))) return
+    try {
+      await inventoryApi.deleteTag(uuid)
+      setTags(await inventoryApi.listTags())
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
     }
   }
 
@@ -218,6 +256,7 @@ export default function InventorySettingsPage() {
   const sections = [
     { id: "general", label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
     { id: "label-codes", label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), menuDescription: t("settings.inventory.labelCodes.menuDescription"), icon: QrCode },
+    { id: "tags", label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
     { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
     { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
     { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
@@ -284,6 +323,94 @@ export default function InventorySettingsPage() {
               </div>
               <InventoryImportSection inventoryUuid={membership.inventory.uuid} />
             </section>}
+
+            {section === "tags" && (
+              <section className="grid max-w-2xl gap-5">
+                <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                  <Input
+                    value={tagName}
+                    onChange={(event) => setTagName(event.target.value)}
+                    placeholder={t("settings.inventory.tags.namePlaceholder")}
+                    aria-label={t("settings.inventory.tags.nameLabel")}
+                  />
+                  <input
+                    type="color"
+                    value={tagColor}
+                    onChange={(event) => setTagColor(event.target.value)}
+                    aria-label={t("settings.inventory.tags.colorLabel")}
+                    className="h-10 w-14 cursor-pointer rounded-md border bg-background p-1"
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const colorValue = Math.floor(Math.random() * 0xffffff)
+                          .toString(16)
+                          .padStart(6, "0")
+                        setTagColor(`#${colorValue}`)
+                      }}
+                    >
+                      {t("settings.inventory.tags.randomColor")}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => void saveTag()}
+                      disabled={saving || !tagName.trim()}
+                    >
+                      <Plus />
+                      {editingTag
+                        ? t("settings.inventory.tags.save")
+                        : t("settings.inventory.tags.create")}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid gap-2">
+                  {tags.map((tag) => (
+                    <div
+                      key={tag.uuid}
+                      className="flex items-center gap-3 rounded-lg border p-3"
+                    >
+                      <span
+                        className="size-4 rounded-full"
+                        style={{ backgroundColor: tag.color }}
+                      />
+                      <span className="flex-1">{tag.name}</span>
+                      <code className="text-xs text-muted-foreground">
+                        {tag.color}
+                      </code>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditingTag(tag.uuid)
+                          setTagName(tag.name)
+                          setTagColor(tag.color)
+                        }}
+                      >
+                        {t("settings.inventory.tags.edit")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => void deleteTag(tag.uuid)}
+                        aria-label={t("settings.inventory.tags.delete")}
+                      >
+                        <Trash2 className="text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                  {tags.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      {t("settings.inventory.tags.empty")}
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
 
             {section === "providers" && <section id="third-party-providers" className="grid gap-4">
               {providers.map((configured) => <div key={configured.uuid} className="flex items-center justify-between rounded-lg bg-muted/30 px-4 py-3"><div className="flex items-center gap-3">{configured.has_api_key && <KeyRound className="size-4" />}<div><p className="font-medium">{configured.name} · {configurations.find((item) => item.provider === configured.provider && item.type === configured.type)?.display_name ?? configured.provider}</p><p className="text-xs text-muted-foreground">{configurations.find((item) => item.provider === configured.provider && item.type === configured.type)?.type_label ?? configured.type}{configured.has_api_key ? ` · ${t("settings.inventory.providers.keySaved")}` : ""}</p></div></div><Button type="button" variant="ghost" size="icon-sm" aria-label={t("settings.inventory.providers.remove")} disabled={saving} onClick={() => void removeProvider(configured.uuid)}><Trash2 className="text-destructive" /></Button></div>)}

@@ -1,4 +1,12 @@
 {
+  "inventoryTags": {
+    "label": "Etiquetas",
+    "addTags": "Añadir etiquetas",
+    "editTags": "Editar etiquetas",
+    "searchPlaceholder": "Buscar etiquetas…",
+    "noResults": "No se encontraron etiquetas.",
+    "removeTag": "Quitar {{name}}"
+  },
   "accounts": {
     "logoutBtn": "Cerrar sesión"
   },
@@ -92,7 +100,7 @@
     "inventoryFallback": "Tu inventario",
     "namePlaceholder": "p. ej., cocina",
     "newArea": "Nueva área",
-    "renameArea": "Rename área",
+    "renameArea": "Renombrar área",
     "title": "áreas"
   },
   "articleBarcodeImport": {
@@ -263,7 +271,7 @@
       "delete": "No se pudo eliminar el artículo.",
       "edit": "No se pudo actualizar esta caja.",
       "identifier": "No se pudo actualizar el identificador.",
-      "load": "No se pudo cargar este caja."
+      "load": "No se pudo cargar esta caja."
     },
     "identifierTitle": "Editar el identificador de la caja",
     "loading": "Cargando caja..."
@@ -681,7 +689,7 @@
         "updateAvailable": "La versión {{version}} está disponible."
       },
       "settingsDescription": "Gestiona la configuración de la instancia, módulos, mantenimiento y usuarios.",
-      "generalSettings": "Configuraci?n general",
+      "generalSettings": "Configuración general",
       "generalSettingsDescription": "Inicio de sesión por correo y URL en códigos QR.",
       "maintenance": "Mantenimiento",
       "maintenanceDescription": "Haz una copia de seguridad o busca actualizaciones.",
@@ -730,7 +738,7 @@
       "deleteManagedAdminWarning": "Este inventario se gestiona mediante inicio de sesión único. Primero elimina o cambia el nombre del grupo en el proveedor de identidad; de lo contrario, el próximo inicio de sesión de un miembro del grupo puede volver a crearlo vacío.",
       "deleteManagedHint": "Solo los administradores de la instancia pueden eliminar un inventario gestionado mediante inicio de sesión único.",
       "exportCsv": "Exportar archivos CSV",
-      "exportDescription": "Descargar inventario registros y relacionados archivos como un ZIP de CSV tables.",
+      "exportDescription": "Descarga los registros del inventario y los archivos relacionados como un ZIP de tablas CSV.",
       "exportError": "No se pudo exportar este inventario.",
       "exportTitle": "Exportar datos del inventario",
       "exporting": "Preparando CSV...",
@@ -748,6 +756,21 @@
       "settingsOverview": "Configuración del inventario",
       "generalMenuDescription": "Nombre e ID del inventario.",
       "dataMenuDescription": "Importa o exporta los registros del inventario.",
+      "tags": {
+        "title": "Gestionar etiquetas",
+        "description": "Crea y gestiona las etiquetas de este inventario.",
+        "menuDescription": "Crea etiquetas de colores para organizar los artículos.",
+        "nameLabel": "Nombre de la etiqueta",
+        "namePlaceholder": "Nombre de la etiqueta",
+        "colorLabel": "Color de la etiqueta",
+        "randomColor": "Color aleatorio",
+        "create": "Crear etiqueta",
+        "save": "Guardar etiqueta",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "deleteConfirm": "¿Eliminar esta etiqueta? Los artículos conservarán sus demás etiquetas.",
+        "empty": "Todavía no hay etiquetas. Crea una para empezar."
+      },
       "membersMenuDescription": "Gestiona quién puede acceder a este inventario.",
       "dangerMenuDescription": "Elimina este inventario y su contenido.",
       "sectionNotFound": "No se encontró esta página de configuración.",
@@ -840,7 +863,7 @@
     "createTitle": "Crear un inventario nuevo",
     "createDescription": "Ponle un nombre a tu inventario. Podrás invitar a miembros desde la configuración.",
     "name": "Nombre del inventario",
-    "creating": "Creando?",
+    "creating": "Creando…",
     "createError": "No se pudo crear el inventario."
   }
 }
