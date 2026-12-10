@@ -1,0 +1,5 @@
+{
+  "name": "Collections",
+  "description": "Groups articles and boxes across locations into collections with a name, description and cover image.",
+  "uses": ["entry-card", "page"]
+}

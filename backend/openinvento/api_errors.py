@@ -78,6 +78,18 @@ class ApiError(Enum):
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
 
+    # Collections module
+    COLLECTION_OWNER_ONLY = (403, "Only the owner of the collection can do this.")
+    COLLECTION_READ_ONLY = (
+        403,
+        "Only the owner can change this collection. Without an owner, a member has to take it over first.",
+    )
+    COLLECTION_ENTRY_NOT_FOUND = (400, "One of the entries doesn't exist or isn't accessible.")
+    COLLECTION_ENTRY_WRONG_INVENTORY = (400, "Entries must belong to the collection's inventory.")
+    COLLECTION_ENTRY_TYPE = (400, "Only articles and boxes can be in a collection.")
+    COLLECTION_OWNER_NOT_MEMBER = (400, "The new owner must be a member of the inventory.")
+    COLLECTION_HAS_OWNER = (409, "The collection already has an owner.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail
