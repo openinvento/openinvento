@@ -1,0 +1,325 @@
+import io
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from PIL import Image
+from rest_framework.test import APIClient
+
+from account_auth.models import CustomUser, InstanceSettings
+from inventory.models import Inventory, InventoryEntry
+from test_support import CREDENTIAL
+
+from ..models import Collection, CollectionEntry, EditMode
+
+
+def png_file(name="cover.png"):
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4), "red").save(buffer, format="PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+
+class CollectionTestCase(TestCase):
+    def setUp(self):
+        settings = InstanceSettings.get_solo()
+        settings.enabled_modules = ["collections"]
+        settings.save()
+
+        self.owner = CustomUser.objects.create_user(username="owner", name="Owner", password=CREDENTIAL)
+        self.member = CustomUser.objects.create_user(username="member", password=CREDENTIAL)
+        self.stranger = CustomUser.objects.create_user(username="stranger", password=CREDENTIAL)
+        self.inventory = Inventory.objects.create(name="Workshop")
+        self.inventory.users.add(self.owner, self.member)
+        self.other_inventory = Inventory.objects.create(name="Elsewhere")
+        self.other_inventory.users.add(self.owner, self.stranger)
+
+        self.area = InventoryEntry.objects.create(name="Garage", inventory=self.inventory, type="area")
+        self.shelf = InventoryEntry.objects.create(name="Rack", inventory=self.inventory, type="shelf", parent=self.area)
+        self.drill = InventoryEntry.objects.create(name="Drill", inventory=self.inventory, type="article", parent=self.shelf)
+        self.box = InventoryEntry.objects.create(name="Bits", inventory=self.inventory, type="box", parent=self.shelf)
+        self.foreign = InventoryEntry.objects.create(name="Saw", inventory=self.other_inventory, type="article")
+
+        self.client = APIClient()
+
+    def as_user(self, user):
+        self.client.force_authenticate(user=user)
+        return self.client
+
+    def make_collection(self, **kwargs):
+        values = {"inventory": self.inventory, "name": "Power tools", "owner": self.owner}
+        values.update(kwargs)
+        return Collection.objects.create(**values)
+
+    def url(self, collection, suffix=""):
+        return f"/api/collections/{collection.uuid}/{suffix}"
+
+    def assert_code(self, response, status, code):
+        self.assertEqual(response.status_code, status, response.data)
+        self.assertEqual(response.data["code"], code)
+
+
+class CollectionCrudTests(CollectionTestCase):
+    def test_create_makes_the_creator_owner_in_shared_mode(self):
+        response = self.as_user(self.member).post(
+            "/api/collections/", {"inventory": str(self.inventory.uuid), "name": "Camping"}, format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["owner"]["username"], "member")
+        self.assertEqual(response.data["edit_mode"], "shared")
+        self.assertEqual(response.data["entries"], [])
+        self.assertTrue(response.data["permissions"]["is_owner"])
+
+    def test_create_in_foreign_inventory_fails(self):
+        response = self.as_user(self.member).post(
+            "/api/collections/", {"inventory": str(self.other_inventory.uuid), "name": "Nope"}, format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Collection.objects.exists())
+
+    def test_list_only_shows_inventories_of_the_user(self):
+        self.make_collection()
+        self.make_collection(inventory=self.other_inventory, name="Other")
+        names = [c["name"] for c in self.as_user(self.member).get("/api/collections/").data]
+        self.assertEqual(names, ["Power tools"])
+        names = [c["name"] for c in self.as_user(self.owner).get(
+            f"/api/collections/?inventory={self.other_inventory.uuid}").data]
+        self.assertEqual(names, ["Other"])
+
+    def test_stranger_gets_404(self):
+        collection = self.make_collection()
+        client = self.as_user(self.stranger)
+        self.assertEqual(client.get(self.url(collection)).status_code, 404)
+        self.assertEqual(client.patch(self.url(collection), {"name": "x"}, format="json").status_code, 404)
+
+    def test_bad_inventory_param_is_400(self):
+        self.assertEqual(self.as_user(self.owner).get("/api/collections/?inventory=nope").status_code, 400)
+
+    def test_inventory_cannot_be_changed(self):
+        collection = self.make_collection()
+        self.as_user(self.owner).patch(
+            self.url(collection), {"inventory": str(self.other_inventory.uuid)}, format="json",
+        )
+        collection.refresh_from_db()
+        self.assertEqual(collection.inventory, self.inventory)
+
+    def test_detail_lists_entries_with_location(self):
+        collection = self.make_collection()
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        data = self.as_user(self.member).get(self.url(collection)).data
+        self.assertEqual(data["entry_count"], 1)
+        self.assertEqual(data["entries"][0]["name"], "Drill")
+        self.assertEqual(data["entries"][0]["location"], ["Garage", "Rack"])
+
+    def test_entry_moved_to_another_inventory_drops_out(self):
+        collection = self.make_collection()
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        self.drill.inventory = self.other_inventory
+        self.drill.parent = None
+        self.drill.save()
+        data = self.as_user(self.member).get(self.url(collection)).data
+        self.assertEqual(data["entry_count"], 0)
+        self.assertEqual(data["entries"], [])
+
+    def test_entry_filter_marks_collections_with_the_entry(self):
+        with_drill = self.make_collection(name="A")
+        self.make_collection(name="B")
+        self.make_collection(inventory=self.other_inventory, name="Other")
+        CollectionEntry.objects.create(collection=with_drill, entry=self.drill)
+        data = self.as_user(self.owner).get(f"/api/collections/?entry={self.drill.uuid}").data
+        self.assertEqual([(c["name"], c["has_entry"]) for c in data], [("A", True), ("B", False)])
+        self.assertEqual(self.as_user(self.stranger).get(f"/api/collections/?entry={self.drill.uuid}").data, [])
+
+
+class CollectionPermissionTests(CollectionTestCase):
+    def test_shared_mode_lets_members_edit(self):
+        collection = self.make_collection()
+        client = self.as_user(self.member)
+        response = client.patch(self.url(collection), {"name": "Tools", "description": "All of them"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(client.post(self.url(collection, "entries/"), {"entries": [str(self.drill.uuid)]},
+                                     format="json").status_code, 200)
+        self.assertEqual(client.delete(self.url(collection, f"entries/{self.drill.uuid}/")).status_code, 204)
+
+    def test_owner_mode_blocks_members(self):
+        collection = self.make_collection(edit_mode=EditMode.OWNER)
+        client = self.as_user(self.member)
+        self.assert_code(client.patch(self.url(collection), {"name": "x"}, format="json"), 403, "collection_read_only")
+        self.assert_code(client.post(self.url(collection, "entries/"), {"entries": [str(self.drill.uuid)]},
+                                     format="json"), 403, "collection_read_only")
+        self.assertFalse(client.get(self.url(collection)).data["permissions"]["can_edit"])
+        self.assertEqual(self.as_user(self.owner).patch(self.url(collection), {"name": "y"}, format="json").status_code, 200)
+
+    def test_only_owner_changes_mode_deletes_and_transfers(self):
+        collection = self.make_collection()
+        client = self.as_user(self.member)
+        self.assert_code(client.patch(self.url(collection), {"edit_mode": "owner"}, format="json"), 403,
+                         "collection_owner_only")
+        self.assert_code(client.delete(self.url(collection)), 403, "collection_owner_only")
+        self.assert_code(client.post(self.url(collection, "transfer/"), {"owner": str(self.member.uuid)},
+                                     format="json"), 403, "collection_owner_only")
+        # Sending the current mode along with other fields is fine.
+        self.assertEqual(client.patch(self.url(collection), {"edit_mode": "shared", "name": "z"},
+                                      format="json").status_code, 200)
+
+    def test_transfer_to_member(self):
+        collection = self.make_collection()
+        response = self.as_user(self.owner).post(self.url(collection, "transfer/"), {"owner": str(self.member.uuid)},
+                                                 format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["owner"]["username"], "member")
+        self.assertFalse(response.data["permissions"]["is_owner"])
+
+    def test_transfer_to_non_member_fails(self):
+        collection = self.make_collection()
+        response = self.as_user(self.owner).post(self.url(collection, "transfer/"), {"owner": str(self.stranger.uuid)},
+                                                 format="json")
+        self.assert_code(response, 400, "collection_owner_not_member")
+
+    def test_owner_who_left_counts_as_no_owner(self):
+        collection = self.make_collection(edit_mode=EditMode.OWNER)
+        self.inventory.users.remove(self.owner)
+        client = self.as_user(self.member)
+        data = client.get(self.url(collection)).data
+        self.assertIsNone(data["owner"])
+        self.assertTrue(data["permissions"]["can_take_over"])
+        self.assert_code(client.patch(self.url(collection), {"name": "x"}, format="json"), 403, "collection_read_only")
+
+        response = client.post(self.url(collection, "take-over/"))
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["owner"]["username"], "member")
+        self.assertEqual(client.patch(self.url(collection), {"name": "x"}, format="json").status_code, 200)
+
+    def test_deleted_owner_shared_collection_keeps_working(self):
+        collection = self.make_collection()
+        self.owner.delete()
+        client = self.as_user(self.member)
+        self.assertEqual(client.patch(self.url(collection), {"name": "x"}, format="json").status_code, 200)
+        self.assert_code(client.delete(self.url(collection)), 403, "collection_owner_only")
+
+    def test_take_over_with_owner_fails(self):
+        collection = self.make_collection()
+        self.assert_code(self.as_user(self.member).post(self.url(collection, "take-over/")), 409,
+                         "collection_has_owner")
+
+    def test_owner_deletes(self):
+        collection = self.make_collection()
+        self.assertEqual(self.as_user(self.owner).delete(self.url(collection)).status_code, 204)
+        self.assertFalse(Collection.objects.exists())
+
+
+class CollectionEntryTests(CollectionTestCase):
+    def add(self, collection, *entries):
+        return self.as_user(self.owner).post(
+            self.url(collection, "entries/"), {"entries": [str(e.uuid) for e in entries]}, format="json",
+        )
+
+    def test_add_articles_and_boxes_twice_is_fine(self):
+        collection = self.make_collection()
+        self.assertEqual(self.add(collection, self.drill, self.box).status_code, 200)
+        response = self.add(collection, self.drill)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["entry_count"], 2)
+        self.assertEqual(CollectionEntry.objects.get(entry=self.drill).added_by, self.owner)
+
+    def test_places_are_refused(self):
+        self.assert_code(self.add(self.make_collection(), self.shelf), 400, "collection_entry_type")
+
+    def test_entries_of_another_inventory_are_refused(self):
+        self.assert_code(self.add(self.make_collection(), self.foreign), 400, "collection_entry_wrong_inventory")
+        self.assertFalse(CollectionEntry.objects.exists())
+
+    def test_inaccessible_entries_are_refused(self):
+        collection = self.make_collection()
+        response = self.as_user(self.member).post(
+            self.url(collection, "entries/"), {"entries": [str(self.foreign.uuid)]}, format="json",
+        )
+        self.assert_code(response, 400, "collection_entry_not_found")
+
+    def test_remove_missing_entry_is_404(self):
+        collection = self.make_collection()
+        response = self.as_user(self.owner).delete(self.url(collection, f"entries/{self.drill.uuid}/"))
+        self.assertEqual(response.status_code, 404)
+
+
+class CollectionCoverTests(CollectionTestCase):
+    def setUp(self):
+        super().setUp()
+        self.media = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media)
+        self.override.enable()
+
+    def tearDown(self):
+        self.override.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+        super().tearDown()
+
+    def test_upload_read_replace_and_remove(self):
+        collection = self.make_collection()
+        client = self.as_user(self.member)
+        response = client.put(self.url(collection, "cover/"), {"cover": png_file()}, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data["cover"].startswith(f"/api/collections/{collection.uuid}/cover/"))
+        collection.refresh_from_db()
+        first = collection.cover.name
+
+        image = client.get(self.url(collection, "cover/"))
+        self.assertEqual(image.status_code, 200)
+        self.assertEqual(self.as_user(self.stranger).get(self.url(collection, "cover/")).status_code, 404)
+        # The core media view doesn't hand out covers.
+        self.assertEqual(self.as_user(self.member).get(f"/media/{first}").status_code, 404)
+
+        client = self.as_user(self.member)
+        client.put(self.url(collection, "cover/"), {"cover": png_file("b.png")}, format="multipart")
+        collection.refresh_from_db()
+        self.assertNotEqual(collection.cover.name, first)
+        self.assertFalse(collection.cover.storage.exists(first))
+
+        response = client.delete(self.url(collection, "cover/"))
+        self.assertIsNone(response.data["cover"])
+        self.assertEqual(client.get(self.url(collection, "cover/")).status_code, 404)
+
+    def test_non_image_is_refused(self):
+        collection = self.make_collection()
+        bad = SimpleUploadedFile("cover.png", b"not an image", content_type="image/png")
+        response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": bad}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+
+    def test_cover_needs_edit_rights(self):
+        collection = self.make_collection(edit_mode=EditMode.OWNER)
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": png_file()},
+                                                 format="multipart")
+        self.assert_code(response, 403, "collection_read_only")
+
+
+class CollectionModuleTests(CollectionTestCase):
+    def test_disabled_module_is_404(self):
+        settings = InstanceSettings.get_solo()
+        settings.enabled_modules = []
+        settings.save()
+        self.assertEqual(self.as_user(self.owner).get("/api/collections/").status_code, 404)
+
+
+
+class CollectionTakeOverRaceTests(CollectionTestCase):
+    def test_take_over_loses_against_an_earlier_one(self):
+        from unittest import mock
+
+        from ..views import CollectionViewSet
+
+        collection = self.make_collection()
+        self.inventory.users.remove(self.owner)
+        third = CustomUser.objects.create_user(username="third", password=CREDENTIAL)
+        self.inventory.users.add(third)
+        original = CollectionViewSet.get_object
+
+        def get_object_then_someone_else_takes_over(viewset):
+            loaded = original(viewset)
+            Collection.objects.filter(pk=collection.pk).update(owner=third)
+            return loaded
+
+        with mock.patch.object(CollectionViewSet, "get_object", get_object_then_someone_else_takes_over):
+            response = self.as_user(self.member).post(self.url(collection, "take-over/"))
+        self.assert_code(response, 409, "collection_has_owner")
+        collection.refresh_from_db()
+        self.assertEqual(collection.owner, third)

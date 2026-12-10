@@ -1,0 +1,113 @@
+from rest_framework import serializers
+
+from inventory.models import Inventory, InventoryEntry
+from inventory.serializers import ProtectedImageField
+
+from .models import Collection, EditMode
+
+
+def has_current_owner(collection):
+    """Whether the collection's owner is set and still a member of its inventory."""
+    owner_is_member = getattr(collection, "owner_is_member", None)
+    if owner_is_member is None:
+        return collection.current_owner_id() is not None
+    return bool(collection.owner_id and owner_is_member)
+
+
+def collection_permissions(collection, user):
+    is_owner = has_current_owner(collection) and collection.owner_id == user.pk
+    return {
+        "is_owner": is_owner,
+        "can_edit": collection.edit_mode == EditMode.SHARED or is_owner,
+        "can_take_over": not has_current_owner(collection),
+    }
+
+
+class CollectionSerializer(serializers.ModelSerializer):
+    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    owner = serializers.SerializerMethodField()
+    cover = serializers.SerializerMethodField()
+    entry_count = serializers.IntegerField(read_only=True, default=0)
+    permissions = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Collection
+        fields = (
+            "uuid", "inventory", "name", "description", "cover", "owner", "edit_mode", "entry_count",
+            "permissions", "created_at", "updated_at",
+        )
+        read_only_fields = ("uuid", "created_at", "updated_at")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request is not None and request.user.is_authenticated:
+            self.fields["inventory"].queryset = request.user.inventories.all()
+        if self.instance is not None and not isinstance(self.instance, (list, tuple)) and hasattr(self.instance, "pk"):
+            # A collection stays in the inventory it was created in.
+            self.fields["inventory"].read_only = True
+
+    def get_owner(self, collection):
+        if not has_current_owner(collection):
+            return None
+        owner = collection.owner
+        return {"uuid": str(owner.uuid), "username": owner.username, "name": owner.name}
+
+    def get_cover(self, collection):
+        if not collection.cover:
+            return None
+        # The version makes browsers load a replaced cover instead of the cached one.
+        return f"/api/collections/{collection.uuid}/cover/?v={int(collection.updated_at.timestamp())}"
+
+    def get_permissions(self, collection):
+        return collection_permissions(collection, self.context["request"].user)
+
+    def to_representation(self, collection):
+        data = super().to_representation(collection)
+        if hasattr(collection, "has_entry"):
+            data["has_entry"] = collection.has_entry
+        return data
+
+
+class CollectionDetailSerializer(CollectionSerializer):
+    entries = serializers.SerializerMethodField()
+
+    class Meta(CollectionSerializer.Meta):
+        fields = CollectionSerializer.Meta.fields + ("entries",)
+
+    def get_entries(self, collection):
+        items = list(collection.visible_items().select_related("entry"))
+        # Names of the places, to show where each entry is without a query per level.
+        places = {
+            pk: (name, parent_id)
+            for pk, name, parent_id in InventoryEntry.objects.filter(inventory_id=collection.inventory_id)
+            .exclude(type="article").values_list("pk", "name", "parent_id")
+        }
+        image_field = ProtectedImageField()
+        image_field.bind("image", self)
+        result = []
+        for item in items:
+            entry = item.entry
+            location = []
+            parent_id = entry.parent_id
+            while parent_id in places and len(location) < 50:
+                name, parent_id = places[parent_id]
+                location.insert(0, name)
+            result.append({
+                "uuid": str(entry.uuid),
+                "name": entry.name,
+                "type": entry.type,
+                "identifier": entry.identifier,
+                "image": image_field.to_representation(entry.image),
+                "location": location,
+                "added_at": item.added_at,
+            })
+        return result
+
+
+class CoverSerializer(serializers.ModelSerializer):
+    cover = serializers.ImageField()
+
+    class Meta:
+        model = Collection
+        fields = ("cover",)
