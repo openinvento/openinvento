@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import { ChevronDown, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -44,6 +44,13 @@ export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, 
 	// The warning belongs to the selection and options it was built from. Every change makes a new set or
 	// options object, so any change closes it.
 	const warning = pendingPrint && pendingPrint.selectedIds === selectedIds && pendingPrint.options === options ? pendingPrint : null
+	// The selection and options of the latest render, so a name check that was still running when one of
+	// them changed, or when the panel went away, knows its answer is stale.
+	const latest = useRef<{ selectedIds: Set<string>; options: CodeSheetOptions } | null>(null)
+	useEffect(() => {
+		latest.current = { selectedIds, options }
+		return () => { latest.current = null }
+	}, [selectedIds, options])
 
 	// Asks first which names the sheet would leave out, and prints once the member has seen them.
 	async function openCodes(print: boolean) {
@@ -55,16 +62,19 @@ export default function CodeSheetPanel({ selectedIds, options, onOptionsChange, 
 		onError("")
 		setPendingPrint(null)
 		const request: CodePdfOptions = { ...options, uuids: [...selectedIds] }
+		const isCurrent = () => latest.current?.selectedIds === selectedIds && latest.current.options === options
 		if (options.name) {
 			onGeneratingChange(true)
 			try {
 				const { unprintable } = await inventoryApi.checkCodeNames(request)
+				// The selection or an option changed during the check: print nothing for the old one.
+				if (!isCurrent()) return
 				if (unprintable.length > 0) {
 					setPendingPrint({ print, request, unprintable, selectedIds, options })
 					return
 				}
 			} catch (reason) {
-				onError(codeErrorMessage(t, reason, t("manageCodes.errors.generate")))
+				if (isCurrent()) onError(codeErrorMessage(t, reason, t("manageCodes.errors.generate")))
 				return
 			} finally {
 				onGeneratingChange(false)
