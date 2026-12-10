@@ -113,7 +113,12 @@ export type CategoryField = EntityBase & {
   category: string | null
 }
 
-export type ArticleCategory = EntityBase & { fields: CategoryField[]; category_fields?: CategoryField[] }
+export type ArticleCategory = EntityBase & {
+  fields: CategoryField[]
+  category_fields?: CategoryField[]
+  // Put in front of the identifiers of new entries in this category; empty for none.
+  prefix?: string
+}
 
 export type DashboardData = {
   counts: { areas: number; articles: number; categories: number; added_last_7_days: number }

@@ -4,7 +4,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
@@ -81,6 +81,8 @@ CODE_CHARACTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 # Both are part of every QR code URL, so short enough to keep the code small.
 INVENTORY_IDENTIFIER_LENGTH = 5  # About 33 million combinations.
 ENTRY_IDENTIFIER_LENGTH = 7  # About 34 billion combinations per inventory.
+# A category's prefix comes in front of those 7 characters, so it doesn't reduce the combinations.
+CATEGORY_PREFIX_MAX_LENGTH = 4
 
 def generate_random_code(length=10):
     return ''.join(secrets.choice(CODE_CHARACTERS) for _ in range(length))
@@ -195,8 +197,11 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
+        # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another
+        # category keeps the identifier, because it may already be printed on labels.
+        prefix = self.category.prefix if self.category_id and not self.identifier else ""
         while not self.identifier:
-            code = generate_random_code(ENTRY_IDENTIFIER_LENGTH)
+            code = prefix + generate_random_code(ENTRY_IDENTIFIER_LENGTH)
             if not InventoryEntry.objects.filter(inventory_id=self.inventory_id, identifier=code).exists():
                 self.identifier = code
         self.full_clean() # Run full validation always before saving the model
@@ -275,6 +280,18 @@ def delete_article_attachment_file(sender, instance, **kwargs):
 
 class ArticleCategory(InventoryComponent):
     name = models.CharField(max_length=100)
+    # Put in front of the identifiers of new entries in this category. Several categories may share one,
+    # since only the whole identifier has to be unique in the inventory.
+    prefix = models.CharField(
+        max_length=CATEGORY_PREFIX_MAX_LENGTH,
+        blank=True,
+        default="",
+        validators=[RegexValidator(
+            f"^[{CODE_CHARACTERS}]*$",
+            "Use only the characters 0-9 and A-Z without I, L, O and U.",
+            code="invalid_prefix",
+        )],
+    )
 
     class Meta:
         verbose_name_plural = "Article Categories"

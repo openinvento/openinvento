@@ -325,6 +325,10 @@
     "noInventoryTitle": "No inventory available",
     "options": "Options",
     "optionsPlaceholder": "Comma-separated values",
+    "prefix": "Identifier prefix (optional)",
+    "prefixHint": "New entries in this category get identifiers like {{example}}. At most 4 characters: 0-9 and A-Z without I, L, O and U. Existing identifiers stay as they are.",
+    "prefixInvalid": "Use at most 4 characters: 0-9 and A-Z without I, L, O and U.",
+    "prefixShared": "Also used by: {{names}}. That works, but the prefix then doesn't tell these categories apart.",
     "title": "Categories and fields"
   },
   "dashboard": {

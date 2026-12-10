@@ -57,16 +57,19 @@ export default function ManageCategoriesAndFieldsPage() {
 
   async function saveCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const name = new FormData(event.currentTarget).get("name")?.toString().trim()
+    const form = new FormData(event.currentTarget)
+    const name = form.get("name")?.toString().trim()
+    const prefix = form.get("prefix")?.toString().trim().toUpperCase() ?? ""
     if (!name || (!inventory && !categoryModal?.category)) return
 
     setSaving(true)
     try {
       if (categoryModal?.category) {
-        await inventoryApi.update("article-categories", categoryModal.category.uuid, { name })
+        await inventoryApi.update("article-categories", categoryModal.category.uuid, { name, prefix })
       } else {
         await inventoryApi.create("article-categories", {
           name,
+          prefix,
           inventory: inventory?.uuid,
         })
       }
@@ -236,6 +239,7 @@ export default function ManageCategoriesAndFieldsPage() {
 
       <CategoryModalForm
         modal={categoryModal}
+        categories={categories}
         saving={saving}
         onClose={() => setCategoryModal(null)}
         onSubmit={saveCategory}
@@ -254,18 +258,39 @@ export default function ManageCategoriesAndFieldsPage() {
   )
 }
 
+// Crockford Base32 as in backend/inventory/models.py (CODE_CHARACTERS); lowercase is stored in uppercase.
+const prefixPattern = "[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]*"
+const prefixMaxLength = 4
+
 function CategoryModalForm({
   modal,
+  categories,
   saving,
   onClose,
   onSubmit,
 }: {
   modal: CategoryModal
+  categories: ArticleCategory[]
   saving: boolean
   onClose: () => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   const { t } = useTranslation()
+  // The modal stays mounted between openings, so the prefix starts over whenever another one opens.
+  const [prefixState, setPrefixState] = useState({ modal, prefix: modal?.category?.prefix ?? "" })
+  // Not on close (modal null), so the field keeps its value while the dialog fades out.
+  if (modal && prefixState.modal !== modal) {
+    setPrefixState({ modal, prefix: modal?.category?.prefix ?? "" })
+  }
+  const prefix = prefixState.prefix
+  const setPrefix = (value: string) => setPrefixState({ modal, prefix: value })
+
+  // Several categories may share a prefix (only whole identifiers are unique), so this only points it out.
+  const sharedWith = prefix
+    ? categories
+      .filter((category) => category.uuid !== modal?.category?.uuid && category.prefix === prefix)
+      .map((category) => getCategoryLabel(category.name))
+    : []
 
   return (
     <InventoryModal
@@ -283,6 +308,27 @@ function CategoryModalForm({
           className="control"
           required
         />
+      </FormField>
+      <FormField label={t("categoriesAndFields.prefix")}>
+        <Input
+          name="prefix"
+          value={prefix}
+          onChange={(event) => setPrefix(event.target.value.toUpperCase())}
+          maxLength={prefixMaxLength}
+          pattern={prefixPattern}
+          title={t("categoriesAndFields.prefixInvalid")}
+          autoComplete="off"
+          spellCheck={false}
+          className="control font-mono"
+        />
+        <span className="text-xs font-normal text-muted-foreground">
+          {t("categoriesAndFields.prefixHint", { example: `${prefix}3F7K2QX` })}
+        </span>
+        {sharedWith.length > 0 && (
+          <span className="text-xs font-normal text-amber-700 dark:text-amber-400">
+            {t("categoriesAndFields.prefixShared", { names: sharedWith.join(", ") })}
+          </span>
+        )}
       </FormField>
     </InventoryModal>
   )

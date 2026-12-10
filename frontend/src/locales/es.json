@@ -325,6 +325,10 @@
     "noInventoryTitle": "No hay inventario disponible",
     "options": "Opciones",
     "optionsPlaceholder": "Valores separados por comas",
+    "prefix": "Prefijo del identificador (opcional)",
+    "prefixHint": "Las nuevas entradas de esta categoría reciben identificadores como {{example}}. Como máximo 4 caracteres: 0-9 y A-Z sin I, L, O ni U. Los identificadores existentes no cambian.",
+    "prefixInvalid": "Como máximo 4 caracteres: 0-9 y A-Z sin I, L, O ni U.",
+    "prefixShared": "También lo usa: {{names}}. Funciona, pero entonces el prefijo no distingue estas categorías.",
     "title": "Categorías y campos"
   },
   "dashboard": {
