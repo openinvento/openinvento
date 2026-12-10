@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from importlib import import_module
 from importlib.util import find_spec
 
+from .manifest import ModuleManifest, load_manifest
+
 _MODULE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 _MODULE_DIR = Path(__file__).resolve().parent
 
@@ -17,6 +19,7 @@ class EnabledModule:
     url_prefix: str
     urlconf: str
     urlpatterns: object | None
+    manifest: ModuleManifest
 
 
 def get_enabled_modules(names=None):
@@ -34,10 +37,14 @@ def get_enabled_modules(names=None):
             raise ValueError(f"Invalid module name {name!r}.")
 
         package = f"modules.{name}"
-        if find_spec(package) is None:
+        spec = find_spec(package)
+        if spec is None:
             raise ValueError(
                 f"Module {name!r} is enabled but no {package!r} package exists."
             )
+
+        # Before apps.py, so a broken manifest is reported without running the module's code.
+        manifest = load_manifest(name, next(iter(spec.submodule_search_locations)))
 
         config_module = import_module(f"{package}.apps")
         configs = [
@@ -68,6 +75,7 @@ def get_enabled_modules(names=None):
                 url_prefix=f"{prefix}/" if prefix else "",
                 urlconf=urlconf,
                 urlpatterns=[] if has_urls else None,
+                manifest=manifest,
             )
         )
 
