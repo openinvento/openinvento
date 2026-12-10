@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from ..importers import import_inventory
-from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry
+from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry, Tag
 
 HOMEBOX = "inventory.import.homebox"
 # A placeholder for the mocked HomeBox API, not a real credential.
@@ -120,7 +120,7 @@ class HomeboxTreeTests(TestCase):
 
         result = _import_tree(self.inventory, tree)
 
-        self.assertEqual(result, {"created": 4, "area": 1, "box": 2, "article": 1})
+        self.assertEqual(result, {"created": 4, "area": 1, "box": 2, "article": 1, "tags": 0})
         self.assertEqual(
             [(self._entry(name).type, self._entry(name).parent and self._entry(name).parent.name)
              for name in ("Garage", "Shelf 1", "Bin A", "Drill")],
@@ -171,3 +171,52 @@ class HomeboxTreeTests(TestCase):
 def _fail_for(entry, name):
     if entry.name == name:
         raise ValidationError({"name": ["Invalid."]})
+
+
+class HomeboxTagTests(TestCase):
+    def setUp(self):
+        self.inventory = Inventory.objects.create(name="Home")
+
+    def _tags(self, name):
+        entry = InventoryEntry.objects.get(inventory=self.inventory, name=name)
+        return sorted(tag.name for tag in entry.tags.all())
+
+    def test_tags_are_created_once_and_shared(self):
+        power_tools = {"id": "t1", "name": "Power tools", "color": "#FF8800"}
+        result = _import_tree(self.inventory, [_node("i1", "Drill"), _node("i2", "Saw")], {
+            "i1": {"tags": [power_tools, {"id": "t2", "name": "Cordless", "color": "#0a0"}]},
+            "i2": {"tags": [power_tools]},
+        })
+
+        self.assertEqual(result["tags"], 2)
+        self.assertEqual(self._tags("Drill"), ["Cordless", "Power tools"])
+        self.assertEqual(self._tags("Saw"), ["Power tools"])
+        self.assertEqual(
+            {tag.name: tag.color for tag in Tag.objects.filter(inventory=self.inventory)},
+            {"Power tools": "#ff8800", "Cordless": "#00aa00"},
+        )
+
+    def test_an_existing_tag_is_reused_regardless_of_case_and_keeps_its_color(self):
+        existing = Tag.objects.create(inventory=self.inventory, name="Power Tools", color="#123456")
+
+        result = _import_tree(self.inventory, [_node("i1", "Drill")],
+                              {"i1": {"tags": [{"name": "power tools", "color": "#ff8800"}]}})
+
+        self.assertEqual(result["tags"], 0)
+        self.assertEqual(list(InventoryEntry.objects.get(name="Drill").tags.all()), [existing])
+        existing.refresh_from_db()
+        self.assertEqual(existing.color, "#123456")
+
+    def test_an_invalid_color_falls_back_to_the_default(self):
+        _import_tree(self.inventory, [_node("i1", "Drill")], {"i1": {"tags": [{"name": "Red", "color": "red"}]}})
+
+        self.assertEqual(Tag.objects.get(inventory=self.inventory, name="Red").color, "#6b7280")
+
+    def test_locations_get_tags_too(self):
+        _import_tree(self.inventory, [_node("l1", "Garage", "location", [_node("l2", "Shelf", "location")])], {
+            "l1": {"tags": [{"name": "Outside"}]},
+            "l2": {"tags": [{"name": "Outside"}]},
+        })
+
+        self.assertEqual(self._tags("Garage"), ["Outside"])
+        self.assertEqual(self._tags("Shelf"), ["Outside"])
