@@ -520,6 +520,20 @@
     },
     "useExternalBarcodeScanner": "Scanner de codes-barres externe"
   },
+  "modules": {
+    "loans": {
+      "name": "Prêts",
+      "description": "Enregistre les articles et les boîtes prêtés et la date à laquelle ils doivent revenir."
+    },
+    "metrics": {
+      "name": "Métriques Prometheus",
+      "description": "Fournit le nombre d’inventaires, d’entrées, de membres et d’utilisateurs pour Prometheus sur /api/metrics/. Les scrapers se connectent avec une clé d’API."
+    },
+    "publicpage": {
+      "name": "Page publique",
+      "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
+    }
+  },
   "navActions": {
     "area": "zone",
     "box": "boîte",
@@ -672,7 +686,13 @@
       "modules": {
         "description": "Choisissez les modules facultatifs disponibles dans cette instance.",
         "noAvailableModules": "Aucun module facultatif n’est installé.",
-        "title": "Modules"
+        "title": "Modules",
+        "uses": {
+          "entry-card": "Affiche une carte sur les pages des entrées.",
+          "page": "Ajoute sa propre page à la barre latérale.",
+          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
+        },
+        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
       },
       "name": "Nom",
       "newUser": "Nouvel utilisateur",
