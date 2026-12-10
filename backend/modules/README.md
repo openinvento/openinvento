@@ -77,3 +77,37 @@ and lists the slot's `uses` value in its `module.json`.
 The available slots and the props they pass are listed in
 `frontend/src/slots/slot-manager.ts`; `entry-details` is shown on the article,
 box and area pages and in the shelf edit dialog.
+
+A module can also have pages of its own. Register them in the same
+`index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,
+an entry in the main sidebar menu after the areas entry:
+
+```ts
+import { BoxesIcon } from "lucide-react"
+import { registerPage } from "@/slots/slot-manager"
+import MyPage from "./MyPage"
+
+registerPage({
+  module: "<module-name>",
+  path: "<module-name>",
+  component: MyPage,
+  titleKey: "modules.<module-name>.name",
+  sidebar: { icon: BoxesIcon },
+})
+```
+
+The route and the sidebar entry only work while the module is enabled and
+lists `page` in its `module.json`; otherwise the route sends the user to the
+dashboard. A module page can't take over the path of a core page. `titleKey`
+is a translation key for the page title in the header and the sidebar label,
+so both follow the current language.
+
+The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
+since their URLs are printed on labels. One module can handle them before the
+login with `registerScanHandler("<module-name>", MyScanRoute)`, as publicpage
+does to show its public page to visitors who aren't signed in. When it doesn't
+handle a scan, the component renders `<SessionGuard mode="protected" />`, so the
+scan goes on to the entry or the login. Visitors aren't signed in, so the
+frontend can't tell whether the module is enabled: the handler asks the
+module's public API, which answers 404 while the module is disabled. Such a
+module lists `public-page`, which the system check enforces for that API.

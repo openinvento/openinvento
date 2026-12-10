@@ -14,12 +14,13 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { SearchIcon, HomeIcon, DoorClosedIcon, Settings2Icon, MessageCircleQuestionIcon, QrCodeIcon, TextSearchIcon, WarehouseIcon, HandCoinsIcon } from "lucide-react"
+import { SearchIcon, HomeIcon, DoorClosedIcon, Settings2Icon, MessageCircleQuestionIcon, QrCodeIcon, TextSearchIcon, WarehouseIcon } from "lucide-react"
 import { FAVORITES_CHANGED_EVENT, getFavorites, removeFavorite, type Favorite } from "@/utils/favorites"
 import i18n from "@/i18n"
 import { getSidebarData, type SidebarData } from "@/utils/api/general"
 import { inventoryApi, setAvailableInventories, type Area } from "@/utils/api/inventory"
-import { getEnabledModules, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
+import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
+import { getPageRegistrations } from "@/slots/slot-manager"
 
 // This is sample data.
 const data = {
@@ -58,12 +59,6 @@ const data = {
       ),
       isActive: false,
       badge: "10",
-    },
-    {
-      title: i18n.t("sidebar.loans"),
-      url: "/app/loans",
-      icon: <HandCoinsIcon />,
-      isActive: false,
     },
     {
       title: i18n.t("sidebar.codeManagement"),
@@ -183,10 +178,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [favorites, setFavorites] = React.useState<Favorite[]>([])
   const [sidebar, setSidebar] = React.useState<SidebarData | null>(null)
   const [areas, setAreas] = React.useState<Area[]>([])
+  // Enabled modules that list "page" in their module.json.
   const [enabledModules, setEnabledModules] = React.useState<string[]>([])
 
   React.useEffect(() => {
-    const loadModules = () => void getEnabledModules().then(setEnabledModules).catch(() => setEnabledModules([]))
+    const loadModules = () => void getModulesUsing("page").then(setEnabledModules).catch(() => setEnabledModules([]))
     loadModules()
     window.addEventListener(MODULES_CHANGED_EVENT, loadModules)
     return () => window.removeEventListener(MODULES_CHANGED_EVENT, loadModules)
@@ -219,8 +215,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }, [])
 
   /* Auto set isActive based on the current URL location */
-  const dynamicNavMain = data.navMain
-    .filter((item) => item.url !== "/app/loans" || enabledModules.includes("loans"))
+  // Sidebar entries of enabled modules follow the areas entry.
+  const modulePages = getPageRegistrations()
+    .filter(({ module, sidebar }) => sidebar && enabledModules.includes(module))
+    .map(({ path, titleKey, sidebar }) => {
+      const Icon = sidebar!.icon
+      return { title: i18n.t(titleKey), url: `/app/${path}`, icon: <Icon />, isActive: false }
+    })
+  const areasIndex = data.navMain.findIndex((item) => item.url === "/app/areas")
+  const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages, ...data.navMain.slice(areasIndex + 1)]
     .map((item) => ({
     ...item,
     isActive: location.pathname === item.url || (item.url === "/app" && location.pathname === "/app/dashboard")
