@@ -10,6 +10,8 @@ from rest_framework.reverse import reverse
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
 from .models import (
+    CATEGORY_PREFIX_MAX_LENGTH,
+    CODE_CHARACTERS,
     ArticleAttachment,
     ArticleCategory,
     ArticleFieldValue,
@@ -360,11 +362,22 @@ class InventoryScopedSerializer(serializers.ModelSerializer):
 
 class ArticleCategorySerializer(InventoryScopedSerializer):
     category_fields = serializers.SerializerMethodField()
+    # Declared here so lowercase input is accepted and stored in uppercase (validate_prefix).
+    prefix = serializers.CharField(required=False, allow_blank=True)
 
     class Meta:
         model = ArticleCategory
-        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "category_fields")
+        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "category_fields")
         read_only_fields = ("uuid", "identifier", "created_at", "updated_at")
+
+    def validate_prefix(self, value):
+        prefix = value.upper()
+        # isascii: "ß".upper() is "SS", which would otherwise pass.
+        if not value.isascii() or any(character not in CODE_CHARACTERS for character in prefix):
+            raise serializers.ValidationError("Use only the characters 0-9 and A-Z without I, L, O and U.")
+        if len(prefix) > CATEGORY_PREFIX_MAX_LENGTH:
+            raise serializers.ValidationError(f"Use at most {CATEGORY_PREFIX_MAX_LENGTH} characters.")
+        return prefix
 
     def get_category_fields(self, obj):
         fields = CategoryField.objects.filter(inventory=obj.inventory, category=obj)

@@ -325,6 +325,11 @@
     "noInventoryTitle": "Kein Inventar verfügbar",
     "options": "Optionen",
     "optionsPlaceholder": "Durch Kommas getrennte Werte",
+    "prefix": "Präfix für Identifier (optional)",
+    "prefixHint": "Neue Einträge dieser Kategorie bekommen Identifier wie {{example}}. Höchstens 4 Zeichen: 0–9 und A–Z ohne I, L, O und U. Bestehende Identifier bleiben, wie sie sind.",
+    "prefixInvalid": "Höchstens 4 Zeichen: 0–9 und A–Z ohne I, L, O und U.",
+    "prefixLabel": "Präfix für Identifier",
+    "prefixShared": "Wird auch verwendet von: {{names}}. Das geht, aber das Präfix unterscheidet diese Kategorien dann nicht.",
     "title": "Kategorien und Felder"
   },
   "dashboard": {
