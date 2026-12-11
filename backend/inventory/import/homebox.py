@@ -1,6 +1,7 @@
 """Import a HomeBox v0.26+ entity tree into an OpenInvento inventory."""
 
 import os
+import re
 from urllib.parse import urlsplit
 
 import requests
@@ -12,7 +13,13 @@ from django.db import transaction
 from django.utils.text import slugify
 from PIL import Image, UnidentifiedImageError
 
-from ..models import ArticleAttachment, ArticleFieldValue, CategoryField, InventoryEntry
+from ..models import (
+    ArticleAttachment,
+    ArticleFieldValue,
+    CategoryField,
+    InventoryEntry,
+    Tag,
+)
 
 API_TIMEOUT = (5, 60)
 
@@ -53,6 +60,88 @@ def _get_entity_tree(base_url, token):
     if not isinstance(payload, list):
         raise ValueError("HomeBox returned an unsupported entity tree format.")
     return payload
+
+
+ITEM_PAGE_SIZE = 100
+
+
+def _get_items(base_url, token):
+    """Return every item from the paginated item list.
+
+    The entity tree leaves out items without a location, everything inside them and items more
+    than ten levels below a location, so the importer adds those from this list.
+    """
+    items = []
+    page = 1
+    while True:
+        try:
+            response = requests.get(
+                f"{_api_url(base_url)}/v1/entities",
+                params={"page": page, "pageSize": ITEM_PAGE_SIZE},
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=API_TIMEOUT,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except requests.Timeout as exc:
+            raise ValueError("HomeBox did not respond in time.") from exc
+        except (requests.RequestException, ValueError) as exc:
+            raise ValueError("Could not retrieve the HomeBox item list.") from exc
+        batch = payload.get("items") if isinstance(payload, dict) else None
+        if not isinstance(batch, list):
+            raise ValueError("HomeBox returned an unsupported item list format.")
+        items.extend(item for item in batch if isinstance(item, dict))
+        total = payload.get("total")
+        if not batch or not isinstance(total, int) or len(items) >= total:
+            return items
+        page += 1
+
+
+def _tree_nodes(nodes, found=None):
+    """Map the id of every node in the entity tree to the node."""
+    found = {} if found is None else found
+    for node in nodes:
+        if isinstance(node, dict):
+            if node.get("id"):
+                found[node["id"]] = node
+            _tree_nodes(_children(node), found)
+    return found
+
+
+def _add_missing_items(roots, items):
+    """Put the items the tree left out into it, below their parent or at the top level."""
+    known = _tree_nodes(roots)
+    missing = {}
+    for item in items:
+        item_id = item.get("id")
+        if item_id and item_id not in known and item_id not in missing:
+            missing[item_id] = {"id": item_id, "name": item.get("name", ""), "type": "item", "children": []}
+    parent_ids = {}
+    for item in items:
+        parent = item.get("parent")
+        if item.get("id") in missing and isinstance(parent, dict) and parent.get("id"):
+            parent_ids.setdefault(item["id"], parent["id"])
+
+    def in_cycle(item_id):
+        seen = set()
+        while item_id in missing and item_id not in seen:
+            seen.add(item_id)
+            item_id = parent_ids.get(item_id)
+        return item_id in seen
+
+    for item_id, node in missing.items():
+        parent_node = None if in_cycle(item_id) else missing.get(parent_ids.get(item_id)) or known.get(
+            parent_ids.get(item_id)
+        )
+        if parent_node is None:
+            roots.append(node)
+            continue
+        children = _children(parent_node)
+        if children is not parent_node.get("children"):
+            children = list(children)
+            parent_node["children"] = children
+        children.append(node)
+    return roots
 
 
 def _entity_details(base_url, token, entity_id):
@@ -289,6 +378,48 @@ def _entry_type(is_location, parent):
     return "area" if parent is None else "box"
 
 
+HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}){1,2}")
+
+
+def _tag_color(value):
+    """Return a #rrggbb color, or None to keep OpenInvento's default."""
+    value = str(value or "").strip()
+    if not HEX_COLOR.fullmatch(value):
+        return None
+    if len(value) == 4:
+        value = "#" + "".join(character * 2 for character in value[1:])
+    return value.lower()
+
+
+def _entry_tags(inventory, tags, tag_cache):
+    """Return OpenInvento tags for HomeBox tags, created by name once per inventory.
+
+    HomeBox tags can be nested; OpenInvento tags are flat, so each tag keeps its own name only.
+    An existing tag with the same name (in any case) is reused and keeps its color.
+    """
+    if not isinstance(tags, list):
+        return [], 0
+    result, created = [], 0
+    for item in tags:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()[:100]
+        if not name:
+            continue
+        key = name.casefold()
+        tag = tag_cache.get(key)
+        if tag is None:
+            tag = Tag.objects.filter(inventory=inventory, name__iexact=name).first()
+            if tag is None:
+                color = _tag_color(item.get("color"))
+                tag = Tag.objects.create(inventory=inventory, name=name, **({"color": color} if color else {}))
+                created += 1
+            tag_cache[key] = tag
+        if tag not in result:
+            result.append(tag)
+    return result, created
+
+
 def _validation_message(name, exc):
     messages = getattr(exc, "messages", None) or [str(exc)]
     return f'Could not import "{name}": {" ".join(messages)}'
@@ -299,10 +430,13 @@ def import_inventory(inventory, credentials):
     token = credentials.get("token", "")
     if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
         raise ValueError("A HomeBox URL and API token are required.")
-    roots = _get_entity_tree(base_url, token)
+    roots = _add_missing_items(_get_entity_tree(base_url, token), _get_items(base_url, token))
     created = {"area": 0, "box": 0, "article": 0}
+    tag_cache = {}
+    created_tags = 0
 
     def create_tree(nodes, parent=None):
+        nonlocal created_tags
         for node in nodes:
             if not isinstance(node, dict) or not str(node.get("name", "")).strip():
                 continue
@@ -344,6 +478,10 @@ def import_inventory(inventory, credentials):
                             field=category_field,
                             defaults={"value": value, "notify_on_date": False},
                         )
+                tags, new_tags = _entry_tags(inventory, details.get("tags"), tag_cache)
+                created_tags += new_tags
+                if tags:
+                    entry.tags.set(tags)
                 if asset_id and not use_asset_id:
                     asset_field = {"key": "homebox_asset_id", "name": "HomeBox asset ID", "type": "text",
                                    "textValue": asset_id}
@@ -360,4 +498,4 @@ def import_inventory(inventory, credentials):
 
     with transaction.atomic():
         create_tree(roots)
-    return {"created": sum(created.values()), **created}
+    return {"created": sum(created.values()), **created, "tags": created_tags}
