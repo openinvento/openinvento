@@ -1,5 +1,7 @@
-from unittest.mock import patch
+from importlib import import_module
+from unittest.mock import Mock, patch
 
+import requests
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
@@ -16,6 +18,7 @@ def _run_import(inventory, details):
     tree = [{"id": "item-1", "name": "Drill", "type": "item", "quantity": 1}]
     with (
         patch(f"{HOMEBOX}._get_entity_tree", return_value=tree),
+        patch(f"{HOMEBOX}._get_items", return_value=[]),
         patch(f"{HOMEBOX}._entity_details", return_value={"attachments": [], "fields": [], **details}),
     ):
         import_inventory("homebox", inventory, CREDENTIALS)
@@ -82,10 +85,11 @@ def _node(entity_id, name, node_type="item", children=()):
     return {"id": entity_id, "name": name, "type": node_type, "children": list(children)}
 
 
-def _import_tree(inventory, tree, details=None):
+def _import_tree(inventory, tree, details=None, items=()):
     details = details or {}
     with (
         patch(f"{HOMEBOX}._get_entity_tree", return_value=tree),
+        patch(f"{HOMEBOX}._get_items", return_value=list(items)),
         patch(f"{HOMEBOX}._entity_details",
               side_effect=lambda base_url, token, entity_id: {"attachments": [], "fields": [], **details.get(entity_id, {})}),
     ):
@@ -220,3 +224,100 @@ class HomeboxTagTests(TestCase):
 
         self.assertEqual(self._tags("Garage"), ["Outside"])
         self.assertEqual(self._tags("Shelf"), ["Outside"])
+
+
+def _item(entity_id, name, parent_id=None):
+    """An entry of the HomeBox item list; parent is null for an item without a location."""
+    return {"id": entity_id, "name": name, "parent": {"id": parent_id, "name": ""} if parent_id else None}
+
+
+class HomeboxMissingItemTests(TestCase):
+    """The entity tree leaves out items without a location; the item list fills them in."""
+
+    def setUp(self):
+        self.inventory = Inventory.objects.create(name="Home")
+
+    def _entry(self, name):
+        return InventoryEntry.objects.get(inventory=self.inventory, name=name)
+
+    def test_an_item_without_a_location_is_imported_at_the_top_level(self):
+        tree = [_node("loc", "Garage", "location", [_node("drill", "Drill")])]
+        items = [_item("drill", "Drill", "loc"), _item("cable", "Loose cable")]
+        result = _import_tree(self.inventory, tree, items=items)
+
+        cable = self._entry("Loose cable")
+        self.assertEqual((cable.type, cable.parent), ("article", None))
+        self.assertEqual(result["article"], 2)
+        self.assertEqual(InventoryEntry.objects.filter(inventory=self.inventory, name="Drill").count(), 1)
+
+    def test_items_inside_a_missing_item_stay_inside_it(self):
+        items = [_item("bits", "Bit set", "case"), _item("case", "Tool case")]
+        _import_tree(self.inventory, [], items=items)
+
+        self.assertIsNone(self._entry("Tool case").parent)
+        self.assertEqual(self._entry("Bit set").parent, self._entry("Tool case"))
+
+    def test_an_item_missing_below_a_known_node_is_put_there(self):
+        # The tree stops ten levels below a location.
+        drill = {"id": "drill", "name": "Drill", "type": "item", "children": None}
+        tree = [_node("loc", "Garage", "location", [drill])]
+        _import_tree(self.inventory, tree, items=[_item("drill", "Drill", "loc"), _item("bit", "Bit", "drill")])
+
+        self.assertEqual(self._entry("Bit").parent, self._entry("Drill"))
+
+    def test_details_and_tags_are_imported_for_missing_items(self):
+        details = {"cable": {"assetId": "000-007", "tags": [{"name": "Cables", "color": "#123456"}]}}
+        _import_tree(self.inventory, [], details=details, items=[_item("cable", "Loose cable")])
+
+        cable = self._entry("Loose cable")
+        self.assertEqual(cable.identifier, "000-007")
+        self.assertEqual([t.name for t in cable.tags.all()], ["Cables"])
+
+    def test_items_whose_parents_form_a_loop_go_to_the_top_level(self):
+        _import_tree(self.inventory, [], items=[_item("a", "A", "b"), _item("b", "B", "a")])
+
+        self.assertIsNone(self._entry("A").parent)
+        self.assertIsNone(self._entry("B").parent)
+
+
+def _response(payload, status=200):
+    response = Mock(status_code=status)
+    response.json.return_value = payload
+    response.raise_for_status.side_effect = (
+        requests.HTTPError(response=response) if status >= 400 else None
+    )
+    return response
+
+
+class HomeboxItemListTests(TestCase):
+    def setUp(self):
+        self.get_items = import_module(HOMEBOX)._get_items
+
+    def test_all_pages_are_read(self):
+        pages = [
+            _response({"items": [_item(f"a{n}", "A") for n in range(100)], "total": 150}),
+            _response({"items": [_item(f"b{n}", "B") for n in range(50)], "total": 150}),
+        ]
+        with patch(f"{HOMEBOX}.requests.get", side_effect=pages) as get:
+            items = self.get_items("https://homebox.example", "token")
+
+        self.assertEqual(len(items), 150)
+        self.assertEqual([c.kwargs["params"]["page"] for c in get.call_args_list], [1, 2])
+
+    def test_an_empty_page_ends_the_list(self):
+        with patch(f"{HOMEBOX}.requests.get", return_value=_response({"items": [], "total": 5})):
+            self.assertEqual(self.get_items("https://homebox.example", "token"), [])
+
+    def test_a_failed_request_is_reported(self):
+        with (
+            patch(f"{HOMEBOX}.requests.get", return_value=_response({}, status=500)),
+            self.assertRaisesMessage(ValueError, "Could not retrieve the HomeBox item list."),
+        ):
+            self.get_items("https://homebox.example", "token")
+
+    def test_an_unexpected_format_is_reported(self):
+        with (
+            patch(f"{HOMEBOX}.requests.get", return_value=_response([])),
+            self.assertRaisesMessage(ValueError, "HomeBox returned an unsupported item list format."),
+        ):
+            self.get_items("https://homebox.example", "token")
