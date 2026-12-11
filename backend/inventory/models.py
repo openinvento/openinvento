@@ -11,6 +11,8 @@ from django.dispatch import receiver
 from django.utils.text import slugify
 from PIL import Image, UnidentifiedImageError
 
+from openinvento.api_errors import ErrorCode
+
 from .barcodes import BarcodeKind
 
 INVENTORY_ENTRY_TYPE_CONFIG = {
@@ -43,7 +45,9 @@ INVENTORY_ENTRY_TYPE_CONFIG = {
 
 def validate_file_size(value):
     if value.size > settings.MAX_FILE_SIZE:
-        raise ValidationError(f"Die Datei darf maximal {settings.MAX_FILE_SIZE / (1024 * 1024)} MB groß sein.")
+        raise ValidationError(
+            f"The file must not be larger than {settings.MAX_FILE_SIZE / (1024 * 1024):g} MB.", code=ErrorCode.FILE_TOO_LARGE,
+        )
 
 def validate_pure_image(image_file):
     image_file.seek(0)

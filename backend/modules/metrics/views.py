@@ -10,6 +10,7 @@ from account_auth.authentication import (
     StandardOrAPIKeyAuthMixin,
 )
 from account_auth.models import CustomUser
+from account_auth.permissions import is_instance_admin
 from inventory.models import Inventory, InventoryEntry, InventoryEntryType
 from openinvento.instance_notifications import get_current_version
 
@@ -32,9 +33,9 @@ def _metric(name, help_text, samples):
 def render_metrics(user):
     """Instance metrics for superusers; inventory metrics for every inventory the user may see."""
     lines = []
-    inventories = Inventory.objects.all() if user.is_superuser else Inventory.objects.filter(users=user)
+    inventories = Inventory.objects.all() if is_instance_admin(user) else Inventory.objects.filter(users=user)
 
-    if user.is_superuser:
+    if is_instance_admin(user):
         active = CustomUser.objects.filter(is_active=True).count()
         inactive = CustomUser.objects.filter(is_active=False).count()
         lines += _metric("openinvento_build_info", "OpenInvento version.", [({"version": get_current_version()}, 1)])
