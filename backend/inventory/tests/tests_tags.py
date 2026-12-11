@@ -1,10 +1,11 @@
 import json
 
-from rest_framework.test import APIClient
 from django.test import TestCase
+from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser
 from test_support import CREDENTIAL
+
 from ..models import Inventory, InventoryEntry, Tag
 
 
