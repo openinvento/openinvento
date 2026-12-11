@@ -195,6 +195,16 @@ class ScopeEnforcementTests(TestCase):
 		self.assertEqual(set(self.inventory.users.values_list("username", flat=True)), {"owner", "colleague"})
 		self.assertTrue(Inventory.objects.filter(pk=self.inventory.pk, name="Home").exists())
 
+	def test_read_reaches_the_current_user_notifications_and_tags(self):
+		client = self.clients["read"]
+		self.assertEqual(client.get("/api/me/").status_code, 200)
+		self.assertEqual(client.get("/api/notifications/").status_code, 200)
+		self.assertEqual(client.get(f"/api/tags/?inventory={self.inventory.uuid}").status_code, 200)
+		new_tag = {"inventory": str(self.inventory.uuid), "name": "Fragile"}
+		self.assert_scope_error(client.post("/api/tags/", new_tag, format="json"), "write")
+		created = self.clients["write"].post("/api/tags/", new_tag, format="json")
+		self.assertEqual(created.status_code, 201, created.content)
+
 	def test_read_is_also_refused_the_members(self):
 		self.assert_scope_error(self.clients["read"].get(self.members_url), "admin")
 
