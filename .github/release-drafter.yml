@@ -28,7 +28,7 @@ categories:
   - type: 'version-resolver'
     semver-increment: 'major'
     when:
-      label: 'major'
+      label: 'major-version-bump'
   - type: 'version-resolver'
     semver-increment: 'patch'
 change-template: |
