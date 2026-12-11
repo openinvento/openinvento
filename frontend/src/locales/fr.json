@@ -328,6 +328,7 @@
     "prefix": "Préfixe d’identifiant (facultatif)",
     "prefixHint": "Les nouvelles entrées de cette catégorie reçoivent des identifiants comme {{example}}. 4 caractères au maximum : 0-9 et A-Z sans I, L, O ni U. Les identifiants existants ne changent pas.",
     "prefixInvalid": "4 caractères au maximum : 0-9 et A-Z sans I, L, O ni U.",
+    "prefixLabel": "Préfixe d’identifiant",
     "prefixShared": "Également utilisé par : {{names}}. C’est possible, mais le préfixe ne distingue alors plus ces catégories.",
     "title": "Catégories et champs"
   },

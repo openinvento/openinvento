@@ -42,8 +42,9 @@ export function CategoryCard({
               {category.prefix && (
                 <span
                   className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-normal text-muted-foreground"
-                  title={t("categoriesAndFields.prefix")}
+                  title={t("categoriesAndFields.prefixLabel")}
                 >
+                  <span className="sr-only">{t("categoriesAndFields.prefixLabel")}: </span>
                   {category.prefix}
                 </span>
               )}
