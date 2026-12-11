@@ -50,6 +50,7 @@ COPY --from=frontend-build /app/frontend/dist /usr/share/nginx/html
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 
 COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/net_config.py /net_config.py
 RUN chmod +x /entrypoint.sh
 
 ARG APP_VERSION
@@ -57,5 +58,9 @@ ENV APP_VERSION=${APP_VERSION}
 ENV DATA_DIRECTORY=/data
 
 EXPOSE 80
+# The helper calls http://localhost/api/health, which covers IPv4 and IPv6. It sends a Host header
+# from ALLOWED_HOSTS and ignores HTTP_PROXY.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD ["python", "/net_config.py", "healthcheck"]
 
 ENTRYPOINT ["/entrypoint.sh"]
