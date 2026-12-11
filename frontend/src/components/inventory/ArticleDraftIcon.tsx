@@ -1,6 +1,7 @@
 import { Camera, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { ArticleIconPicker, getArticleIcon } from "@/components/inventory/article-icon-picker"
+import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
+import { getArticleIcon } from "@/utils/article-icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"

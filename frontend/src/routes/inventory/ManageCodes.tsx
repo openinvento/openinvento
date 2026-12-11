@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ChevronDown, Printer, ScanBarcode, ScanLine } from "lucide-react"
 
@@ -110,7 +110,7 @@ export default function ManageCodes() {
 		
 
 	// Also after printing with label codes, so codes created for the print show up in the list.
-	function reloadItems() {
+	const reloadItems = useCallback(() => {
 		const reload = ++latestReload.current
 		return loadCodeItems()
 			.then((loaded) => {
@@ -119,11 +119,11 @@ export default function ManageCodes() {
 			})
 			.catch((reason) => setError(reason instanceof Error ? reason.message : t("manageCodes.errors.load")))
 			.finally(() => setIsLoading(false))
-	}
+	}, [t])
 
 	useEffect(() => {
 		void reloadItems()
-	}, [])
+	}, [reloadItems])
 
 	function toggleSelected(uuid: string) {
 		setSelectedIds((current) => {

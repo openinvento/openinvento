@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from ..importers import import_inventory
@@ -74,3 +75,99 @@ class HomeboxBuiltinFieldsTests(TestCase):
         })
 
         self.assertEqual(_values(entry), {"warranty-end": ("date", "2027-01-31")})
+
+
+def _node(entity_id, name, node_type="item", children=()):
+    """A tree node as HomeBox v0.26+ sends it: only id, name, type and children."""
+    return {"id": entity_id, "name": name, "type": node_type, "children": list(children)}
+
+
+def _import_tree(inventory, tree, details=None):
+    details = details or {}
+    with (
+        patch(f"{HOMEBOX}._get_entity_tree", return_value=tree),
+        patch(f"{HOMEBOX}._entity_details",
+              side_effect=lambda base_url, token, entity_id: {"attachments": [], "fields": [], **details.get(entity_id, {})}),
+    ):
+        return import_inventory("homebox", inventory, CREDENTIALS)
+
+
+class HomeboxTreeTests(TestCase):
+    def setUp(self):
+        self.inventory = Inventory.objects.create(name="Home")
+
+    def _entry(self, name):
+        return InventoryEntry.objects.get(inventory=self.inventory, name=name)
+
+    def test_asset_id_description_and_quantity_come_from_the_details(self):
+        _import_tree(self.inventory, [_node("i1", "Drill")],
+                     {"i1": {"assetId": "000-042", "description": "Cordless", "quantity": 3}})
+
+        entry = self._entry("Drill")
+        self.assertEqual((entry.identifier, entry.description, entry.quantity), ("000-042", "Cordless", 3))
+
+    def test_decimal_quantity_is_rounded_down(self):
+        _import_tree(self.inventory, [_node("i1", "Cable")], {"i1": {"quantity": 2.5}})
+
+        self.assertEqual(self._entry("Cable").quantity, 2)
+
+    def test_nested_locations_become_boxes(self):
+        tree = [_node("l1", "Garage", "location", [
+            _node("l2", "Shelf 1", "location", [
+                _node("l3", "Bin A", "location", [_node("i1", "Drill")]),
+            ]),
+        ])]
+
+        result = _import_tree(self.inventory, tree)
+
+        self.assertEqual(result, {"created": 4, "area": 1, "box": 2, "article": 1})
+        self.assertEqual(
+            [(self._entry(name).type, self._entry(name).parent and self._entry(name).parent.name)
+             for name in ("Garage", "Shelf 1", "Bin A", "Drill")],
+            [("area", None), ("box", "Garage"), ("box", "Shelf 1"), ("article", "Bin A")],
+        )
+
+    def test_everything_below_an_item_becomes_an_article(self):
+        tree = [_node("i1", "Toolbox", "item", [_node("l1", "Drawer", "location", [_node("i2", "Screwdriver")])])]
+
+        _import_tree(self.inventory, tree)
+
+        self.assertEqual(self._entry("Drawer").type, "article")
+        self.assertEqual(self._entry("Screwdriver").parent, self._entry("Drawer"))
+
+    def test_a_used_asset_id_is_kept_in_a_field(self):
+        existing = InventoryEntry.objects.create(inventory=self.inventory, name="Existing", type="article",
+                                                 identifier="000-042")
+
+        _import_tree(self.inventory, [_node("i1", "Drill")], {"i1": {"assetId": "000-042"}})
+
+        entry = self._entry("Drill")
+        self.assertNotEqual(entry.identifier, existing.identifier)
+        self.assertEqual(_values(entry), {"homebox_asset_id": ("text", "000-042")})
+
+    def test_the_asset_id_field_does_not_overwrite_a_custom_field_with_the_same_key(self):
+        InventoryEntry.objects.create(inventory=self.inventory, name="Existing", type="article", identifier="000-042")
+
+        _import_tree(self.inventory, [_node("i1", "Drill")], {"i1": {
+            "assetId": "000-042",
+            "fields": [{"name": "homebox_asset_id", "type": "text", "textValue": "custom"}],
+        }})
+
+        self.assertEqual(_values(self._entry("Drill")), {"homebox_asset_id": ("text", "custom")})
+
+    def test_validation_errors_name_the_entry_and_roll_back(self):
+        tree = [_node("i1", "Drill"), _node("i2", "Broken")]
+
+        with (
+            patch.object(InventoryEntry, "full_clean", autospec=True,
+                         side_effect=lambda entry, *args, **kwargs: _fail_for(entry, "Broken")),
+            self.assertRaisesMessage(ValueError, 'Could not import "Broken"'),
+        ):
+            _import_tree(self.inventory, tree)
+
+        self.assertFalse(InventoryEntry.objects.filter(inventory=self.inventory).exists())
+
+
+def _fail_for(entry, name):
+    if entry.name == name:
+        raise ValidationError({"name": ["Invalid."]})

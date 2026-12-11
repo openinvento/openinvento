@@ -268,10 +268,30 @@ def _children(entity):
 
 
 def _quantity(value):
+    """HomeBox stores quantities as decimals; OpenInvento counts whole pieces."""
     try:
-        return int(value)
-    except (TypeError, ValueError):
+        return int(float(value))
+    except (TypeError, ValueError, OverflowError):
         return 1
+
+
+def _entry_type(is_location, parent):
+    """Map a HomeBox entity onto the entry types OpenInvento allows at this place in the tree.
+
+    HomeBox nests locations freely, while an OpenInvento area can't have a parent and only
+    articles may sit inside articles. So a top-level location becomes an area, a location inside
+    another location a box (boxes nest to any depth), and everything below an item an article.
+    """
+    if parent is not None and parent.type == "article":
+        return "article"
+    if not is_location:
+        return "article"
+    return "area" if parent is None else "box"
+
+
+def _validation_message(name, exc):
+    messages = getattr(exc, "messages", None) or [str(exc)]
+    return f'Could not import "{name}": {" ".join(messages)}'
 
 
 def import_inventory(inventory, credentials):
@@ -280,41 +300,64 @@ def import_inventory(inventory, credentials):
     if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
         raise ValueError("A HomeBox URL and API token are required.")
     roots = _get_entity_tree(base_url, token)
-    created = {"area": 0, "article": 0}
+    created = {"area": 0, "box": 0, "article": 0}
 
     def create_tree(nodes, parent=None):
         for node in nodes:
             if not isinstance(node, dict) or not str(node.get("name", "")).strip():
                 continue
+            name = str(node["name"]).strip()[:255]
+            entity_id = node.get("id")
+            # The tree only carries id, name, type and children; everything else, including the
+            # asset ID, description and quantity, comes from the entity's own details.
+            details = _entity_details(base_url, token, entity_id) if entity_id else {}
+            merged = {**node, **details}
             # TreeItem.type uses the entity type label; a HomeBox location is any
             # entity type configured to act as a container, while other nodes are items.
-            node_type = _entity_type(node)
+            entry_type = _entry_type(_entity_type(node) == "area", parent)
+            asset_id = str(merged.get("assetId") or "").strip()[:30]
+            # The asset ID becomes the identifier unless this inventory already uses it, e.g. after
+            # a second import; then it is kept in a field instead of being lost.
+            use_asset_id = bool(asset_id) and not InventoryEntry.objects.filter(
+                inventory=inventory, identifier__iexact=asset_id
+            ).exists()
             entry = InventoryEntry(
                 inventory=inventory,
-                name=str(node["name"]).strip()[:255],
-                identifier=str(node.get("assetId") or "").strip()[:30],
-                type=node_type,
+                name=name,
+                identifier=asset_id if use_asset_id else "",
+                type=entry_type,
                 parent=parent,
-                description=(str(node.get("description") or "").strip()[:750] or None),
-                quantity=max(1, _quantity(node.get("quantity", 1))) if node_type == "article" else 1,
+                description=(str(merged.get("description") or "").strip()[:750] or None),
+                quantity=max(1, _quantity(merged.get("quantity", 1))) if entry_type == "article" else 1,
             )
-            entry.save()
-            created[node_type] += 1
-            entity_id = node.get("id")
-            if entity_id:
-                details = _entity_details(base_url, token, entity_id)
-                _save_attachments(entry, base_url, token, entity_id, details.get("attachments", []))
-                # Built-in identity/purchase metadata is presented in OpenInvento as regular
-                # global fields so it remains visible and editable alongside custom values.
-                details = {**details, "fields": [*(details.get("fields") or []), *_builtin_field_values(details)]}
-                for category_field, value in _prepare_custom_fields(inventory, details):
-                    ArticleFieldValue.objects.update_or_create(
-                        entry=entry,
-                        field=category_field,
-                        defaults={"value": value, "notify_on_date": False},
-                    )
+            try:
+                entry.save()
+                created[entry_type] += 1
+                if details:
+                    _save_attachments(entry, base_url, token, entity_id, details.get("attachments", []))
+                    # Built-in identity/purchase metadata is presented in OpenInvento as regular
+                    # global fields so it remains visible and editable alongside custom values.
+                    details = {**details, "fields": [*(details.get("fields") or []), *_builtin_field_values(details)]}
+                    for category_field, value in _prepare_custom_fields(inventory, details):
+                        ArticleFieldValue.objects.update_or_create(
+                            entry=entry,
+                            field=category_field,
+                            defaults={"value": value, "notify_on_date": False},
+                        )
+                if asset_id and not use_asset_id:
+                    asset_field = {"key": "homebox_asset_id", "name": "HomeBox asset ID", "type": "text",
+                                   "textValue": asset_id}
+                    # get_or_create, so a HomeBox custom field with the same key keeps its own value.
+                    for category_field, value in _prepare_custom_fields(inventory, {"fields": [asset_field]}):
+                        ArticleFieldValue.objects.get_or_create(
+                            entry=entry,
+                            field=category_field,
+                            defaults={"value": value, "notify_on_date": False},
+                        )
+            except DjangoValidationError as exc:
+                raise ValueError(_validation_message(name, exc)) from exc
             create_tree(_children(node), entry)
 
     with transaction.atomic():
         create_tree(roots)
-    return {"created": created["area"] + created["article"], **created}
+    return {"created": sum(created.values()), **created}

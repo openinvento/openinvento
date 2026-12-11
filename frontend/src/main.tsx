@@ -1,6 +1,4 @@
 import { StrictMode } from 'react'
-import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router' // 💡 Wichtig: aus 'react-router' importieren
 import './index.css'
@@ -27,59 +25,15 @@ import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
 import LoansPage from '../modules/loans/LoansPage.tsx'
 import PublicPageScanRoute from '../modules/publicpage/PublicPageScanRoute.tsx'
-import { getEnabledModules, MODULES_CHANGED_EVENT } from './utils/api/modules'
+import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
+import MobileZoomControl from './components/MobileZoomControl.tsx'
 import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
 import ScanCode from './routes/ScanCode.tsx'
 
 // Each module registers its slot components in its own index.ts, see src/slots/slot-manager.ts.
 import.meta.glob('../modules/*/index.ts', { eager: true })
 
-function EnabledModuleRoute({ name, children }: { name: string; children: ReactNode }) {
-  const [enabled, setEnabled] = useState<boolean | null>(null)
-  useEffect(() => {
-    let active = true
-    const loadModules = () => {
-      void getEnabledModules(true)
-        .then((modules) => { if (active) setEnabled(modules.includes(name)) })
-        .catch(() => { if (active) setEnabled(false) })
-    }
-    loadModules()
-    window.addEventListener(MODULES_CHANGED_EVENT, loadModules)
-    return () => { active = false; window.removeEventListener(MODULES_CHANGED_EVENT, loadModules) }
-  }, [name])
-  if (enabled === null) return null
-  return enabled ? children : <Navigate to="/app/dashboard" replace />
-}
 
-function MobileZoomControl() {
-  useEffect(() => {
-    let enabled = localStorage.getItem('disableMobileZoom') !== 'false'
-    let lastTouchEnd = 0
-    const preventPinchZoom = (event: TouchEvent) => {
-    const touchEvent = event as any; 
-      if (enabled && touchEvent.scale !== undefined && touchEvent.scale !== 1) touchEvent.preventDefault()
-    }
-    const preventDoubleTapZoom = (touchEvent: TouchEvent) => {
-      if (!enabled) return
-      const now = Date.now()
-      if (now - lastTouchEnd <= 300) touchEvent.preventDefault()
-      lastTouchEnd = now
-    }
-    
-    const updateSetting = () => { enabled = localStorage.getItem('disableMobileZoom') !== 'false' }
-    document.addEventListener('touchmove', preventPinchZoom, { passive: false })
-    document.addEventListener('touchend', preventDoubleTapZoom, { passive: false })
-    window.addEventListener('storage', updateSetting)
-    window.addEventListener('mobile-zoom-setting-changed', updateSetting)
-    return () => {
-      document.removeEventListener('touchmove', preventPinchZoom)
-      document.removeEventListener('touchend', preventDoubleTapZoom)
-      window.removeEventListener('storage', updateSetting)
-      window.removeEventListener('mobile-zoom-setting-changed', updateSetting)
-    }
-  }, [])
-  return null
-}
 
 
 /* Dark / White mode handling */
