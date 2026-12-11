@@ -312,6 +312,47 @@ class HealthcheckTests(unittest.TestCase):
     def test_falls_back_to_localhost_if_every_name_is_invalid(self):
         self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "bad_host,*,[fe80::1%eth0]"}), "localhost")
 
+    def test_falls_back_to_the_app_url_host_if_no_entry_is_usable(self):
+        """The settings add the APP_URL host to ALLOWED_HOSTS, but a custom list has no localhost."""
+        environ = {"ALLOWED_HOSTS": "bad_host", "APP_URL": "https://inventory.example.com"}
+        self.assertEqual(self.net.health_host(environ), "inventory.example.com")
+        environ = {"ALLOWED_HOSTS": "/path-only", "APP_URL": "inventory.example.com:8080"}
+        self.assertEqual(self.net.health_host(environ), "inventory.example.com")
+        environ = {"ALLOWED_HOSTS": "bad_host", "APP_URL": "http://[2001:db8::1]:8080"}
+        self.assertEqual(self.net.health_host(environ), "[2001:db8::1]")
+
+    def test_falls_back_to_the_app_urls_hosts_after_app_url(self):
+        environ = {"ALLOWED_HOSTS": "bad_host", "APP_URLS": "bad_host,https://lan.example.com"}
+        self.assertEqual(self.net.health_host(environ), "lan.example.com")
+        environ = {"ALLOWED_HOSTS": "bad_host", "APP_URL": "https://bad_name.example.com",
+                   "APP_URLS": "https://lan.example.com"}
+        self.assertEqual(self.net.health_host(environ), "lan.example.com")
+
+    def test_a_usable_allowed_host_wins_over_app_url(self):
+        environ = {"ALLOWED_HOSTS": "bad_host,other.example.com", "APP_URL": "https://inventory.example.com"}
+        self.assertEqual(self.net.health_host(environ), "other.example.com")
+
+    def test_wildcard_keeps_localhost_before_app_url(self):
+        environ = {"ALLOWED_HOSTS": "bad_host,*", "APP_URL": "https://inventory.example.com"}
+        self.assertEqual(self.net.health_host(environ), "localhost")
+
+    def test_default_list_keeps_localhost_even_with_app_url(self):
+        for raw_hosts in (None, ""):
+            with self.subTest(raw_hosts=raw_hosts):
+                environ = {"APP_URL": "https://inventory.example.com"}
+                if raw_hosts is not None:
+                    environ["ALLOWED_HOSTS"] = raw_hosts
+                self.assertEqual(self.net.health_host(environ), "localhost")
+
+    def test_an_empty_custom_list_uses_the_app_url_host(self):
+        """A value such as " , " is a custom list without entries, so Django has no localhost."""
+        environ = {"ALLOWED_HOSTS": " , ", "APP_URL": "https://inventory.example.com"}
+        self.assertEqual(self.net.health_host(environ), "inventory.example.com")
+
+    def test_falls_back_to_localhost_without_a_usable_app_url(self):
+        environ = {"ALLOWED_HOSTS": "bad_host", "APP_URL": "https://bad_name.example.com", "APP_URLS": "*"}
+        self.assertEqual(self.net.health_host(environ), "localhost")
+
     def test_request_ignores_proxy_settings(self):
         opener = self.net.build_health_opener()
         proxy_handlers = [handler for handler in opener.handlers if hasattr(handler, "proxies")]

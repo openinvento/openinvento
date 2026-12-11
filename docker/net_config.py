@@ -159,17 +159,35 @@ def _health_host_from_entry(entry):
     return host
 
 
+def _first_health_host(raw_value):
+    """Return the first usable Host header value of a comma-separated list, or None."""
+    for item in raw_value.split(","):
+        host = _health_host_from_entry(item.strip()) if item.strip() else None
+        if host:
+            return host
+    return None
+
+
 def health_host(environ):
     """Return the Host header for the health check.
 
     A custom ALLOWED_HOSTS list replaces the default one that contains localhost, so the check
     sends the first usable host of that list. Entries without a host name, wildcards and names
     that Django rejects as a request host (for example with an underscore) are skipped.
-    localhost is used only if no usable entry remains.
+    If no entry is usable, localhost is used when the list contains the wildcard `*`, which
+    accepts any host. Otherwise the check falls back to the host of APP_URL, then of APP_URLS,
+    because the settings add those hosts to ALLOWED_HOSTS. localhost is the last resort.
     """
     raw_hosts = environ.get("ALLOWED_HOSTS", "")
-    for item in raw_hosts.split(","):
-        host = _health_host_from_entry(item.strip()) if item.strip() else None
+    host = _first_health_host(raw_hosts)
+    if host:
+        return host
+    # Like _csv_env in the settings: only an unset or empty variable keeps the default list,
+    # which contains localhost. A value such as " , " gives an empty custom list.
+    if not raw_hosts or "*" in (item.strip() for item in raw_hosts.split(",")):
+        return "localhost"
+    for name in ("APP_URL", "APP_URLS"):
+        host = _first_health_host(environ.get(name, ""))
         if host:
             return host
     return "localhost"
