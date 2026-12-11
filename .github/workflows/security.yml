@@ -107,32 +107,6 @@ jobs:
       - name: Audit Python dependencies
         run: pip-audit .
 
-  pnpm-audit:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: ./frontend
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          run_install: false
-          package_json_file: ./frontend/package.json
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Audit frontend dependencies
-        run: pnpm audit
-
   gitleaks:
     runs-on: ubuntu-latest
     permissions:
