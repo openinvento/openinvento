@@ -520,6 +520,20 @@
     },
     "useExternalBarcodeScanner": "External Barcode Scanner"
   },
+  "modules": {
+    "loans": {
+      "name": "Loans",
+      "description": "Records which articles and boxes are lent out and when they are due back."
+    },
+    "metrics": {
+      "name": "Prometheus metrics",
+      "description": "Provides counts of inventories, entries, members and users for Prometheus at /api/metrics/. Scrapers sign in with an API key."
+    },
+    "publicpage": {
+      "name": "Public page",
+      "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item."
+    }
+  },
   "navActions": {
     "area": "area",
     "box": "box",
@@ -672,7 +686,13 @@
       "modules": {
         "description": "Choose which optional modules are available in this instance",
         "noAvailableModules": "No optional modules are installed.",
-        "title": "Modules"
+        "title": "Modules",
+        "uses": {
+          "entry-card": "Shows a card on the pages of entries.",
+          "page": "Adds its own page to the sidebar.",
+          "public-page": "Makes pages or data available to people who are not signed in."
+        },
+        "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?"
       },
       "generalSettings": "General settings",
       "generalSettingsDescription": "Email login and URLs in QR codes.",

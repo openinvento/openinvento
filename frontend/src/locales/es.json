@@ -520,6 +520,20 @@
     },
     "useExternalBarcodeScanner": "Escáner de códigos de barras externo"
   },
+  "modules": {
+    "loans": {
+      "name": "Préstamos",
+      "description": "Registra qué artículos y cajas están prestados y cuándo deben devolverse."
+    },
+    "metrics": {
+      "name": "Métricas de Prometheus",
+      "description": "Ofrece el número de inventarios, entradas, miembros y usuarios para Prometheus en /api/metrics/. Los scrapers inician sesión con una clave de API."
+    },
+    "publicpage": {
+      "name": "Página pública",
+      "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
+    }
+  },
   "navActions": {
     "area": "área",
     "box": "caja",
@@ -672,7 +686,13 @@
       "modules": {
         "description": "Elige qué módulos opcionales están disponibles en esta instancia",
         "noAvailableModules": "No hay módulos opcionales instalados.",
-        "title": "Módulos"
+        "title": "Módulos",
+        "uses": {
+          "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
+          "page": "Añade su propia página a la barra lateral.",
+          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
+        },
+        "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?"
       },
       "name": "Nombre",
       "newUser": "Nuevo usuario",

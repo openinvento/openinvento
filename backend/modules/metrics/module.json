@@ -1,0 +1,5 @@
+{
+  "name": "Prometheus metrics",
+  "description": "Provides counts of inventories, entries, members and users for Prometheus at /api/metrics/. Scrapers sign in with an API key.",
+  "uses": []
+}

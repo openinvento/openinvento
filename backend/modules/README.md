@@ -5,6 +5,50 @@ administrators can enable or disable available modules under Instance Settings.
 `OPENINVENTO_MODULES` provides the initial enabled-module list when the instance
 settings row is first created, for example `OPENINVENTO_MODULES=loans`.
 
+Each module must provide a `module.json` and one `AppConfig` subclass in
+`apps.py`.
+
+## Manifest
+
+`module.json` sits next to `apps.py`. It says what the module is called, what
+it does and which extension points it uses. The instance settings show this
+before an administrator enables the module, and it can be read and checked
+without running the module's code:
+
+```json
+{
+  "name": "Public page",
+  "description": "Shows a contact page to people who scan a label without signing in.",
+  "uses": ["entry-card", "public-page"]
+}
+```
+
+- `name` (required) and `description` are English. The frontend shows the
+  translations from its locale files, `modules.<module-name>.name` and
+  `modules.<module-name>.description`, and falls back to these texts.
+- `uses` lists the extension points: `entry-card` (a card in the
+  `entry-details` slot), `page` (its own page with a sidebar entry) and
+  `public-page` (pages or API endpoints for people who aren't signed in). The
+  instance settings show a fixed sentence for each, and enabling a module with
+  `public-page` asks for confirmation.
+
+The manifest is read strictly: a missing file, unknown keys, unknown `uses`
+values or a missing `name` stop the start with a message that names the module
+and the problem.
+
+Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
+manifest lists the slot's value (`entry-card` for `entry-details`). And a
+Django system check (`modules.E001`) fails if a module's API has a view that
+may be opened without signing in while its manifest doesn't list
+`public-page`. A view passes if its `permission_classes` include one of DRF's
+`IsAuthenticated`, `IsAdminUser`, `DjangoModelPermissions` or
+`DjangoObjectPermissions` (the classes themselves, not subclasses; a module's
+own permission class goes next to one of them). Views that override
+`get_permissions()` and plain Django views count as anonymous, because the
+check can't follow them.
+
+## Django app
+
 Each enabled module must provide one `AppConfig` subclass in `apps.py`.
 Django then loads its models, migrations, admin registrations, and `ready()`
 hooks as it would for any other installed app. A module may provide a
@@ -28,7 +72,8 @@ import MyCard from "./MyCard"
 registerSlot("entry-details", "<module-name>", MyCard)
 ```
 
-`<Slot>` renders the registered components only while the module is enabled.
+`<Slot>` renders the registered components only while the module is enabled
+and lists the slot's `uses` value in its `module.json`.
 The available slots and the props they pass are listed in
 `frontend/src/slots/slot-manager.ts`; `entry-details` is shown on the article,
 box and area pages and in the shelf edit dialog.
