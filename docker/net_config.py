@@ -12,6 +12,7 @@ both. The module uses only the standard library, so it also runs outside the ima
 
 import ipaddress
 import os
+import re
 import socket
 import sys
 import urllib.parse
@@ -26,6 +27,9 @@ PROBE_ADDRESS = "::"
 LOOPBACK_PROBE_ADDRESS = "::1"
 HEALTH_URL = "http://localhost/api/health"
 HEALTH_TIMEOUT = 4
+# The domain part of django.http.request.host_validation_re, which Django applies to the lowercased
+# Host header. A name outside this syntax gets a 400 response even if ALLOWED_HOSTS lists it.
+REQUEST_HOST_RE = re.compile(r"(?:[a-z0-9.-]+|\[[a-f0-9]*:[a-f0-9.:]+\])")
 
 
 def parse_trusted_proxy(entry):
@@ -150,6 +154,8 @@ def _health_host_from_entry(entry):
     host = host.lstrip(".")
     if not host or "*" in host:
         return None
+    if not REQUEST_HOST_RE.fullmatch(host.lower()):
+        return None
     return host
 
 
@@ -157,8 +163,9 @@ def health_host(environ):
     """Return the Host header for the health check.
 
     A custom ALLOWED_HOSTS list replaces the default one that contains localhost, so the check
-    sends the first usable host of that list. Entries without a host name and wildcards are
-    skipped. localhost is used only if no usable entry remains.
+    sends the first usable host of that list. Entries without a host name, wildcards and names
+    that Django rejects as a request host (for example with an underscore) are skipped.
+    localhost is used only if no usable entry remains.
     """
     raw_hosts = environ.get("ALLOWED_HOSTS", "")
     for item in raw_hosts.split(","):

@@ -293,6 +293,25 @@ class HealthcheckTests(unittest.TestCase):
     def test_falls_back_to_localhost_if_no_entry_is_usable(self):
         self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "/path-only,*,[2001:db8::1"}), "localhost")
 
+    def test_skips_names_that_django_rejects_as_request_host(self):
+        """Django answers 400 for these names even if ALLOWED_HOSTS lists them."""
+        for entry in ("bad_host", "inv entory.example.com", "b\u00fccher.example", "[fe80::1%eth0]",
+                      "inventory.example.com\\x"):
+            with self.subTest(entry=entry):
+                self.assertIsNone(self.net._health_host_from_entry(entry))
+                self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": entry}), "localhost")
+
+    def test_uses_the_next_valid_host_after_an_invalid_one(self):
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "bad_host,inventory.example.com"}),
+                         "inventory.example.com")
+        raw_hosts = "bad_host,*,b\u00fccher.example,[2001:db8::1]:8443"
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": raw_hosts}), "[2001:db8::1]")
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "Inventory.Example.COM"}),
+                         "inventory.example.com")
+
+    def test_falls_back_to_localhost_if_every_name_is_invalid(self):
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "bad_host,*,[fe80::1%eth0]"}), "localhost")
+
     def test_request_ignores_proxy_settings(self):
         opener = self.net.build_health_opener()
         proxy_handlers = [handler for handler in opener.handlers if hasattr(handler, "proxies")]
