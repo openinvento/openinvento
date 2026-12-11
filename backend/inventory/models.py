@@ -200,8 +200,15 @@ class InventoryEntry(models.Model):
         # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another
         # category keeps the identifier, because it may already be printed on labels.
         prefix = self.category.prefix if self.category_id and not self.identifier else ""
+        if not self.identifier:
+            # Imported here: label_codes imports this module.
+            from .label_codes import is_valid_label_code
         while not self.identifier:
             code = prefix + generate_random_code(ENTRY_IDENTIFIER_LENGTH)
+            # A one-character prefix gives 8 characters, the length of a label code. A bare scan looks up
+            # label codes first, so a generated identifier must never be a valid one.
+            if is_valid_label_code(code):
+                continue
             if not InventoryEntry.objects.filter(inventory_id=self.inventory_id, identifier=code).exists():
                 self.identifier = code
         self.full_clean() # Run full validation always before saving the model

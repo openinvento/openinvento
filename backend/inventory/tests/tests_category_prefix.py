@@ -8,6 +8,7 @@ from account_auth.models import CustomUser
 from test_support import CREDENTIAL
 
 from ..code_utils import qr_code_value
+from ..label_codes import is_valid_label_code
 from ..models import (
 	CODE_CHARACTERS,
 	ENTRY_IDENTIFIER_LENGTH,
@@ -72,6 +73,18 @@ class CategoryPrefixIdentifierTests(TestCase):
 			entry = self.article(self.tools)
 
 		self.assertEqual(entry.identifier, "WZHJKMNPQ")
+
+	def test_a_generated_identifier_is_never_a_valid_label_code(self):
+		# With a one-character prefix the identifier has the length of a label code, and a bare scan
+		# checks label codes first. "00000000" passes the label code check, "00000001" doesn't.
+		self.assertTrue(is_valid_label_code("00000000"))
+		self.assertFalse(is_valid_label_code("00000001"))
+		single = ArticleCategory.objects.create(inventory=self.inventory, name="Single", prefix="0")
+
+		with patch("inventory.models.generate_random_code", side_effect=["0000000", "0000001"]):
+			entry = self.article(single)
+
+		self.assertEqual(entry.identifier, "00000001")
 
 	def test_two_categories_may_share_a_prefix(self):
 		cables = ArticleCategory.objects.create(inventory=self.inventory, name="Cables", prefix="WZ")
