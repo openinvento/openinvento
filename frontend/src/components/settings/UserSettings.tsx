@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useNavigate } from "react-router"
-import { createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey } from "@/utils/api/settings"
+import { API_KEY_SCOPES, createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey, type APIKeyScope } from "@/utils/api/settings"
 import { Switch } from "@/components/ui/switch"
 import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
@@ -35,6 +35,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
   const [accountSaving, setAccountSaving] = useState(false)
   const [apiKeys, setApiKeys] = useState<APIKey[]>([])
   const [apiKeyName, setApiKeyName] = useState("")
+  const [apiKeyScope, setApiKeyScope] = useState<APIKeyScope>("read")
   const [apiKeyValue, setApiKeyValue] = useState<string | null>(null)
   const [apiKeyError, setApiKeyError] = useState<string | null>(null)
   const [apiKeysLoading, setApiKeysLoading] = useState(true)
@@ -72,7 +73,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
     setApiKeyError(null)
     setApiKeysSaving(true)
     try {
-      const created = await createAPIKey(apiKeyName.trim())
+      const created = await createAPIKey(apiKeyName.trim(), apiKeyScope)
       setApiKeys((current) => [created, ...current])
       setApiKeyValue(created.key)
       setApiKeyName("")
@@ -295,8 +296,19 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
         )}
         <form onSubmit={handleCreateAPIKey} className="mb-4 flex flex-col gap-3 sm:flex-row">
           <Input value={apiKeyName} onChange={(event) => setApiKeyName(event.target.value)} maxLength={50} placeholder={t("settings.apiKeys.namePlaceholder")} required aria-label={t("settings.apiKeys.nameLabel")} />
+          <select
+            value={apiKeyScope}
+            onChange={(event) => setApiKeyScope(event.target.value as APIKeyScope)}
+            aria-label={t("settings.apiKeys.scopeLabel")}
+            className="h-9 rounded-md border bg-background px-3 text-sm"
+          >
+            {API_KEY_SCOPES.map((scope) => (
+              <option key={scope} value={scope}>{t(`settings.apiKeys.scopes.${scope}.name`)}</option>
+            ))}
+          </select>
           <Button type="submit" disabled={apiKeysSaving}>{apiKeysSaving ? t("settings.apiKeys.creating") : t("settings.apiKeys.create")}</Button>
         </form>
+        <p className="mb-4 text-sm text-muted-foreground">{t(`settings.apiKeys.scopes.${apiKeyScope}.description`)}</p>
         <FieldError>{apiKeyError}</FieldError>
         {apiKeysLoading ? <p className="text-sm text-muted-foreground">{t("settings.apiKeys.loading")}</p> : apiKeys.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("settings.apiKeys.empty")}</p>
@@ -307,6 +319,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
                 <div>
                   <p className="font-medium">{key.name} {key.revoked && <span className="text-xs text-muted-foreground">({t("settings.apiKeys.revoked")})</span>}</p>
                   <p className="text-sm text-muted-foreground">{t("settings.apiKeys.prefix", { prefix: key.prefix })}</p>
+                  <p className="text-sm text-muted-foreground">{t("settings.apiKeys.scopeShown", { scope: t(`settings.apiKeys.scopes.${key.scope}.name`) })}</p>
                 </div>
                 {!key.revoked && <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => void handleRenameAPIKey(key)}>{t("settings.apiKeys.rename")}</Button>

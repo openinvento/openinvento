@@ -715,12 +715,12 @@
       "createError": "No se pudo crear la clave de API.",
       "createdOnce": "Copia esta clave ahora. No volverá a mostrarse.",
       "creating": "Creando...",
-      "description": "Usa una clave para acceder a tu inventario mediante la API. Las claves tienen el mismo acceso que tu cuenta.",
-      "menuDescription": "Gestiona las claves API.",
+      "description": "Usa una clave para acceder a tu inventario mediante la API. Una clave tiene como máximo el acceso de tu cuenta. Dale solo el nivel que necesita el script.",
       "dismiss": "Cerrar",
       "empty": "Sin API claves todavía.",
       "loadError": "No se pudo cargar API claves.",
       "loading": "Cargando API claves...",
+      "menuDescription": "Gestiona las claves API.",
       "nameLabel": "Nombre de la clave de API",
       "namePlaceholder": "Nombre de la clave",
       "prefix": "Prefijo de clave: {{prefix}}",
@@ -730,6 +730,22 @@
       "revokeConfirm": "¿Revocar la clave de API {{name}}? Esta acción no se puede deshacer.",
       "revokeError": "No se pudo revocar la clave de API.",
       "revoked": "revocada",
+      "scopeLabel": "Nivel",
+      "scopeShown": "Nivel: {{scope}}",
+      "scopes": {
+        "read": {
+          "name": "Lectura",
+          "description": "Puede leer entradas, buscar, exportar y consultar códigos. No puede cambiar nada."
+        },
+        "write": {
+          "name": "Escritura",
+          "description": "También puede crear, cambiar y eliminar entradas, categorías, campos, archivos adjuntos y ajustes de proveedores, así como importar."
+        },
+        "admin": {
+          "name": "Administración",
+          "description": "También puede gestionar los miembros y los ajustes de un inventario, incluido eliminarlo."
+        }
+      },
       "title": "Claves API",
       "updateError": "No se pudo renombrar API clave."
     },

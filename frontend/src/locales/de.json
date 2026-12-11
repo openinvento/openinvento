@@ -715,12 +715,12 @@
       "createError": "API-Schlüssel konnte nicht erstellt werden.",
       "createdOnce": "Kopiere diesen Schlüssel jetzt. Er wird nicht erneut angezeigt.",
       "creating": "Wird erstellt...",
-      "description": "Mit einem Schlüssel kannst du über die API auf dein Inventar zugreifen. Schlüssel haben dieselben Berechtigungen wie dein Konto.",
-      "menuDescription": "API-Schlüssel verwalten.",
+      "description": "Mit einem Schlüssel kannst du über die API auf dein Inventar zugreifen. Ein Schlüssel hat höchstens die Berechtigungen deines Kontos. Gib ihm nur die Stufe, die das Skript braucht.",
       "dismiss": "Schließen",
       "empty": "Noch keine API-Schlüssel vorhanden.",
       "loadError": "API-Schlüssel konnten nicht geladen werden.",
       "loading": "API-Schlüssel werden geladen...",
+      "menuDescription": "API-Schlüssel verwalten.",
       "nameLabel": "Name des API-Schlüssels",
       "namePlaceholder": "Name des Schlüssels",
       "prefix": "Schlüsselpräfix: {{prefix}}",
@@ -730,6 +730,22 @@
       "revokeConfirm": "API-Schlüssel {{name}} widerrufen? Dies kann nicht rückgängig gemacht werden.",
       "revokeError": "API-Schlüssel konnte nicht widerrufen werden.",
       "revoked": "widerrufen",
+      "scopeLabel": "Stufe",
+      "scopeShown": "Stufe: {{scope}}",
+      "scopes": {
+        "read": {
+          "name": "Lesen",
+          "description": "Kann Einträge lesen, suchen, exportieren und Codes nachschlagen. Kann nichts ändern."
+        },
+        "write": {
+          "name": "Schreiben",
+          "description": "Kann zusätzlich Einträge, Kategorien, Felder, Anhänge und Anbieter-Einstellungen anlegen, ändern und löschen sowie importieren."
+        },
+        "admin": {
+          "name": "Verwalten",
+          "description": "Zusätzlich erlaubt: die Verwaltung der Mitglieder und der Einstellungen eines Inventars, einschließlich des Löschens."
+        }
+      },
       "title": "API-Schlüssel",
       "updateError": "API-Schlüssel konnte nicht umbenannt werden."
     },

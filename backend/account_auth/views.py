@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from inventory.serializers import InventorySerializer
 
+from .api_key_scopes import INVALID_SCOPE_CODE, READ_WRITE, SCOPES, ApiKeyScope
 from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
@@ -189,6 +190,7 @@ class GetCSRFTokenView(APIView):
         return Response({'detail': 'CSRF cookie set'})
 
 class MeView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.AllowAny,)
 
     def get(self, request):
@@ -221,6 +223,7 @@ class SidebarView(APIView):
 
 
 class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -229,6 +232,7 @@ class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = READ_WRITE
     permission_classes = (permissions.IsAuthenticated,)
 
     def patch(self, request, notification_uuid):
@@ -244,6 +248,11 @@ class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
         return Response(NotificationSerializer(notification).data)
 
 
+def invalid_scope_response():
+    message = f"The scope must be one of: {', '.join(SCOPES)}."
+    return Response({"scope": message, "detail": message, "code": INVALID_SCOPE_CODE}, status=status.HTTP_400_BAD_REQUEST)
+
+
 class APIKeyListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -257,6 +266,7 @@ class APIKeyListView(APIView):
             "created": key.created,
             "expiry_date": key.expiry_date,
             "revoked": key.revoked,
+            "scope": key.scope,
         }
 
     def get(self, request):
@@ -269,7 +279,11 @@ class APIKeyListView(APIView):
             return Response({"name": "A name is required."}, status=status.HTTP_400_BAD_REQUEST)
         if len(name) > 50:
             return Response({"name": "Name must be 50 characters or fewer."}, status=status.HTTP_400_BAD_REQUEST)
-        api_key, key = UserAPIKey.objects.create_key(name=name, user=request.user)
+        # Without a scope the key gets "write", so that scripts that create keys keep working.
+        scope = request.data.get("scope", ApiKeyScope.WRITE)
+        if scope not in SCOPES:
+            return invalid_scope_response()
+        api_key, key = UserAPIKey.objects.create_key(name=name, user=request.user, scope=scope)
         return Response({**self.serialize(api_key), "key": key}, status=status.HTTP_201_CREATED)
 
 
@@ -280,13 +294,21 @@ class APIKeyDetailView(APIView):
         return get_object_or_404(UserAPIKey, prefix=key_id, user=request.user)
 
     def patch(self, request, key_id):
-        """ Update the name of an existing API key."""
+        """ Update the name and the scope of an existing API key."""
         api_key = self.get_key(request, key_id)
-        name = str(request.data.get("name", "")).strip()
-        if not name or len(name) > 50:
-            return Response({"name": "Name must contain 1 to 50 characters."}, status=status.HTTP_400_BAD_REQUEST)
-        api_key.name = name
-        api_key.save(update_fields=("name",))
+        changed = []
+        if "scope" in request.data:
+            if request.data["scope"] not in SCOPES:
+                return invalid_scope_response()
+            api_key.scope = request.data["scope"]
+            changed.append("scope")
+        if "name" in request.data or not changed:
+            name = str(request.data.get("name", "")).strip()
+            if not name or len(name) > 50:
+                return Response({"name": "Name must contain 1 to 50 characters."}, status=status.HTTP_400_BAD_REQUEST)
+            api_key.name = name
+            changed.append("name")
+        api_key.save(update_fields=changed)
         return Response(APIKeyListView.serialize(api_key))
 
     def delete(self, request, key_id):

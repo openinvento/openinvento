@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 
 from .models import Loan
@@ -11,6 +12,7 @@ from .serializers import LoanSerializer
 
 
 class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+    api_key_scope = READ_WRITE
     serializer_class = LoanSerializer
     permission_classes = (IsAuthenticated,)
 
