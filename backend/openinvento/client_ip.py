@@ -40,7 +40,12 @@ def parse_forwarded_address(text):
 
 
 def _is_port(text):
-    return bool(text) and text.isascii() and text.isdigit() and int(text) <= 65535
+    if not (text and text.isascii() and text.isdigit()):
+        return False
+    # Check the length before int(): a value with thousands of digits would make int() raise.
+    # Leading zeros are dropped first, so 0080 stays the same port as 80.
+    digits = text.lstrip("0") or "0"
+    return len(digits) <= 5 and int(digits) <= 65535
 
 
 def rate_limit_key(value):

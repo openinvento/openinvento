@@ -25,6 +25,8 @@ class ForwardedAddressTests(SimpleTestCase):
 		cases = {
 			"203.0.113.5": "203.0.113.5",
 			"203.0.113.5:8080": "203.0.113.5",
+			"203.0.113.5:000080": "203.0.113.5",
+			"203.0.113.5:" + "0" * 5000 + "80": "203.0.113.5",
 			"2001:db8::1": "2001:db8::1",
 			"[2001:db8::1]": "2001:db8::1",
 			"[2001:db8::1]:443": "2001:db8::1",
@@ -40,7 +42,8 @@ class ForwardedAddressTests(SimpleTestCase):
 		self.assertEqual(client_ip.parse_forwarded_address("::ffff:203.0.113.5"), ipaddress.ip_address("203.0.113.5"))
 
 	def test_returns_none_for_anything_else(self):
-		for text in ("", "unknown", "example.com", "203.0.113.256", "[2001:db8::1", "2001:db8::1%eth0", "1.2.3.4:abc"):
+		for text in ("", "unknown", "example.com", "203.0.113.256", "[2001:db8::1", "2001:db8::1%eth0", "1.2.3.4:abc",
+				"1.2.3.4:" + "9" * 5000, "[2001:db8::1]:" + "9" * 5000):
 			with self.subTest(text=text):
 				self.assertIsNone(client_ip.parse_forwarded_address(text))
 
@@ -71,6 +74,11 @@ class RateLimitKeyTests(SimpleTestCase):
 	def test_an_unparsable_value_is_kept_unchanged(self):
 		self.assertEqual(client_ip.rate_limit_key("unknown"), "unknown")
 		self.assertIsNone(client_ip.rate_limit_key(None))
+
+	def test_an_oversized_port_is_kept_unchanged(self):
+		# More digits than int() converts by default must not raise ValueError.
+		value = "203.0.113.5:" + "9" * 5000
+		self.assertEqual(client_ip.rate_limit_key(value), value)
 
 
 class ThrottlePerPrefixTests(TestCase):
