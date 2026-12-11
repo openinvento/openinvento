@@ -9,9 +9,13 @@ from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, A5, LETTER
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from .label_codes import format_label_code
+from .labels import FONT_PATH, unprintable_characters
 
 
 # Characters a QR code stores in alphanumeric mode (5.5 bits each instead of 8). It has no lowercase.
@@ -88,6 +92,33 @@ def printed_code(item, content: str = CONTENT_IDENTIFIER, grouping: str | None =
     return item.identifier
 
 
+PDF_NAME_MARGIN = 6
+# The name is drawn in the font of the tape labels. The registry is process-wide, and registering a name again replaces it.
+PDF_NAME_FONT_NAME = "OpenInventoNameFont"
+pdfmetrics.registerFont(TTFont(PDF_NAME_FONT_NAME, str(FONT_PATH)))
+PDF_NAME_FONT = (PDF_NAME_FONT_NAME, 10)
+# Layout of a label cell: the name's distance from the top, the QR code's side and the barcode's position and height.
+PDF_NAME_TOP_OFFSET = 20
+PDF_CODE_SCALE = 0.62
+PDF_BARCODE_BOTTOM = 0.25
+PDF_BARCODE_HEIGHT = 0.38
+ELLIPSIS = "…"
+def fit_name(text: str, font_name: str, font_size: float, max_width: float) -> str:
+    """The name that fits max_width: whitespace collapsed, shortened with an ellipsis."""
+    text = " ".join(text.split())
+    if stringWidth(text, font_name, font_size) <= max_width:
+        return text
+    # The width of text[:n] + ellipsis never shrinks as n grows, so the longest prefix that fits can be bisected.
+    low, high = 0, len(text)
+    best = None
+    while low <= high:
+        middle = (low + high) // 2
+        candidate = text[:middle].rstrip() + ELLIPSIS
+        if stringWidth(candidate, font_name, font_size) <= max_width:
+            best, low = candidate, middle + 1
+        else:
+            high = middle - 1
+    return best or ""
 def generate_codes_pdf(
     selected_items,
     code_type: str,
@@ -97,7 +128,9 @@ def generate_codes_pdf(
     use_urls: bool = False,
     content: str = CONTENT_IDENTIFIER,
     grouping: str | None = None,
+    name: bool = True,
 ) -> BytesIO:
+    # name: print the name shortened to the cell. A name the font can't draw is left out.
     page_sizes = {"a4": A4, "a5": A5, "letter": LETTER}
     page_width, page_height = page_sizes[size]
     columns, rows = (2, 4) if layout == "horizontal" else (4, 2)
@@ -119,8 +152,12 @@ def generate_codes_pdf(
         pdf.setStrokeColor(colors.lightgrey)
         pdf.rect(origin_x, origin_y, cell_width, cell_height)
         pdf.setFillColor(colors.black)
-        pdf.setFont("Helvetica-Bold", 10)
-        pdf.drawCentredString(origin_x + cell_width / 2, origin_y + cell_height - 20, str(label)[:32])
+        shown = ""
+        if name and not unprintable_characters(str(label)):
+            shown = fit_name(str(label), *PDF_NAME_FONT, cell_width - 2 * PDF_NAME_MARGIN)
+        if shown:
+            pdf.setFont(*PDF_NAME_FONT)
+            pdf.drawCentredString(origin_x + cell_width / 2, origin_y + cell_height - PDF_NAME_TOP_OFFSET, shown)
         pdf.setFont("Helvetica", 7)
         pdf.drawCentredString(origin_x + cell_width / 2, origin_y + 10, f"{object_type}: {printed_code(item, content, grouping)}")
 
@@ -129,7 +166,7 @@ def generate_codes_pdf(
             bounds = code.getBounds()
             code_width = bounds[2] - bounds[0]
             code_height = bounds[3] - bounds[1]
-            drawing_size = min(cell_width * 0.62, cell_height * 0.62)
+            drawing_size = min(cell_width, cell_height) * PDF_CODE_SCALE
             drawing = Drawing(
                 drawing_size,
                 drawing_size,
@@ -146,10 +183,10 @@ def generate_codes_pdf(
             code = createBarcodeDrawing(
                 "Code128",
                 value=barcode_value(item, content),
-                barHeight=cell_height * 0.38,
+                barHeight=cell_height * PDF_BARCODE_HEIGHT,
                 barWidth=1.0,
             )
-            renderPDF.draw(code, pdf, origin_x + (cell_width - code.width) / 2, origin_y + cell_height * 0.25)
+            renderPDF.draw(code, pdf, origin_x + (cell_width - code.width) / 2, origin_y + cell_height * PDF_BARCODE_BOTTOM)
 
     pdf.save()
     pdf_buffer.seek(0)

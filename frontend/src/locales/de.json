@@ -485,7 +485,11 @@
     "errors": {
       "generate": "Codes konnten nicht erstellt werden.",
       "load": "Inventarelemente konnten nicht geladen werden.",
-      "selectItem": "Wähle zuerst mindestens ein Element aus."
+      "selectItem": "Wähle zuerst mindestens ein Element aus.",
+      "label": "Etiketten konnten nicht erstellt werden.",
+      "tooManyLabels": "Höchstens {{max}} Etiketten auf einmal. Ausgewählt sind {{count}} Einträge.",
+      "label_name_unprintable": "Der Name enthält Zeichen, die die Etikettenschrift nicht darstellen kann: {{characters}}",
+      "invalid_parameter": "Die Anfrage enthält eine ungültige Option."
     },
     "externalScanner": {
       "close": "Scanner schließen",
@@ -518,7 +522,45 @@
       "box": "Kiste",
       "shelf": "Regal"
     },
-    "useExternalBarcodeScanner": "Externer Barcodescanner"
+    "useExternalBarcodeScanner": "Externer Barcodescanner",
+    "output": "Ausgabe",
+    "outputs": {
+      "sheet": "Etikettenbogen (PDF)",
+      "tape": "Etikett für Etikettendrucker (PNG)"
+    },
+    "labelMedia": "Band",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelLayout": "Etikett-Layout",
+    "labelLayouts": {
+      "large": {
+        "name": "Großer Code",
+        "description": "QR-Code über die ganze Bandbreite, Code gedreht daneben"
+      },
+      "compact": {
+        "name": "Kompakt",
+        "description": "Kleinerer QR-Code, Code darunter"
+      },
+      "narrow": {
+        "name": "Nebeneinander",
+        "description": "QR-Code über die Bandbreite, Code aufrecht daneben in zwei Zeilen"
+      }
+    },
+    "labelDetails": "{{length}} mm lang · Fehlerkorrektur {{level}}",
+    "labelPreview": "Vorschau für {{identifier}}",
+    "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
+    "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
+    "printName": "Namen des Eintrags drucken",
+    "printNameHint": "Das Etikett wird für den Namen länger, höchstens zwei Zeilen.",
+    "printNameSheetHint": "Der Name wird über dem Code in der Etikettenschrift gedruckt und mit … gekürzt, wenn er nicht passt. Ein Name mit Zeichen, die die Schrift nicht darstellen kann, wird weggelassen.",
+    "nameWarningTitle": "Einige Namen lassen sich nicht drucken",
+    "nameWarningBody_one": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewähltem Eintrag darstellen. Sein Name fehlt auf dem Bogen, der Code wird trotzdem gedruckt.",
+    "nameWarningBody_other": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewählten Einträgen darstellen. Ihre Namen fehlen auf dem Bogen, die Codes werden trotzdem gedruckt.",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "und {{count}} weitere",
+    "nameWarningContinue": "Weiter",
+    "nameWarningCancel": "Abbrechen",
+    "labelHint": "Das Bild hat die {{dpi}} dpi des Druckers. Drucke es mit 100 % auf {{width}}-mm-Band, zum Beispiel mit der Software des Druckers.",
+    "downloadLabels": "Etiketten herunterladen"
   },
   "navActions": {
     "area": "Bereich",

@@ -485,7 +485,11 @@
     "errors": {
       "generate": "No se pudieron generar los códigos.",
       "load": "No se pudieron cargar los elementos del inventario.",
-      "selectItem": "Selecciona al menos un elemento primero."
+      "selectItem": "Selecciona al menos un elemento primero.",
+      "label": "No se pudieron crear las etiquetas.",
+      "tooManyLabels": "Como máximo {{max}} etiquetas a la vez. Hay {{count}} elementos seleccionados.",
+      "label_name_unprintable": "El nombre tiene caracteres que la fuente de la etiqueta no puede dibujar: {{characters}}",
+      "invalid_parameter": "La solicitud tiene una opción no válida."
     },
     "externalScanner": {
       "close": "Cerrar el escáner",
@@ -518,7 +522,45 @@
       "box": "Caja",
       "shelf": "Estante"
     },
-    "useExternalBarcodeScanner": "Escáner de códigos de barras externo"
+    "useExternalBarcodeScanner": "Escáner de códigos de barras externo",
+    "output": "Salida",
+    "outputs": {
+      "sheet": "Hoja de etiquetas (PDF)",
+      "tape": "Etiqueta para impresoras de etiquetas (PNG)"
+    },
+    "labelMedia": "Cinta",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelLayout": "Diseño de la etiqueta",
+    "labelLayouts": {
+      "large": {
+        "name": "Código grande",
+        "description": "Código QR a todo el ancho de la cinta, código girado al lado"
+      },
+      "compact": {
+        "name": "Compacto",
+        "description": "Código QR más pequeño, código debajo"
+      },
+      "narrow": {
+        "name": "Lado a lado",
+        "description": "Código QR a lo ancho de la cinta, código derecho al lado en dos líneas"
+      }
+    },
+    "labelDetails": "{{length}} mm de largo · corrección de errores {{level}}",
+    "labelPreview": "Vista previa de {{identifier}}",
+    "labelPreviewEmpty": "Selecciona un elemento para ver una vista previa.",
+    "labelPreviewSampleCode": "El código de etiqueta se crea en la primera descarga; hasta entonces la vista previa muestra un código de ejemplo.",
+    "printName": "Imprimir el nombre de la entrada",
+    "printNameHint": "La etiqueta se alarga para el nombre, como máximo dos líneas.",
+    "printNameSheetHint": "El nombre se imprime sobre el código con la fuente de la etiqueta y se acorta con … si no cabe. Un nombre con caracteres que la fuente no puede dibujar se omite.",
+    "nameWarningTitle": "Algunos nombres no se pueden imprimir",
+    "nameWarningBody_one": "La fuente de la etiqueta no puede dibujar todos los caracteres de {{count}} entrada seleccionada. Su nombre se omite en la hoja, el código se imprime igualmente.",
+    "nameWarningBody_other": "La fuente de la etiqueta no puede dibujar todos los caracteres de {{count}} entradas seleccionadas. Sus nombres se omiten en la hoja, los códigos se imprimen igualmente.",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "y {{count}} más",
+    "nameWarningContinue": "Continuar",
+    "nameWarningCancel": "Cancelar",
+    "labelHint": "La imagen tiene los {{dpi}} ppp de la impresora. Imprímela al 100 % en cinta de {{width}} mm, por ejemplo con el software de la impresora.",
+    "downloadLabels": "Descargar etiquetas"
   },
   "navActions": {
     "area": "área",

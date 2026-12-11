@@ -295,6 +295,46 @@ class APIKeyManagementTests(TestCase):
 		self.assertEqual(response.status_code, 400)
 		self.assertEqual(response.data['uuids'], [str(other_area.uuid)])
 
+	def test_api_key_can_generate_code_pdf_with_the_name(self):
+		_, secret = self.create_key()
+		self.authenticate_with_key(secret)
+
+		response = self.client.post('/api/codes/pdf/', {'uuids': [str(self.area.uuid)], 'name': True}, format='json')
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response['Content-Type'], 'application/pdf')
+
+	def test_api_key_cannot_print_the_name_of_other_entries(self):
+		_, secret = self.create_key()
+		self.authenticate_with_key(secret)
+		other_area = InventoryEntry.objects.get(inventory=self.other_inventory)
+
+		response = self.client.post('/api/codes/pdf/', {'uuids': [str(other_area.uuid)], 'name': True}, format='json')
+
+		self.assertEqual(response.status_code, 400)
+		self.assertEqual(response.data['uuids'], [str(other_area.uuid)])
+
+	def test_api_key_can_check_which_names_cannot_be_printed(self):
+		_, secret = self.create_key()
+		self.authenticate_with_key(secret)
+		InventoryEntry.objects.filter(pk=self.area.pk).update(name='東京')
+
+		response = self.client.post('/api/codes/pdf/', {'uuids': [str(self.area.uuid)], 'check_only': True}, format='json')
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.json(), {'unprintable': [{'uuid': str(self.area.uuid), 'name': '東京', 'characters': '東京'}]})
+
+	def test_api_key_cannot_check_the_names_of_other_entries(self):
+		_, secret = self.create_key()
+		self.authenticate_with_key(secret)
+		other_area = InventoryEntry.objects.get(inventory=self.other_inventory)
+
+		response = self.client.post('/api/codes/pdf/', {'uuids': [str(other_area.uuid)], 'check_only': True}, format='json')
+
+		self.assertEqual(response.status_code, 400)
+		self.assertEqual(response.data['uuids'], [str(other_area.uuid)])
+		self.assertNotIn('unprintable', response.json())
+
 	def test_revoked_api_key_cannot_export_or_generate_code_pdf(self):
 		revoked_key, secret = self.create_key(name='revoked')
 		revoked_key.revoked = True

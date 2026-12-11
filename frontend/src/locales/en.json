@@ -485,7 +485,11 @@
     "errors": {
       "generate": "Unable to generate the codes.",
       "load": "Unable to load inventory items.",
-      "selectItem": "Select at least one item first."
+      "selectItem": "Select at least one item first.",
+      "label": "Unable to create the labels.",
+      "tooManyLabels": "At most {{max}} labels at once. {{count}} items are selected.",
+      "label_name_unprintable": "The name has characters the label font can't draw: {{characters}}",
+      "invalid_parameter": "The request has an invalid option."
     },
     "externalScanner": {
       "close": "Close scanner",
@@ -518,7 +522,45 @@
       "box": "Box",
       "shelf": "Shelf"
     },
-    "useExternalBarcodeScanner": "External Barcode Scanner"
+    "useExternalBarcodeScanner": "External Barcode Scanner",
+    "output": "Output",
+    "outputs": {
+      "sheet": "Sheet of labels (PDF)",
+      "tape": "Label for label printers (PNG)"
+    },
+    "labelMedia": "Tape",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelLayout": "Label layout",
+    "labelLayouts": {
+      "large": {
+        "name": "Large code",
+        "description": "QR code across the full tape width, code turned beside it"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Smaller QR code, code below it"
+      },
+      "narrow": {
+        "name": "Side by side",
+        "description": "QR code across the tape, code upright beside it in two lines"
+      }
+    },
+    "labelDetails": "{{length}} mm long · error correction {{level}}",
+    "labelPreview": "Preview of {{identifier}}",
+    "labelPreviewEmpty": "Select an item to see a preview.",
+    "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
+    "printName": "Print the entry's name",
+    "printNameHint": "The label gets longer for the name, up to two lines.",
+    "printNameSheetHint": "The name is printed above the code, in the label font, and shortened with … if it doesn't fit. A name with characters the font can't draw is left out.",
+    "nameWarningTitle": "Some names can't be printed",
+    "nameWarningBody_one": "The label font can't draw all characters of {{count}} selected entry. Its name is left out of the sheet, the code is still printed.",
+    "nameWarningBody_other": "The label font can't draw all characters of {{count}} selected entries. Their names are left out of the sheet, the codes are still printed.",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "and {{count}} more",
+    "nameWarningContinue": "Continue",
+    "nameWarningCancel": "Cancel",
+    "labelHint": "The image has the printer's {{dpi}} dpi. Print it at 100 % on {{width}} mm tape, for example with the printer's own software.",
+    "downloadLabels": "Download labels"
   },
   "navActions": {
     "area": "area",
