@@ -39,8 +39,10 @@ def health_view(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def modules_view(request):
-    """Return the optional modules enabled on this instance."""
-    return Response({"modules": InstanceSettings.get_solo().enabled_modules})
+    """Return the optional modules enabled on this instance and the extension points each one uses."""
+    enabled = InstanceSettings.get_solo().enabled_modules
+    uses = {module.name: list(module.manifest.uses) for module in get_available_modules() if module.name in enabled}
+    return Response({"modules": enabled, "uses": uses})
 
 
 # General Endpoints for instance settings
@@ -137,6 +139,16 @@ class InstanceBackupView(APIView):
         return response
 
 
+def _module_details(module):
+    """Name, description and extension points of a module for the module list in the instance settings."""
+    return {
+        "name": module.name,
+        "label": module.manifest.name,
+        "description": module.manifest.description,
+        "uses": list(module.manifest.uses),
+    }
+
+
 class InstanceSettingsView(APIView):
     def get(self, request):
         return Response({
@@ -144,7 +156,7 @@ class InstanceSettingsView(APIView):
             "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
             "enabled_modules": InstanceSettings.get_solo().enabled_modules,
             "available_modules": [
-                {"name": module.name, "label": module.name.replace("_", " ").title()}
+                _module_details(module)
                 for module in get_available_modules()
             ],
         })
@@ -170,7 +182,7 @@ class InstanceSettingsView(APIView):
                 "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
                 "enabled_modules": instance_settings.enabled_modules,
                 "available_modules": [
-                    {"name": module.name, "label": module.name.replace("_", " ").title()}
+                    _module_details(module)
                     for module in get_available_modules()
                 ],
             })

@@ -1,0 +1,8 @@
+{
+  "name": "Public page",
+  "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
+  "uses": [
+    "entry-card",
+    "public-page"
+  ]
+}

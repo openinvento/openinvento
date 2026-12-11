@@ -520,6 +520,20 @@
     },
     "useExternalBarcodeScanner": "Externer Barcodescanner"
   },
+  "modules": {
+    "loans": {
+      "name": "Ausleihen",
+      "description": "Hält fest, welche Artikel und Kisten ausgeliehen sind und wann sie zurückkommen sollen."
+    },
+    "metrics": {
+      "name": "Prometheus-Metriken",
+      "description": "Stellt die Zahl der Inventare, Einträge, Mitglieder und Konten für Prometheus unter /api/metrics/ bereit. Scraper melden sich mit einem API-Schlüssel an."
+    },
+    "publicpage": {
+      "name": "Öffentliche Seite",
+      "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können."
+    }
+  },
   "navActions": {
     "area": "Bereich",
     "box": "Kiste",
@@ -672,7 +686,13 @@
       "modules": {
         "description": "Wähle aus, welche optionalen Module in dieser Instanz verfügbar sind.",
         "noAvailableModules": "Es sind keine optionalen Module installiert.",
-        "title": "Module"
+        "title": "Module",
+        "uses": {
+          "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
+          "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
+          "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich."
+        },
+        "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?"
       },
       "name": "Name",
       "newUser": "Neuer Benutzer",

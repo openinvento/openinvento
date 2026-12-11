@@ -15,17 +15,19 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { useTranslation } from "react-i18next"
+import { findPageRegistration } from "@/slots/slot-manager"
 
 export default function DashboardLayout() {
   const location = useLocation()
   const { t } = useTranslation()
   const pathTitleMap: [string, string][] = [
-    ["/loans", t("sidebar.loans")],
     ["/areas", t("sidebar.areas")],
     ["/articles", t("sidebar.article")],
   ] as const
 
-  const pageName = pathTitleMap.find(([path]) => location.pathname.includes(path))?.[1] || t("sidebar.dashboard")
+  const modulePage = findPageRegistration(location.pathname)
+  const pageName = (modulePage && t(modulePage.titleKey))
+    || pathTitleMap.find(([path]) => location.pathname.includes(path))?.[1] || t("sidebar.dashboard")
 
 
   return (
