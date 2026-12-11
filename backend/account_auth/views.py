@@ -13,7 +13,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from inventory.serializers import InventorySerializer
-from openinvento.api_errors import api_error, invalid_parameter, required_parameter
+from openinvento.api_errors import (
+    ErrorCode,
+    api_error,
+    invalid_parameter,
+    required_parameter,
+)
 
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
@@ -34,10 +39,7 @@ class SignupView(APIView):
     def post(self, request):
         if not settings.ENABLE_SIGNUP or settings.DISABLE_LOCAL_LOGIN:
             # When public signup is disabled, return a 403 Forbidden response with an appropriate error message.
-            return Response(
-                {'error': 'Public signup is disabled for this instance'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            raise api_error(ErrorCode.SIGNUP_DISABLED)
         serializer = SignupSerializer(data=request.data)
         if serializer.is_valid():
             # The serializer will create the user and assign an inventory - When a user is invited to an existing inventory, the inventory can be deleted later when the user accepts the invitation
@@ -63,13 +65,10 @@ class LoginView(APIView):
         password = request.data.get('password')
 
         if not identifier or not password:
-            raise api_error('credentials_required')
+            raise api_error(ErrorCode.CREDENTIALS_REQUIRED)
 
         if '@' in identifier and not InstanceSettings.get_solo().allow_email_login:
-            return Response(
-                {'error': 'Email login is disabled for this instance'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            raise api_error(ErrorCode.EMAIL_LOGIN_DISABLED)
 
         username = identifier
         if '@' in identifier:
@@ -92,7 +91,7 @@ class LoginView(APIView):
                 'user': UserSerializer(user).data
             })
         
-        raise api_error('invalid_credentials')
+        raise api_error(ErrorCode.INVALID_CREDENTIALS)
 
 
 class LoginConfigView(APIView):
@@ -157,9 +156,9 @@ class UserDetailView(APIView):
     def patch(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)
         if user == request.user and request.data.get('is_superuser') is False:
-            raise api_error('cannot_remove_own_admin')
+            raise api_error(ErrorCode.CANNOT_REMOVE_OWN_ADMIN)
         if user.is_superuser and request.data.get('is_superuser') is False and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
-            raise api_error('last_admin_required')
+            raise api_error(ErrorCode.LAST_ADMIN_REQUIRED)
         serializer = AdminUserSerializer(user, data=request.data, partial=True)
         if serializer.is_valid():
             return Response(AdminUserSerializer(serializer.save()).data)
@@ -169,9 +168,9 @@ class UserDetailView(APIView):
     def delete(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)
         if user == request.user:
-            raise api_error('cannot_delete_own_account')
+            raise api_error(ErrorCode.CANNOT_DELETE_OWN_ACCOUNT)
         if user.is_superuser and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
-            raise api_error('last_admin_required')
+            raise api_error(ErrorCode.LAST_ADMIN_REQUIRED)
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

@@ -1,6 +1,6 @@
 # API error format
 
-Every error response below `/api/` is a JSON object with a stable `code`. A client should rely on the code, not on the English text. The list of codes lives in `backend/openinvento/api_errors.py` (`API_ERRORS`), so this page does not repeat it.
+Every error response below `/api/` is a JSON object with a stable `code`. A client should rely on the code, not on the English text. The codes are the members of `ErrorCode` in `backend/openinvento/api_errors.py`, and `API_ERRORS` gives each one its HTTP status and English default text, so this page does not repeat them.
 
 ## Response body
 
@@ -36,8 +36,10 @@ An error without a more specific code gets the code of its HTTP status: `bad_req
 
 ## Adding an error
 
-1. Add the code to `API_ERRORS` with its HTTP status and an English default text.
-2. Raise it in the view: `raise api_error("code")`. Pass `params=` for values a client may need. For a missing or invalid parameter, use `required_parameter(name)` or `invalid_parameter(name, **limits)`.
+1. Add a member to `ErrorCode`, for example `ITEM_LOCKED = "item_locked"`, and an entry for it in `API_ERRORS` with its HTTP status and an English default text. A test checks that both lists match.
+2. Raise it in the view: `raise api_error(ErrorCode.ITEM_LOCKED)`. Pass `params=` for values a client may need. For a missing or invalid parameter, use `required_parameter(name)` or `invalid_parameter(name, **limits)`; for the entry of a single field, `field_error(ErrorCode.ITEM_LOCKED)`.
 3. Test the status and the code, not the English text.
+
+`api_error`, `error_body` and `field_error` accept only `ErrorCode` members. A plain string raises a `TypeError`, and a test fails if a view passes a string literal.
 
 Response texts of the API are always English. A client translates by `code`.

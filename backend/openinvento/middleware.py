@@ -2,7 +2,7 @@
 
 import json
 
-from .api_errors import default_code_for_status, error_body
+from .api_errors import ErrorCode, default_code_for_status, error_body
 
 NEW_KEYS = {"detail", "code", "error", "params", "fields"}
 
@@ -21,7 +21,7 @@ def _body_from_legacy(body, status, retry_after):
     others = {key: value for key, value in body.items() if key not in NEW_KEYS}
     if others and status == 400:
         fields = {key: _field_items(value) for key, value in others.items()}
-        built = error_body("validation_error", text, fields=fields)
+        built = error_body(ErrorCode.VALIDATION_ERROR, text, fields=fields)
     else:
         params = {"retry_after": int(retry_after)} if status == 429 and str(retry_after or "").isdigit() else None
         built = error_body(default_code_for_status(status), text, params=params)

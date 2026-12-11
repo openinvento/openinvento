@@ -12,7 +12,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from rest_framework import exceptions
 from rest_framework.test import APIClient
 
-from account_auth.models import CustomUser
+from account_auth.models import CustomUser, InstanceSettings
 from inventory.models import Inventory, InventoryEntry, validate_file_size
 from inventory.views import InventoryViewSet
 from test_support import CREDENTIAL, SHORT_CREDENTIAL
@@ -20,6 +20,7 @@ from test_support import CREDENTIAL, SHORT_CREDENTIAL
 from ..api_errors import (
 	API_ERRORS,
 	ApiError,
+	ErrorCode,
 	api_error,
 	csrf_failure,
 	error_body,
@@ -56,43 +57,53 @@ class ErrorListTests(SimpleTestCase):
 		self.assertEqual(API_ERRORS["target_unresolvable"].status, 400)
 
 	def test_api_error_uses_the_default_text_and_status(self):
-		error = api_error("last_admin_required")
+		error = api_error(ErrorCode.LAST_ADMIN_REQUIRED)
 		self.assertIsInstance(error, ApiError)
 		self.assertEqual(error.status_code, API_ERRORS["last_admin_required"].status)
 		self.assertEqual(error.detail_text, API_ERRORS["last_admin_required"].detail)
 
 	def test_api_error_accepts_another_text_parameters_and_fields(self):
-		error = api_error("rate_limited", "Slow down.", params={"retry_after": 5}, fields={"name": [{"code": "x", "detail": "y"}]})
+		error = api_error(ErrorCode.RATE_LIMITED, "Slow down.", params={"retry_after": 5}, fields={"name": [{"code": "x", "detail": "y"}]})
 		self.assertEqual(error.detail_text, "Slow down.")
 		self.assertEqual(error.params, {"retry_after": 5})
 		self.assertEqual(error.fields, {"name": [{"code": "x", "detail": "y"}]})
 
-	def test_an_unknown_code_is_rejected(self):
-		with self.assertRaises(KeyError):
-			api_error("this_code_does_not_exist")
+	def test_a_plain_string_is_rejected(self):
+		for code in ("this_code_does_not_exist", "last_admin_required"):
+			with self.subTest(code=code), self.assertRaises(TypeError):
+				api_error(code)
+		with self.assertRaises(TypeError):
+			error_body("not_found")
 
-	def test_every_code_used_in_the_backend_exists_in_the_list(self):
-		pattern = re.compile(r"""(?:api_error|error_body|error_response)\(\s*["']([a-z0-9_]+)["']""")
-		unknown = []
+	def test_every_code_has_an_entry_and_every_entry_a_code(self):
+		self.assertEqual(set(API_ERRORS), set(ErrorCode))
+		for code, entry in API_ERRORS.items():
+			with self.subTest(code=code):
+				self.assertIsInstance(code, ErrorCode)
+				self.assertEqual(entry.code, code)
+
+	def test_the_backend_raises_errors_with_constants_only(self):
+		pattern = re.compile(r"""(?:api_error|error_body|field_error|_enabled_modules_error)\(\s*["']""")
+		hardcoded = []
 		for path in sorted(Path(settings.BASE_DIR).rglob("*.py")):
 			relative = path.relative_to(settings.BASE_DIR)
-			if {"tests", "migrations"}.intersection(relative.parts) or relative.name == "api_errors.py":
+			if {"tests", "migrations", ".venv"}.intersection(relative.parts):
 				continue
-			for code in pattern.findall(path.read_text(encoding="utf-8")):
-				if code not in API_ERRORS:
-					unknown.append(f"{relative}: {code}")
-		self.assertEqual(unknown, [])
+			for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+				if pattern.search(line):
+					hardcoded.append(f"{relative}:{number}")
+		self.assertEqual(hardcoded, [])
 
 
 class ErrorBodyTests(SimpleTestCase):
 	def test_body_has_detail_code_and_the_transition_key(self):
 		self.assertEqual(
-			error_body("not_found"),
+			error_body(ErrorCode.NOT_FOUND),
 			{"detail": API_ERRORS["not_found"].detail, "code": "not_found", "error": API_ERRORS["not_found"].detail},
 		)
 
 	def test_body_carries_parameters_and_fields(self):
-		body = error_body("rate_limited", params={"retry_after": 5}, fields={"a": [{"code": "x", "detail": "y"}]})
+		body = error_body(ErrorCode.RATE_LIMITED, params={"retry_after": 5}, fields={"a": [{"code": "x", "detail": "y"}]})
 		self.assertEqual(body["params"], {"retry_after": 5})
 		self.assertEqual(body["fields"], {"a": [{"code": "x", "detail": "y"}]})
 
@@ -102,7 +113,7 @@ class ExceptionHandlerTests(SimpleTestCase):
 		return exception_handler(exception, {})
 
 	def test_an_api_error_becomes_the_format(self):
-		response = self.handle(api_error("rate_limited", params={"retry_after": 5}))
+		response = self.handle(api_error(ErrorCode.RATE_LIMITED, params={"retry_after": 5}))
 		self.assertEqual(response.status_code, API_ERRORS["rate_limited"].status)
 		self.assertEqual(response.data["code"], "rate_limited")
 		self.assertEqual(response.data["params"], {"retry_after": 5})
@@ -343,6 +354,16 @@ class CodesOfConvertedEndpointsTests(TestCase):
 			response = self.client.get("/api/instance-settings/version-check/")
 		self.assert_error(response, 503, "release_info_unavailable")
 
+	def test_a_disabled_email_login_has_a_code(self):
+		InstanceSettings.objects.update_or_create(pk=1, defaults={"allow_email_login": False})
+		response = APIClient().post("/api/login/", {"identifier": "admin@example.com", "password": CREDENTIAL}, format="json")
+		self.assert_error(response, 403, "email_login_disabled")
+
+	@override_settings(ENABLE_SIGNUP=False)
+	def test_a_disabled_signup_has_a_code(self):
+		response = APIClient().post("/api/signup/", {"username": "new", "password": CREDENTIAL}, format="json")
+		self.assert_error(response, 403, "signup_disabled")
+
 	@override_settings(ALLOW_INVENTORY_USER_INVITES=False)
 	def test_disabled_invites_have_a_code(self):
 		response = self.client.post(f"/api/inventories/{self.inventory.uuid}/members/", {"user_uuid": str(self.member.uuid)}, format="json")
@@ -485,20 +506,20 @@ class OldTopLevelKeysTests(SimpleTestCase):
 		return exception_handler(exception, {}).data
 
 	def test_a_required_parameter_keeps_its_name_at_the_top_level(self):
-		data = self.handle(api_error("parameter_required", params={"parameter": "image"},
+		data = self.handle(api_error(ErrorCode.PARAMETER_REQUIRED, params={"parameter": "image"},
 			fields={"image": [{"code": "parameter_required", "detail": API_ERRORS["parameter_required"].detail}]}))
 		self.assertEqual(data["image"], API_ERRORS["parameter_required"].detail)
 		self.assertEqual(data["fields"]["image"][0]["code"], "parameter_required")
 
 	def test_an_invalid_parameter_keeps_its_name_at_the_top_level(self):
-		data = self.handle(api_error("invalid_parameter", params={"parameter": "name", "max_length": 50},
+		data = self.handle(api_error(ErrorCode.INVALID_PARAMETER, params={"parameter": "name", "max_length": 50},
 			fields={"name": [{"code": "invalid_parameter", "detail": API_ERRORS["invalid_parameter"].detail}]}))
 		self.assertEqual(data["name"], API_ERRORS["invalid_parameter"].detail)
 		self.assertEqual(data["params"], {"parameter": "name", "max_length": 50})
 
 	def test_a_field_named_like_a_key_of_the_format_does_not_replace_it(self):
 		fields = {name: [{"code": "parameter_required", "detail": "x"}] for name in ("code", "detail", "error", "params", "fields")}
-		data = self.handle(api_error("parameter_required", params={"parameter": "code"}, fields=fields))
+		data = self.handle(api_error(ErrorCode.PARAMETER_REQUIRED, params={"parameter": "code"}, fields=fields))
 		self.assertEqual(data["code"], "parameter_required")
 		self.assertEqual(data["detail"], API_ERRORS["parameter_required"].detail)
 		self.assertEqual(data["error"], data["detail"])
@@ -506,12 +527,12 @@ class OldTopLevelKeysTests(SimpleTestCase):
 		self.assertEqual(set(data["fields"]), {"code", "detail", "error", "params", "fields"})
 
 	def test_old_keys_can_be_given_explicitly(self):
-		data = self.handle(api_error("inaccessible_items", params={"uuids": ["a"]}, old_keys={"uuids": ["a"]}))
+		data = self.handle(api_error(ErrorCode.INACCESSIBLE_ITEMS, params={"uuids": ["a"]}, old_keys={"uuids": ["a"]}))
 		self.assertEqual(data["uuids"], ["a"])
 		self.assertEqual(data["params"], {"uuids": ["a"]})
 
 	def test_an_error_without_fields_gets_no_further_keys(self):
-		data = self.handle(api_error("rate_limited", params={"retry_after": 5}))
+		data = self.handle(api_error(ErrorCode.RATE_LIMITED, params={"retry_after": 5}))
 		self.assertEqual(set(data), {"detail", "code", "error", "params"})
 
 	def test_validation_errors_keep_their_lists_at_the_top_level(self):

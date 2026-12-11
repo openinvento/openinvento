@@ -2,7 +2,7 @@
 
 from rest_framework import permissions
 
-from openinvento.api_errors import api_error
+from openinvento.api_errors import ErrorCode, api_error
 
 
 def is_instance_admin(user):
@@ -16,7 +16,7 @@ def is_instance_admin(user):
 
 def instance_admin_required_error():
     """The error for a signed-in user who is no instance administrator."""
-    return api_error("instance_admin_required")
+    return api_error(ErrorCode.INSTANCE_ADMIN_REQUIRED)
 
 
 class IsInstanceAdmin(permissions.BasePermission):
