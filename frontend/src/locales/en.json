@@ -390,7 +390,8 @@
       "serial_number": "Serial number",
       "size": "Size",
       "stock_level": "Inventory level",
-      "warranty_months": "Warranty period in months"
+      "warranty_months": "Warranty period in months",
+      "manufacturer": "Manufacturer"
     },
     "view": {
       "grid": "Grid view",
@@ -592,6 +593,11 @@
       "takePhoto": "Take a photo"
     },
     "open": "Open quick actions"
+  },
+  "errorPage": {
+    "back": "Back to the start page",
+    "message": "Something went wrong.",
+    "title": "Error"
   },
   "save": "Save",
   "saving": "Saving",

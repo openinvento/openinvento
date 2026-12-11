@@ -181,7 +181,7 @@
         "category": "Kategorie",
         "chooseImage": "Bild auswählen",
         "description": "Beschreibung",
-        "icon": "Icon",
+        "icon": "Symbol",
         "identifier": "Kennung",
         "identifierHelp": "Die Kennung hilft dabei, Elemente in deinem Inventar zu identifizieren, und wird hauptsächlich für Barcodes und QR-Codes verwendet.",
         "identifierHelpLabel": "Über Kennungen",
@@ -390,7 +390,8 @@
       "serial_number": "Seriennummer",
       "size": "Größe",
       "stock_level": "Bestandsniveau",
-      "warranty_months": "Garantiezeit in Monaten"
+      "warranty_months": "Garantiezeit in Monaten",
+      "manufacturer": "Hersteller"
     },
     "view": {
       "grid": "Rasteransicht",
@@ -593,6 +594,13 @@
     },
     "open": "Schnellaktionen öffnen"
   },
+  "errorPage": {
+    "back": "Zurück zur Startseite",
+    "message": "Etwas ist schiefgelaufen.",
+    "title": "Fehler"
+  },
+  "save": "Speichern",
+  "saving": "Wird gespeichert",
   "scanCode": {
     "backToDashboard": "Zum Dashboard",
     "loading": "Code wird geöffnet...",

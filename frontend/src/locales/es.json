@@ -181,7 +181,7 @@
         "category": "Categoría",
         "chooseImage": "Elegir imagen",
         "description": "Descripción",
-        "icon": "Icon",
+        "icon": "Icono",
         "identifier": "Identificador",
         "identifierHelp": "El identificador ayuda a identificar elementos de tu inventario y se utiliza principalmente para códigos de barras y códigos QR.",
         "identifierHelpLabel": "Acerca de los identificadores",
@@ -390,7 +390,8 @@
       "serial_number": "Número de serie",
       "size": "Tamaño",
       "stock_level": "nivel de inventario",
-      "warranty_months": "Warranty period en months"
+      "warranty_months": "Periodo de garantía en meses",
+      "manufacturer": "Fabricante"
     },
     "view": {
       "grid": "Vista de cuadrícula",
@@ -556,6 +557,7 @@
     "close": "Cerrar acciones rápidas",
     "createArticle": "Crear artículo",
     "createArticleFromBarcode": "Crear artículo a partir de código de barras.",
+    "title": "Crear un artículo",
     "magicComingSoonMessage": "La importación de artículos con IA llegará pronto.",
     "magicImport": "Importación mágica de artículos",
     "magicImportPage": {
@@ -592,6 +594,13 @@
     },
     "open": "Abrir acciones rápidas"
   },
+  "errorPage": {
+    "back": "Volver a la página de inicio",
+    "message": "Algo salió mal.",
+    "title": "Error"
+  },
+  "save": "Guardar",
+  "saving": "Guardando",
   "scanCode": {
     "backToDashboard": "Ir al panel",
     "loading": "Abriendo el código...",
