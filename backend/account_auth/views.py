@@ -16,11 +16,12 @@ from inventory.serializers import InventorySerializer
 from openinvento.api_errors import (
     ApiError,
     api_error,
+    field_error,
     invalid_parameter,
     required_parameter,
 )
 
-from .api_key_scopes import SCOPES, ApiKeyScope
+from .api_key_scopes import READ_WRITE, SCOPES, ApiKeyScope
 from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
@@ -191,6 +192,7 @@ class GetCSRFTokenView(APIView):
         return Response({'detail': 'CSRF cookie set'})
 
 class MeView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.AllowAny,)
 
     def get(self, request):
@@ -223,6 +225,7 @@ class SidebarView(APIView):
 
 
 class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -231,6 +234,7 @@ class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = READ_WRITE
     permission_classes = (permissions.IsAuthenticated,)
 
     def patch(self, request, notification_uuid):
