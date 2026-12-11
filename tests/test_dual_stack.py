@@ -284,6 +284,15 @@ class HealthcheckTests(unittest.TestCase):
     def test_wildcard_falls_back_to_localhost(self):
         self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "*"}), "localhost")
 
+    def test_skips_unusable_entries_before_the_first_usable_host(self):
+        for raw_hosts in ("/path-only,inventory.example.com", "*,inventory.example.com",
+                          "[2001:db8::1,inventory.example.com", " , /path-only , inventory.example.com"):
+            with self.subTest(raw_hosts=raw_hosts):
+                self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": raw_hosts}), "inventory.example.com")
+
+    def test_falls_back_to_localhost_if_no_entry_is_usable(self):
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "/path-only,*,[2001:db8::1"}), "localhost")
+
     def test_request_ignores_proxy_settings(self):
         opener = self.net.build_health_opener()
         proxy_handlers = [handler for handler in opener.handlers if hasattr(handler, "proxies")]

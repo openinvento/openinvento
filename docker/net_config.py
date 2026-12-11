@@ -135,28 +135,37 @@ def gunicorn_binds(ipv6_loopback):
     return binds
 
 
-def health_host(environ):
-    """Return the Host header for the health check.
-
-    A custom ALLOWED_HOSTS list replaces the default one that contains localhost, so the check
-    sends the first host of that list. Wildcards fall back to localhost.
-    """
-    raw_hosts = environ.get("ALLOWED_HOSTS", "")
-    first = next((item.strip() for item in raw_hosts.split(",") if item.strip()), "")
-    if not first:
-        return "localhost"
+def _health_host_from_entry(entry):
+    """Return the Host header value for one ALLOWED_HOSTS entry, or None if it has no usable name."""
     # Parse the entry like _host_from_url in backend/openinvento/settings_utils.py, which drops the
     # scheme, user info, port, path, query and fragment. Otherwise the check could send a Host
     # value that Django rejects although normal requests pass.
     try:
-        hostname = urllib.parse.urlsplit(first if "://" in first else "//" + first).hostname
+        hostname = urllib.parse.urlsplit(entry if "://" in entry else "//" + entry).hostname
     except ValueError:
-        hostname = None
+        return None
     if not hostname:
-        return "localhost"
+        return None
     host = f"[{hostname}]" if ":" in hostname else hostname
     host = host.lstrip(".")
-    return "localhost" if not host or "*" in host else host
+    if not host or "*" in host:
+        return None
+    return host
+
+
+def health_host(environ):
+    """Return the Host header for the health check.
+
+    A custom ALLOWED_HOSTS list replaces the default one that contains localhost, so the check
+    sends the first usable host of that list. Entries without a host name and wildcards are
+    skipped. localhost is used only if no usable entry remains.
+    """
+    raw_hosts = environ.get("ALLOWED_HOSTS", "")
+    for item in raw_hosts.split(","):
+        host = _health_host_from_entry(item.strip()) if item.strip() else None
+        if host:
+            return host
+    return "localhost"
 
 
 def build_health_opener():
