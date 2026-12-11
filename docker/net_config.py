@@ -12,9 +12,9 @@ both. The module uses only the standard library, so it also runs outside the ima
 
 import ipaddress
 import os
-import re
 import socket
 import sys
+import urllib.parse
 import urllib.request
 
 BACKEND_PORT = 8000
@@ -145,11 +145,16 @@ def health_host(environ):
     first = next((item.strip() for item in raw_hosts.split(",") if item.strip()), "")
     if not first:
         return "localhost"
-    host = re.sub(r"^[a-z][a-z0-9+.-]*://", "", first, flags=re.IGNORECASE).split("/", 1)[0]
-    if not host.startswith("["):
-        host = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
-    elif "]:" in host:
-        host = host[: host.index("]:") + 1]
+    # Parse the entry like _host_from_url in backend/openinvento/settings_utils.py, which drops the
+    # scheme, user info, port, path, query and fragment. Otherwise the check could send a Host
+    # value that Django rejects although normal requests pass.
+    try:
+        hostname = urllib.parse.urlsplit(first if "://" in first else "//" + first).hostname
+    except ValueError:
+        hostname = None
+    if not hostname:
+        return "localhost"
+    host = f"[{hostname}]" if ":" in hostname else hostname
     host = host.lstrip(".")
     return "localhost" if not host or "*" in host else host
 

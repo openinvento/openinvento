@@ -269,6 +269,17 @@ class HealthcheckTests(unittest.TestCase):
                          "inventory.example.com")
         self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": ".example.com"}), "example.com")
         self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "[2001:db8::1]"}), "[2001:db8::1]")
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "[2001:db8::1]:8443"}), "[2001:db8::1]")
+
+    def test_host_drops_the_parts_that_django_ignores(self):
+        for entry in ("inventory.example.com?view=1", "inventory.example.com#top",
+                      "https://user@inventory.example.com:8443/path?view=1#top"):
+            with self.subTest(entry=entry):
+                self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": entry}), "inventory.example.com")
+
+    def test_unparsable_entry_falls_back_to_localhost(self):
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "/path-only"}), "localhost")
+        self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "[2001:db8::1"}), "localhost")
 
     def test_wildcard_falls_back_to_localhost(self):
         self.assertEqual(self.net.health_host({"ALLOWED_HOSTS": "*"}), "localhost")
