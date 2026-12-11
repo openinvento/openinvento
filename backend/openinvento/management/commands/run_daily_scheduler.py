@@ -2,9 +2,9 @@ import os
 from datetime import datetime
 
 from django.core.management.base import BaseCommand, CommandError
+
 from inventory.jobs.date_field_sync import sync_all_date_field_notifications
 from inventory.jobs.low_stock_sync import sync_all_low_stock_notifications
-
 from openinvento.daily_scheduler import DailyScheduler
 from openinvento.jobs.update_check import check_for_updates
 

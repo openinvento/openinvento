@@ -1,10 +1,10 @@
 """Discovery and URL registration for optional Django modules."""
 
 import re
-from pathlib import Path
 from dataclasses import dataclass
 from importlib import import_module
 from importlib.util import find_spec
+from pathlib import Path
 
 _MODULE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 _MODULE_DIR = Path(__file__).resolve().parent

@@ -9,9 +9,9 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from inventory.models import Inventory, InventoryEntry
+from test_support import CREDENTIAL, SHORT_CREDENTIAL
 
 from ..models import CustomUser, InstanceSettings, UserAPIKey
-from test_support import CREDENTIAL, SHORT_CREDENTIAL
 
 
 class SignupInventoryTests(TestCase):

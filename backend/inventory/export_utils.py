@@ -23,7 +23,7 @@ from .serializers import (
 
 def generate_inventory_csv_export(inventory):
     """Build a ZIP of public serializer data as CSV tables plus referenced media."""
-    archive_file = tempfile.TemporaryFile()
+    archive_file = tempfile.TemporaryFile()  # noqa: SIM115 - the caller streams and closes the file
     media_files = set()
 
     def archive_media(file_field):
@@ -34,9 +34,11 @@ def generate_inventory_csv_export(inventory):
             return ""
         archive_path = f"files/{path.as_posix()}"
         if archive_path not in media_files:
-            with file_field.storage.open(file_field.name, "rb") as source:
-                with archive.open(archive_path, "w") as target:
-                    copyfileobj(source, target)
+            with (
+                file_field.storage.open(file_field.name, "rb") as source,
+                archive.open(archive_path, "w") as target,
+            ):
+                copyfileobj(source, target)
             media_files.add(archive_path)
         return archive_path
 

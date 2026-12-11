@@ -2,8 +2,8 @@
 
 import json
 import os
-from pathlib import Path
 import uuid
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
