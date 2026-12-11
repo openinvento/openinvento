@@ -1,24 +1,8 @@
-import { useState } from "react"
 import { LayoutGrid, List } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
+import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
-export type InventoryViewMode = "grid" | "list"
-
-const STORAGE_KEY = "openinvento:inventory-view-mode"
-
-export function useInventoryViewMode() {
-  const [viewMode, setViewMode] = useState<InventoryViewMode>(() =>
-    window.localStorage.getItem(STORAGE_KEY) === "list" ? "list" : "grid",
-  )
-
-  function changeViewMode(mode: InventoryViewMode) {
-    window.localStorage.setItem(STORAGE_KEY, mode)
-    setViewMode(mode)
-  }
-
-  return { viewMode, setViewMode: changeViewMode }
-}
 
 export function InventoryViewToggle({
   viewMode,
