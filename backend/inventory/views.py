@@ -402,6 +402,7 @@ class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 
 class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
 

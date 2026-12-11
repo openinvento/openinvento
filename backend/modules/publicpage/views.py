@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
@@ -21,6 +22,7 @@ class PublicPageSerializer(serializers.ModelSerializer):
 
 
 class PublicPageSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = READ_WRITE
     """Owner settings for one entry: GET reads them, PUT turns the public page on or updates it, DELETE turns it off."""
 
     permission_classes = (IsAuthenticated,)

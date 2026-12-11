@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 
 from inventory.serializers import InventorySerializer
 
-from .api_key_scopes import INVALID_SCOPE_CODE, SCOPES, ApiKeyScope
+from .api_key_scopes import INVALID_SCOPE_CODE, READ_WRITE, SCOPES, ApiKeyScope
 from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
@@ -190,6 +190,7 @@ class GetCSRFTokenView(APIView):
         return Response({'detail': 'CSRF cookie set'})
 
 class MeView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.AllowAny,)
 
     def get(self, request):
@@ -222,6 +223,7 @@ class SidebarView(APIView):
 
 
 class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -230,6 +232,7 @@ class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = READ_WRITE
     permission_classes = (permissions.IsAuthenticated,)
 
     def patch(self, request, notification_uuid):
