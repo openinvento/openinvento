@@ -42,6 +42,13 @@ PROVIDER_CONFIGURATIONS = (
         "type_label": "Barcode lookup",
         "requires_api_key": False,
     },
+    {
+        "provider": "openlibrary",
+        "type": "barcode_lookup",
+        "display_name": "Open Library",
+        "type_label": "Barcode lookup",
+        "requires_api_key": False,
+    },
 )
 
 

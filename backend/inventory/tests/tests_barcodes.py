@@ -5,6 +5,7 @@ import json
 import zipfile
 from unittest.mock import Mock, patch
 
+import requests
 from django.apps import apps
 from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
@@ -256,7 +257,7 @@ class BarcodeLookupTests(TestCase):
 		upstream = Mock(status_code=200)
 		upstream.json.return_value = {"status": 1, "product": {"product_name": "Tea"}}
 
-		with patch("inventory.views.requests.get", return_value=upstream) as get:
+		with patch("inventory.barcode_lookup.requests.get", return_value=upstream) as get:
 			response = self.client.post(
 				"/api/barcodes/lookup/",
 				{
@@ -271,6 +272,50 @@ class BarcodeLookupTests(TestCase):
 		self.assertEqual(response.data["name"], "Tea")
 		self.assertEqual(get.call_args.kwargs["timeout"], 8)
 		self.assertIn("A%2F1.json", get.call_args.args[0])
+
+	def lookup_product(self, product):
+		provider, _ = ThirdPartyProvider.objects.get_or_create(
+			inventory=self.home,
+			provider="openfoodfacts",
+			type="barcode_lookup",
+			defaults={"name": "Open Food Facts", "encrypted_api_key": ""},
+		)
+		upstream = Mock(status_code=200)
+		upstream.json.return_value = {"status": 1, "product": product}
+		data = {"barcode": "8714789929415", "inventory": str(self.home.uuid), "provider": str(provider.uuid)}
+
+		with patch("inventory.barcode_lookup.requests.get", return_value=upstream) as get:
+			response = self.client.post("/api/barcodes/lookup/", data, format="json")
+
+		return response, get
+
+	def test_product_lookup_searches_all_open_facts_databases(self):
+		# Without product_type=all, products from Open Products Facts or Open Beauty Facts answer 404.
+		response, get = self.lookup_product({"product_name": "Bathroom cleaner"})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(get.call_args.kwargs["params"], {"product_type": "all"})
+
+	def test_product_lookup_names_the_database_that_has_the_product(self):
+		sources = {
+			"food": "Open Food Facts",
+			"product": "Open Products Facts",
+			"beauty": "Open Beauty Facts",
+			"petfood": "Open Pet Food Facts",
+			"": "Open Food Facts",
+			"unknown": "Open Food Facts",
+		}
+		for product_type, source in sources.items():
+			with self.subTest(product_type=product_type):
+				response, _ = self.lookup_product({"product_name": "Item", "product_type": product_type})
+
+				self.assertEqual(response.status_code, 200)
+				self.assertEqual(response.data["source"], source)
+
+	def test_product_lookup_without_product_type_keeps_food_as_source(self):
+		response, _ = self.lookup_product({"product_name": "Item"})
+
+		self.assertEqual(response.data["source"], "Open Food Facts")
 
 	def article(self, inventory, name, *barcodes, identifier=""):
 		entry = InventoryEntry.objects.create(inventory=inventory, type="article", name=name, identifier=identifier)
@@ -336,3 +381,153 @@ class BarcodeLookupTests(TestCase):
 		response = self.lookup("4006381333931", inventory="not-a-uuid")
 
 		self.assertEqual(self.names(response), [("Tea", "barcode")])
+
+
+class ProductLookupProviderTests(TestCase):
+	"""The lookup view picks its catalog by the provider configured for the inventory."""
+
+	def setUp(self):
+		self.BOOK = {
+			"title": "Fantastic Mr. Fox",
+			"authors": [{"name": "Roald Dahl"}],
+			"publishers": [{"name": "Puffin"}],
+			"publish_date": "October 1, 1988",
+			"number_of_pages": 96,
+			"cover": {"small": "https://covers.example/s.jpg", "medium": "https://covers.example/m.jpg", "large": "https://covers.example/l.jpg"},
+		}
+		self.user = CustomUser.objects.create_user(username="reader", password=CREDENTIAL)
+		self.home = Inventory.objects.create(name="Home")
+		self.home.users.add(self.user)
+		self.client = APIClient()
+		self.client.force_login(self.user)
+
+	def provider(self, provider, name):
+		return ThirdPartyProvider.objects.create(
+			inventory=self.home, provider=provider, type="barcode_lookup", name=name, encrypted_api_key=""
+		)
+
+	def lookup(self, provider, barcode, payload=None, error=None, status_code=200):
+		upstream = Mock(status_code=status_code)
+		upstream.json.return_value = payload if payload is not None else {}
+		data = {"barcode": barcode, "inventory": str(self.home.uuid), "provider": str(provider.uuid)}
+
+		with patch("inventory.barcode_lookup.requests.get", return_value=upstream, side_effect=error) as get:
+			response = self.client.post("/api/barcodes/lookup/", data, format="json")
+
+		return response, get
+
+	def open_library(self, barcode, payload=None, **kwargs):
+		provider = self.provider("openlibrary", "Open Library")
+		return self.lookup(provider, barcode, payload, **kwargs)
+
+	def test_open_food_facts_without_a_product_answers_404(self):
+		provider = self.provider("openfoodfacts", "Open Food Facts")
+
+		response, _ = self.lookup(provider, "4006381333931", status_code=404)
+
+		self.assertEqual(response.status_code, 404)
+		self.assertEqual(response.data, {"error": "No product was found for this barcode."})
+
+	def test_open_food_facts_that_is_down_answers_502(self):
+		provider = self.provider("openfoodfacts", "Open Food Facts")
+
+		response, _ = self.lookup(provider, "4006381333931", error=requests.ConnectionError())
+
+		self.assertEqual(response.status_code, 502)
+		self.assertEqual(response.data, {"error": "Open Food Facts could not be reached."})
+
+	def test_open_library_finds_a_book_by_isbn_13(self):
+		response, get = self.open_library("9780140328721", {"ISBN:9780140328721": self.BOOK})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data, {
+			"barcode": "9780140328721",
+			"name": "Fantastic Mr. Fox",
+			"brand": "Roald Dahl",
+			"description": "Puffin, October 1, 1988",
+			"image": "https://covers.example/l.jpg",
+			"source": "Open Library",
+		})
+		self.assertEqual(get.call_args.args[0], "https://openlibrary.org/api/books")
+		self.assertEqual(get.call_args.kwargs["params"], {"bibkeys": "ISBN:9780140328721", "jscmd": "data", "format": "json"})
+		self.assertEqual(get.call_args.kwargs["timeout"], 8)
+
+	def test_open_library_joins_authors_and_adds_the_subtitle(self):
+		book = {**self.BOOK, "subtitle": "A tale", "authors": [{"name": "Roald Dahl"}, {"name": "Quentin Blake"}]}
+
+		response, _ = self.open_library("9780140328721", {"ISBN:9780140328721": book})
+
+		self.assertEqual(response.data["name"], "Fantastic Mr. Fox: A tale")
+		self.assertEqual(response.data["brand"], "Roald Dahl, Quentin Blake")
+
+	def test_open_library_book_without_details_has_empty_fields(self):
+		response, _ = self.open_library("9780140328721", {"ISBN:9780140328721": {"title": "Fantastic Mr. Fox"}})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["brand"], "")
+		self.assertEqual(response.data["description"], "")
+		self.assertIsNone(response.data["image"])
+
+	def test_open_library_takes_a_medium_cover_when_there_is_no_large_one(self):
+		book = {**self.BOOK, "cover": {"medium": "https://covers.example/m.jpg"}}
+
+		response, _ = self.open_library("9780140328721", {"ISBN:9780140328721": book})
+
+		self.assertEqual(response.data["image"], "https://covers.example/m.jpg")
+
+	def test_open_library_accepts_a_hyphenated_isbn_and_an_isbn_10(self):
+		for scanned, bibkey in (("978-0-14-032872-1", "ISBN:9780140328721"), ("0-14-032872-6", "ISBN:0140328726")):
+			with self.subTest(scanned=scanned):
+				provider = ThirdPartyProvider.objects.get_or_create(
+					inventory=self.home, provider="openlibrary", type="barcode_lookup",
+					defaults={"name": "Open Library", "encrypted_api_key": ""},
+				)[0]
+
+				response, get = self.lookup(provider, scanned, {bibkey: self.BOOK})
+
+				self.assertEqual(response.status_code, 200)
+				self.assertEqual(get.call_args.kwargs["params"]["bibkeys"], bibkey)
+				self.assertEqual(response.data["barcode"], scanned)
+
+	def test_open_library_without_the_book_answers_404(self):
+		# Open Library answers 200 with an empty object when it doesn't know the ISBN.
+		response, _ = self.open_library("9780140328721", {})
+
+		self.assertEqual(response.status_code, 404)
+		self.assertEqual(response.data, {"error": "No product was found for this barcode."})
+
+	def test_open_library_is_not_asked_for_codes_that_are_no_isbn(self):
+		for code in ("4006381333931", "9780140328722", "08585997"):
+			with self.subTest(code=code):
+				provider = ThirdPartyProvider.objects.get_or_create(
+					inventory=self.home, provider="openlibrary", type="barcode_lookup",
+					defaults={"name": "Open Library", "encrypted_api_key": ""},
+				)[0]
+
+				response, get = self.lookup(provider, code)
+
+				self.assertEqual(response.status_code, 404)
+				self.assertEqual(response.data, {"error": "No product was found for this barcode."})
+				get.assert_not_called()
+
+	def test_open_library_that_is_down_answers_502(self):
+		response, _ = self.open_library("9780140328721", error=requests.ConnectionError())
+
+		self.assertEqual(response.status_code, 502)
+		self.assertEqual(response.data, {"error": "Open Library could not be reached."})
+
+	def test_open_library_with_an_unexpected_answer_answers_502(self):
+		response, _ = self.open_library("9780140328721", ["not", "an", "object"])
+
+		self.assertEqual(response.status_code, 502)
+		self.assertEqual(response.data, {"error": "Open Library could not be reached."})
+
+	def test_provider_of_another_type_is_not_a_lookup_provider(self):
+		provider = ThirdPartyProvider.objects.create(
+			inventory=self.home, provider="ollama", type="llm", name="Ollama", model_name="m", encrypted_api_key=""
+		)
+
+		response, get = self.lookup(provider, "9780140328721")
+
+		self.assertEqual(response.status_code, 503)
+		get.assert_not_called()

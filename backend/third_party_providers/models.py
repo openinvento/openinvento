@@ -6,7 +6,12 @@ from inventory.models import Inventory
 
 
 class ThirdPartyProvider(models.Model):
-    PROVIDERS = (("gemini", "Google Gemini"), ("openfoodfacts", "Open Food Facts"), ("ollama", "Ollama"))
+    PROVIDERS = (
+        ("gemini", "Google Gemini"),
+        ("openfoodfacts", "Open Food Facts"),
+        ("openlibrary", "Open Library"),
+        ("ollama", "Ollama"),
+    )
     TYPES = (
         ("barcode_lookup", "Barcode lookup"),
         ("object_detection_llm", "Object detection LLM"),
