@@ -54,8 +54,10 @@ class MetricsEndpointTests(TestCase):
     def test_answers_the_accept_headers_of_common_scrapers(self):
         accept_headers = (
             # Telegraf inputs.prometheus
-            "application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited;q=0.7,"
-            "text/plain;version=0.0.4;q=0.3",
+            (
+                "application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited;q=0.7,"
+                "text/plain;version=0.0.4;q=0.3"
+            ),
             "application/openmetrics-text;version=1.0.0,application/openmetrics-text;version=0.0.1;q=0.75",
             "text/plain;version=0.0.4",
         )

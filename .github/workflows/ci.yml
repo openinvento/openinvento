@@ -36,8 +36,8 @@ jobs:
       - name: Validate translations
         run: pnpm run i18n:check
 
-      #- name: Run linter
-      #  run: pnpm run lint --if-present
+      - name: Run ESLint
+        run: pnpm run lint
 
       - name: Run tests
         run: pnpm test -- --watchAll=false --passWithNoTests
@@ -77,11 +77,80 @@ jobs:
       - name: Install dependencies
         run: poetry install --no-interaction
 
-      - name: Run django tests
+      # Keep the version in step with docker/backend-test.Containerfile.
+      - name: Install coverage
+        run: poetry run pip install coverage==7.18.0
+
+      - name: Run django tests with coverage
         env:
           SECRET_KEY: temporary-secret-key-for-ci
           OPENINVENTO_MODULES: loans
-        run: poetry run python manage.py test
+        run: poetry run coverage run manage.py test
+
+      # The report only measures. There is no minimum yet, see backend/.coveragerc.
+      - name: Report coverage
+        run: |
+          poetry run coverage report
+          {
+            echo "### Backend coverage"
+            poetry run coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  backend-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # Keep the version in step with docker/backend-test.Containerfile.
+      - name: Install ruff
+        run: python -m pip install ruff==0.17.6
+
+      - name: Run ruff
+        run: ruff check --no-cache .
+
+  docs-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@0.19.1
+
+  dockerfile-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Lint Dockerfiles
+        run: |
+          # nullglob: without a Containerfile the pattern expands to nothing.
+          shopt -s nullglob
+          for file in Dockerfile docker/*Containerfile; do
+            echo "Linting $file"
+            docker run --rm -i \
+              -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro" \
+              docker.io/hadolint/hadolint:v2.12.0 \
+              /bin/hadolint --config /.hadolint.yaml - < "$file"
+          done
 
   nginx-ci:
     runs-on: ubuntu-latest

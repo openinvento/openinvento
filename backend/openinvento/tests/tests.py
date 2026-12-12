@@ -8,8 +8,7 @@ import sys
 import tempfile
 import types
 import zipfile
-from datetime import datetime, time, timedelta
-from datetime import timezone as datetime_timezone
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -37,10 +36,10 @@ class DailySchedulerTests(SimpleTestCase):
 		runs = []
 		scheduler = DailyScheduler()
 		scheduler.register_daily_job("date reminders", lambda: runs.append("run"), time(9, 0))
-		first_day_before_due = datetime(2026, 10, 20, 8, 59, tzinfo=datetime_timezone.utc)
-		first_day_due = datetime(2026, 10, 20, 9, 0, tzinfo=datetime_timezone.utc)
-		first_day_later = datetime(2026, 10, 20, 12, 0, tzinfo=datetime_timezone.utc)
-		next_day_due = datetime(2026, 10, 21, 9, 0, tzinfo=datetime_timezone.utc)
+		first_day_before_due = datetime(2026, 10, 20, 8, 59, tzinfo=UTC)
+		first_day_due = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
+		first_day_later = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
+		next_day_due = datetime(2026, 10, 21, 9, 0, tzinfo=UTC)
 
 		scheduler._run_due_jobs(first_day_before_due)
 		self.assertEqual(runs, [])
@@ -56,7 +55,7 @@ class DailySchedulerTests(SimpleTestCase):
 	def test_seconds_until_next_job_uses_supplied_scheduler_time(self):
 		scheduler = DailyScheduler()
 		scheduler.register_daily_job("date reminders", lambda: None, time(13, 0))
-		now = datetime(2026, 10, 20, 12, 0, tzinfo=datetime_timezone.utc)
+		now = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
 
 		self.assertEqual(scheduler._seconds_until_next_job(now), 3600)
 
@@ -182,7 +181,7 @@ class InstanceBackupTests(TransactionTestCase):
 		self.assertEqual(self.read_database(archive), ("ok", ["configured"]))
 
 	def test_filename_has_date_and_time(self):
-		now = datetime(2026, 11, 1, 15, 30, 12, tzinfo=datetime_timezone.utc)
+		now = datetime(2026, 11, 1, 15, 30, 12, tzinfo=UTC)
 
 		with (
 			override_settings(DATA_DIR=self.data_dir),

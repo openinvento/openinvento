@@ -1,0 +1,4 @@
+ignored:
+  # Debian removes old package versions from its mirrors, so pinned apt versions
+  # make image builds fail as soon as a security update replaces the pinned one.
+  - DL3008

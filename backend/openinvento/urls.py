@@ -1,9 +1,10 @@
 
-from account_auth import urls as auth_urls
 from django.urls import include, path, re_path
+
+from account_auth import urls as auth_urls
 from inventory import urls as inventory_api_urls
-from third_party_providers import urls as third_party_provider_urls
 from modules.registry import get_available_modules
+from third_party_providers import urls as third_party_provider_urls
 
 from .views import (
     InstanceBackupView,
