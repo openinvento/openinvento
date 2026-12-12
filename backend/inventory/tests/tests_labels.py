@@ -11,7 +11,14 @@ from account_auth.models import CustomUser, InstanceSettings
 from test_support import CREDENTIAL
 
 from .. import labels
-from ..labels import MEDIA, QUIET_ZONE, LabelContent, LabelError, qr_matrix, render_label
+from ..labels import (
+	MEDIA,
+	QUIET_ZONE,
+	LabelContent,
+	LabelError,
+	qr_matrix,
+	render_label,
+)
 from ..models import Inventory, InventoryEntry, Label
 
 TAPE = MEDIA["tze-36-360"]

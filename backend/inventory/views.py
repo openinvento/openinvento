@@ -47,7 +47,12 @@ from .code_utils import (
 )
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
-from .label_codes import format_label_code, generate_label_code, get_or_create_label, normalize_label_code
+from .label_codes import (
+    format_label_code,
+    generate_label_code,
+    get_or_create_label,
+    normalize_label_code,
+)
 from .labels import (
     DEFAULT_MEDIA,
     MAX_LABELS,
