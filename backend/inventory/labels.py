@@ -113,6 +113,8 @@ class LabelContent:
     identifier: str
     # The entry's name, printed after the code and identifier when set.
     name: str = ""
+    # The printed code is a label code: its hyphens only group it, see identifier_lines().
+    label_code: bool = False
 
 
 class LabelError(ValueError):
@@ -187,8 +189,9 @@ def draw_modules(draw: ImageDraw.ImageDraw, matrix: list[list[bool]], dots: int,
                 draw.rectangle([x, y, x + dots - 1, y + dots - 1], fill=0)
 
 
-def render_large(value: str, identifier: str, profile: Media) -> tuple[Image.Image, str]:
+def render_large(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code across the whole tape width, the identifier next to it along the tape."""
+    value, identifier = content.value, content.identifier
     matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile))
     size = len(matrix) * dots
     # Drawn with the tape running top to bottom, then turned, so the identifier reads along the tape.
@@ -205,8 +208,9 @@ def render_large(value: str, identifier: str, profile: Media) -> tuple[Image.Ima
     return printable.rotate(90, expand=True), level
 
 
-def render_compact(value: str, identifier: str, profile: Media) -> tuple[Image.Image, str]:
+def render_compact(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code at the start of the label, the identifier below it."""
+    value, identifier = content.value, content.identifier
     # The module size mustn't depend on the identifier, so all compact labels share one code size.
     # It leaves room for the tail of Q (in CODE_CHARACTERS) below the baseline, so the tape edge
     # can't cut it off and make Q look like 0.
@@ -253,29 +257,33 @@ def draw_lines(draw: ImageDraw.ImageDraw, lines: list[str], font_size: int, pitc
         draw.text((centre_x, baseline + index * step), line, font=font(font_size), fill=0, anchor="ms")
 
 
-def identifier_lines(identifier: str) -> list[str]:
+def identifier_lines(identifier: str, label_code: bool = False) -> list[str]:
     """The identifier in two lines, which make the label shorter than one at the same size.
 
     A grouped label code breaks between its groups, as evenly as they allow: G65J-JKSX gives G65J
-    above JKSX, G6-5J-JK-SX gives G6-5J above JK-SX. Anything else breaks in the middle: G65J above JKS.
+    above JKSX, G6-5J-JK-SX gives G6-5J above JK-SX. A hyphen in any other identifier is part of it,
+    so it stays at the end of the first line: ABC-DE gives ABC- above DE, which a lookup still finds.
+    Anything else breaks in the middle: G65J above JKS.
     """
     if len(identifier) <= 4:
         return [identifier]
     groups = identifier.split("-")
     if len(groups) > 1:
-        splits = [("-".join(groups[:index]), "-".join(groups[index:])) for index in range(1, len(groups))]
+        end = "" if label_code else "-"
+        splits = [("-".join(groups[:index]) + end, "-".join(groups[index:])) for index in range(1, len(groups))]
         return list(min(splits, key=lambda lines: max(len(line) for line in lines)))
     middle = ceil(len(identifier) / 2)
     return [identifier[:middle], identifier[middle:]]
 
 
-def render_narrow(value: str, identifier: str, profile: Media) -> tuple[Image.Image, str]:
+def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code across the whole tape width, the identifier in two lines next to it."""
+    value, identifier = content.value, content.identifier
     matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile, NARROW_EDGE_QUIET_ZONE))
     size = len(matrix) * dots
     left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
     text_x = left + size + QUIET_ZONE * dots
-    lines = identifier_lines(identifier)
+    lines = identifier_lines(identifier, content.label_code)
     # The size of two lines of capitals with the tail of Q, the same for every identifier.
     font_size = min(
         floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
@@ -360,7 +368,7 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
         raise LabelError(f"The layout {layout} doesn't fit on this tape.")
     check_printable(content.identifier, "code")
     check_printable(content.name, "name")
-    image, level = RENDERERS[layout](content.value, content.identifier, profile)
+    image, level = RENDERERS[layout](content, profile)
     if content.name:
         image = append_name(image, content.name, profile)
     # Anti-aliased text edges become black or white: the printer has no grey.

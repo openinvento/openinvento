@@ -830,7 +830,9 @@ class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventorySc
         """A label with a sample code that is never stored, as long as a real one, so it has the real size."""
         code = generate_label_code()
         value = label_code_scan_url(code) if use_urls and scan_base_url() else code
-        return LabelContent(value, format_label_code(code, grouping or entry.inventory.label_code_grouping), name)
+        return LabelContent(
+            value, format_label_code(code, grouping or entry.inventory.label_code_grouping), name, label_code=True
+        )
 
     @staticmethod
     def label_content(entry, content, grouping, use_urls, name):
@@ -838,7 +840,12 @@ class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventorySc
         if content == CONTENT_LABEL_CODE and not Label.objects.filter(entry=entry).exists():
             # Only in a preview: a sample code that is never stored.
             return CodeLabelView.sample_content(entry, grouping, use_urls, name)
-        return LabelContent(qr_code_value(entry, use_urls, content), printed_code(entry, content, grouping), name)
+        return LabelContent(
+            qr_code_value(entry, use_urls, content),
+            printed_code(entry, content, grouping),
+            name,
+            label_code=content == CONTENT_LABEL_CODE,
+        )
 
 
 # endregion QR/ BARCODE VIEWS

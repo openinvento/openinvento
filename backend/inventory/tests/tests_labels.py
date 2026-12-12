@@ -171,11 +171,16 @@ class LabelRenderingTests(SimpleTestCase):
 			labels.labels_zip(contents, "large", "tze-36-360")
 
 	def test_narrow_label_breaks_a_grouped_label_code_between_groups(self):
-		self.assertEqual(labels.identifier_lines("G65J-JKSX"), ["G65J", "JKSX"])
-		self.assertEqual(labels.identifier_lines("G6-5J-JK-SX"), ["G6-5J", "JK-SX"])
+		self.assertEqual(labels.identifier_lines("G65J-JKSX", label_code=True), ["G65J", "JKSX"])
+		self.assertEqual(labels.identifier_lines("G6-5J-JK-SX", label_code=True), ["G6-5J", "JK-SX"])
 		self.assertEqual(labels.identifier_lines("G65JJKSX"), ["G65J", "JKSX"])
 		self.assertEqual(labels.identifier_lines("G65JJKS"), ["G65J", "JKS"])
 		self.assertEqual(labels.identifier_lines("AB12"), ["AB12"])
+
+	def test_narrow_label_keeps_the_hyphen_of_an_identifier(self):
+		# Lookup by identifier keeps hyphens, so ABC-DE printed as ABC above DE would not be found.
+		self.assertEqual(labels.identifier_lines("ABC-DE"), ["ABC-", "DE"])
+		self.assertEqual(labels.identifier_lines("SHELF-A-12"), ["SHELF-", "A-12"])
 
 	def test_narrow_label_puts_the_identifier_in_two_lines(self):
 		with patch("inventory.labels.draw_lines", wraps=labels.draw_lines) as lines:
@@ -310,6 +315,7 @@ class CodeLabelViewTests(TestCase):
 		content = render_mock.call_args.args[0]
 		self.assertEqual(content.value, f"HTTPS://INVENTORY.EXAMPLE/I/{code}")
 		self.assertEqual(content.identifier, f"{code[:4]}-{code[4:]}")
+		self.assertTrue(content.label_code)
 
 	def test_grouping_can_be_changed_for_one_print(self):
 		label = Label.objects.create(entry=self.entry, code="G65JJKSX")
@@ -327,6 +333,7 @@ class CodeLabelViewTests(TestCase):
 		sample = render_mock.call_args.args[0]
 		self.assertRegex(sample.identifier, r"^[0-9A-Z]{4}-[0-9A-Z]{4}$")
 		self.assertEqual(sample.value, "HTTPS://INVENTORY.EXAMPLE/I/" + sample.identifier.replace("-", ""))
+		self.assertTrue(sample.label_code)
 
 	def test_preview_shows_an_existing_label_code(self):
 		Label.objects.create(entry=self.entry, code="G65JJKSX")
