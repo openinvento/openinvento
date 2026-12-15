@@ -732,7 +732,7 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         return response
 
 
-class CodeLabelOptionsView(StandardOrAPIKeyAuthMixin, APIView):
+class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
     """The tapes that labels can be rendered for, each with the layouts that fit on it."""
 
     def get(self, request, *args, **kwargs):
@@ -752,7 +752,7 @@ class CodeLabelOptionsView(StandardOrAPIKeyAuthMixin, APIView):
         })
 
 
-class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Labels for label printers as PNG images in printer dots: one entry gives a PNG, several a ZIP.
 
     The image can be printed through the operating system's printer driver, and later label
@@ -839,7 +839,7 @@ class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventorySc
         """What one label shows: the QR code's value, the printed code and the name."""
         if content == CONTENT_LABEL_CODE and not Label.objects.filter(entry=entry).exists():
             # Only in a preview: a sample code that is never stored.
-            return CodeLabelView.sample_content(entry, grouping, use_urls, name)
+            return LabelPrinterView.sample_content(entry, grouping, use_urls, name)
         return LabelContent(
             qr_code_value(entry, use_urls, content),
             printed_code(entry, content, grouping),

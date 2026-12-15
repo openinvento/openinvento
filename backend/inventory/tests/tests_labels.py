@@ -237,7 +237,7 @@ class LabelRenderingTests(SimpleTestCase):
 
 
 @override_settings(APP_URL="https://inventory.example", SCAN_BASE_URL="")
-class CodeLabelViewTests(TestCase):
+class LabelPrinterViewTests(TestCase):
 	def setUp(self):
 		self.user = CustomUser.objects.create_user(username="labels", password=CREDENTIAL)
 		self.inventory = Inventory.objects.create(name="Home", identifier="URB29")
@@ -248,7 +248,7 @@ class CodeLabelViewTests(TestCase):
 
 	def labels(self, uuids=None, **options):
 		uuids = [str(self.entry.uuid)] if uuids is None else uuids
-		return self.client.post("/api/codes/label/", {"uuids": uuids, **options}, format="json")
+		return self.client.post("/api/codes/label-printer/", {"uuids": uuids, **options}, format="json")
 
 	def test_more_labels_than_the_limit_are_refused(self):
 		uuids = [str(self.entry.uuid)] * (labels.MAX_LABELS + 1)
@@ -363,11 +363,11 @@ class CodeLabelViewTests(TestCase):
 		self.assertEqual(response.data["uuids"], [str(other.uuid)])
 
 	def test_needs_a_login(self):
-		response = APIClient().post("/api/codes/label/", {"uuids": [str(self.entry.uuid)]}, format="json")
+		response = APIClient().post("/api/codes/label-printer/", {"uuids": [str(self.entry.uuid)]}, format="json")
 		self.assertIn(response.status_code, (401, 403))
 
 	def test_options_list_the_tapes_and_their_layouts(self):
-		response = self.client.get("/api/codes/label/options/")
+		response = self.client.get("/api/codes/label-printer/options/")
 		self.assertEqual(response.status_code, 200)
 		self.assertEqual(response.data["default_media"], "tze-36-360")
 		self.assertEqual(response.data["max_labels"], labels.MAX_LABELS)
