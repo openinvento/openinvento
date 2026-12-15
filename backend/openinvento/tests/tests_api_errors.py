@@ -8,7 +8,6 @@ from unittest.mock import Mock, patch
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from rest_framework import exceptions
 from rest_framework.test import APIClient
@@ -28,7 +27,6 @@ from ..api_errors import (
 	field_error,
 	status_body,
 )
-from ..middleware import ApiErrorMiddleware
 
 REQUIRED_CODES = (
     "validation_error", "csrf_failed", "instance_admin_required", "file_too_large",
@@ -112,10 +110,11 @@ class StatusBodyTests(SimpleTestCase):
 
 
 class ErrorBodyTests(SimpleTestCase):
-	def test_body_has_detail_code_and_the_transition_key(self):
+	def test_body_has_detail_and_code(self):
+		# "error" is added by the exception handler only.
 		self.assertEqual(
 			error_body(ApiError.LAST_ADMIN_REQUIRED),
-			{"detail": ApiError.LAST_ADMIN_REQUIRED.detail, "code": "last_admin_required", "error": ApiError.LAST_ADMIN_REQUIRED.detail},
+			{"detail": ApiError.LAST_ADMIN_REQUIRED.detail, "code": "last_admin_required"},
 		)
 
 	def test_body_carries_parameters_and_fields(self):
@@ -135,13 +134,12 @@ class ExceptionHandlerTests(SimpleTestCase):
 		self.assertEqual(response.data["params"], {"retry_after": 5})
 		self.assertEqual(response.data["error"], response.data["detail"])
 
-	def test_validation_errors_get_the_code_the_fields_and_the_old_keys(self):
+	def test_validation_errors_get_the_code_and_the_fields(self):
 		response = self.handle(exceptions.ValidationError({"name": ["This field is required."]}))
 		self.assertEqual(response.status_code, 400)
 		self.assertEqual(response.data["code"], "validation_error")
 		self.assertEqual(response.data["fields"], {"name": [{"code": "invalid", "detail": "This field is required."}]})
-		# The field errors stay at the top level while the frontend is not switched yet.
-		self.assertEqual(response.data["name"], ["This field is required."])
+		self.assertNotIn("name", response.data)
 		self.assertEqual(response.data["error"], response.data["detail"])
 
 	def test_the_codes_of_the_validators_are_kept(self):
@@ -194,59 +192,6 @@ class ExceptionHandlerTests(SimpleTestCase):
 		self.assertIsNone(self.handle(RuntimeError("boom")))
 
 
-class ApiErrorMiddlewareTests(SimpleTestCase):
-	"""Error responses that a view builds by hand get the format from the middleware."""
-
-	def run_middleware(self, response, path="/api/anything/"):
-		middleware = ApiErrorMiddleware(lambda request: response)
-		return middleware(RequestFactory().get(path))
-
-	def test_an_error_key_becomes_detail_and_code(self):
-		response = self.run_middleware(JsonResponse({"error": "Hand made."}, status=400))
-		body = json.loads(response.content)
-		self.assertEqual(body["detail"], "Hand made.")
-		self.assertEqual(body["code"], "bad_request")
-		self.assertEqual(body["error"], "Hand made.")
-
-	def test_a_detail_key_keeps_its_text_and_gets_the_default_code_of_the_status(self):
-		body = json.loads(self.run_middleware(JsonResponse({"detail": "Gone."}, status=404)).content)
-		self.assertEqual((body["detail"], body["code"]), ("Gone.", "not_found"))
-
-	def test_field_keys_become_fields_and_stay_at_the_top_level(self):
-		body = json.loads(self.run_middleware(JsonResponse({"file": "A file is required."}, status=400)).content)
-		self.assertEqual(body["code"], "validation_error")
-		self.assertEqual(body["fields"], {"file": [{"code": "invalid", "detail": "A file is required."}]})
-		self.assertEqual(body["file"], "A file is required.")
-
-	def test_the_wait_time_of_a_rate_limit_becomes_a_parameter(self):
-		response = JsonResponse({"detail": "Slow down."}, status=429)
-		response["Retry-After"] = "12"
-		body = json.loads(self.run_middleware(response).content)
-		self.assertEqual(body["code"], "too_many_requests")
-		self.assertEqual(body["params"], {"retry_after": 12})
-
-	def test_a_body_that_already_has_the_format_is_kept(self):
-		original = {"detail": "Nope.", "code": "forbidden", "error": "Nope."}
-		body = json.loads(self.run_middleware(JsonResponse(original, status=403)).content)
-		self.assertEqual(body, original)
-
-	def test_a_html_error_page_becomes_json(self):
-		response = self.run_middleware(HttpResponse("<h1>Server Error</h1>", status=500))
-		self.assertEqual(response["Content-Type"], "application/json")
-		self.assertEqual(json.loads(response.content)["code"], "internal_server_error")
-		self.assertEqual(response["Content-Length"], str(len(response.content)))
-
-	def test_success_and_other_paths_are_not_touched(self):
-		ok = JsonResponse({"x": 1})
-		self.assertEqual(self.run_middleware(ok).content, ok.content)
-		page = HttpResponse("<h1>Not found</h1>", status=404)
-		self.assertEqual(self.run_middleware(page, path="/app/missing").content, b"<h1>Not found</h1>")
-
-	def test_streamed_files_are_not_touched(self):
-		stream = StreamingHttpResponse(iter([b"data"]), status=404)
-		self.assertIs(self.run_middleware(stream), stream)
-
-
 class CsrfFailureViewTests(SimpleTestCase):
 	def test_api_paths_answer_with_json_and_the_reason(self):
 		request = RequestFactory().post("/api/login/")
@@ -258,7 +203,6 @@ class CsrfFailureViewTests(SimpleTestCase):
 		# The frontend retries once after it recognises this text.
 		self.assertRegex(body["detail"], r"(?i)csrf verification failed")
 		self.assertIn("CSRF token missing.", body["detail"])
-		self.assertEqual(body["error"], body["detail"])
 
 	def test_other_paths_keep_the_page_of_django(self):
 		response = csrf_failure(RequestFactory().post("/app/"), reason="CSRF token missing.")
@@ -514,24 +458,17 @@ class CodesOfFurtherEndpointsTests(TestCase):
 		self.assert_error(long_name, 400, "invalid_parameter", {"parameter": "name", "max_length": 50})
 
 
-class OldTopLevelKeysTests(SimpleTestCase):
-	"""Errors that endpoints built by hand before kept their field names at the top level. They stay there during the
-	transition, like ``error``, so that existing clients keep working."""
+class NoOldTopLevelKeysTests(SimpleTestCase):
+	"""Besides the keys of the format, only "error" is added, once, by the exception handler."""
 
 	def handle(self, exception):
 		return exception_handler(exception, {}).data
 
-	def test_a_required_parameter_keeps_its_name_at_the_top_level(self):
+	def test_field_errors_stay_inside_fields(self):
 		data = self.handle(api_error(ApiError.PARAMETER_REQUIRED, params={"parameter": "image"},
-			fields={"image": [{"code": "parameter_required", "detail": ApiError.PARAMETER_REQUIRED.detail}]}))
-		self.assertEqual(data["image"], ApiError.PARAMETER_REQUIRED.detail)
+			fields={"image": field_error(ApiError.PARAMETER_REQUIRED)}))
+		self.assertEqual(set(data), {"detail", "code", "error", "params", "fields"})
 		self.assertEqual(data["fields"]["image"][0]["code"], "parameter_required")
-
-	def test_an_invalid_parameter_keeps_its_name_at_the_top_level(self):
-		data = self.handle(api_error(ApiError.INVALID_PARAMETER, params={"parameter": "name", "max_length": 50},
-			fields={"name": [{"code": "invalid_parameter", "detail": ApiError.INVALID_PARAMETER.detail}]}))
-		self.assertEqual(data["name"], ApiError.INVALID_PARAMETER.detail)
-		self.assertEqual(data["params"], {"parameter": "name", "max_length": 50})
 
 	def test_a_field_named_like_a_key_of_the_format_does_not_replace_it(self):
 		fields = {name: [{"code": "parameter_required", "detail": "x"}] for name in ("code", "detail", "error", "params", "fields")}
@@ -542,21 +479,12 @@ class OldTopLevelKeysTests(SimpleTestCase):
 		self.assertEqual(data["params"], {"parameter": "code"})
 		self.assertEqual(set(data["fields"]), {"code", "detail", "error", "params", "fields"})
 
-	def test_old_keys_can_be_given_explicitly(self):
-		data = self.handle(api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": ["a"]}, old_keys={"uuids": ["a"]}))
-		self.assertEqual(data["uuids"], ["a"])
-		self.assertEqual(data["params"], {"uuids": ["a"]})
-
 	def test_an_error_without_fields_gets_no_further_keys(self):
 		data = self.handle(api_error(ApiError.INVITES_DISABLED, params={"retry_after": 5}))
 		self.assertEqual(set(data), {"detail", "code", "error", "params"})
 
-	def test_validation_errors_keep_their_lists_at_the_top_level(self):
-		data = self.handle(exceptions.ValidationError({"name": ["This field is required."]}))
-		self.assertEqual(data["name"], ["This field is required."])
 
-
-class OldTopLevelKeysOfEndpointsTests(TestCase):
+class ErrorParamsOfEndpointsTests(TestCase):
 	def setUp(self):
 		self.user = CustomUser.objects.create_user(username="old-keys", password=CREDENTIAL)
 		self.inventory = Inventory.objects.create(name="Home")
@@ -564,16 +492,18 @@ class OldTopLevelKeysOfEndpointsTests(TestCase):
 		self.client = APIClient()
 		self.client.force_authenticate(self.user)
 
-	def test_the_code_pdf_still_lists_the_inaccessible_items_at_the_top_level(self):
+	def test_the_code_pdf_lists_the_inaccessible_items_in_params(self):
 		foreign = InventoryEntry.objects.create(name="Foreign", type="area", inventory=Inventory.objects.create(name="Other"))
 		response = self.client.post("/api/codes/pdf/", {"uuids": [str(foreign.uuid)]}, format="json")
 		self.assertEqual(response.status_code, 400, response.content)
 		body = response.json()
 		self.assertEqual(body["code"], "inaccessible_items")
-		self.assertEqual(body["uuids"], [str(foreign.uuid)])
+		self.assertEqual(body["params"], {"uuids": [str(foreign.uuid)]})
+		self.assertNotIn("uuids", body)
 
-	def test_the_api_key_name_stays_at_the_top_level(self):
-		self.client.force_login(self.user)
-		response = self.client.post("/api/api-keys/", {"name": ""}, format="json")
-		self.assertEqual(response.status_code, 400, response.content)
-		self.assertIn("name", response.json())
+	@override_settings(DISABLE_LOCAL_LOGIN=True, LOCAL_LOGIN_USERS=["breakglass"])
+	def test_an_endpoint_that_builds_its_error_by_hand_keeps_its_old_body(self):
+		# Endpoints that are not converted yet are not rewritten, so they are easy to find.
+		response = APIClient().post("/api/login/", {"identifier": "old-keys", "password": CREDENTIAL}, format="json")
+		self.assertEqual(response.status_code, 403, response.content)
+		self.assertEqual(response.json(), {"error": "Local login is disabled for this instance"})

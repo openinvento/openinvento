@@ -152,7 +152,6 @@ if HAS_CORSHEADERS:
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'openinvento.middleware.ApiErrorMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

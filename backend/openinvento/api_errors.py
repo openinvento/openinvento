@@ -5,8 +5,10 @@ parameters carry them in ``params``, errors of single fields carry a code and a 
 The code is the only thing a client should rely on. The frontend translates it (``errors.<code>``) and shows
 ``detail`` as a fallback.
 
-While the frontend is not switched yet, ``error`` repeats ``detail`` and the field errors of a validation error also
-stay at the top level under their field names.
+While the frontend is not switched yet, the exception handler repeats ``detail`` as ``error``.
+
+The format comes from the DRF exception handler, plus ``handler404``/``handler500`` for URLs and crashes outside DRF.
+Endpoints that still build an error response by hand keep their old body until they are converted.
 
 Every error of the API is a member of ``ApiError``, which holds its HTTP status and its English text. The code is the
 lowercase name of the member. A view raises one with ``raise api_error(ApiError.SOME_ERROR)``. Errors without a
@@ -19,6 +21,7 @@ from http import HTTPStatus
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.http import Http404, JsonResponse
+from django.views import defaults
 from django.views.csrf import csrf_failure as django_csrf_failure
 from rest_framework import exceptions
 from rest_framework.views import exception_handler as drf_exception_handler
@@ -98,23 +101,18 @@ def status_for(status):
 class ApiException(exceptions.APIException):
     """An exception for a member of ``ApiError``, with optional parameters and optional field errors."""
 
-    def __init__(self, error, detail=None, params=None, fields=None, old_keys=None):
+    def __init__(self, error, detail=None, params=None, fields=None):
         self.error = _api_error(error)
         self.status_code = error.status
         self.params = params
         self.fields = fields
-        self.old_keys = old_keys
         self.detail_text = detail if detail is not None else error.detail
         super().__init__(detail=self.detail_text, code=error.code)
 
 
-def api_error(error, detail=None, params=None, fields=None, old_keys=None):
-    """Build an exception for ``raise api_error(ApiError.SOME_ERROR)``. Anything but an ``ApiError`` raises a TypeError.
-
-    ``old_keys`` are further top-level keys of the body an endpoint answered with before this format, kept for the
-    transition (see ``_with_old_keys``).
-    """
-    return ApiException(error, detail, params, fields, old_keys)
+def api_error(error, detail=None, params=None, fields=None):
+    """Build an exception for ``raise api_error(ApiError.SOME_ERROR)``. Anything but an ``ApiError`` raises a TypeError."""
+    return ApiException(error, detail, params, fields)
 
 
 def field_error(error):
@@ -142,7 +140,7 @@ def invalid_parameter(name, **params):
 
 
 def _body(code, detail, params, fields):
-    body = {"detail": detail, "code": code, "error": detail}
+    body = {"detail": detail, "code": code}
     if params:
         body["params"] = params
     if fields:
@@ -162,24 +160,6 @@ def status_body(status, detail=None, params=None, fields=None):
     return _body(http_status.name.lower(), detail if detail is not None else http_status.phrase, params, fields)
 
 
-FORMAT_KEYS = frozenset({"detail", "code", "error", "params", "fields"})
-
-
-def _with_old_keys(body, fields, old_keys):
-    """Keep the keys that endpoints built by hand before this format answered with, like ``error``.
-
-    Each field name also stands at the top level with the English text, as in ``{"image": "..."}``, and ``old_keys``
-    are added as they are. Keys of the format are never replaced. Validation errors keep their own old shape instead.
-    """
-    for name, items in (fields or {}).items():
-        if name not in FORMAT_KEYS and items:
-            body.setdefault(name, items[0]["detail"])
-    for name, value in (old_keys or {}).items():
-        if name not in FORMAT_KEYS:
-            body.setdefault(name, value)
-    return body
-
-
 def _field_errors(value):
     """Turn the full details of a DRF validation error into ``{"code": ..., "detail": ...}`` items."""
     if isinstance(value, dict) and set(value) == {"message", "code"}:
@@ -197,18 +177,12 @@ def _validation_body(exc):
         fields = {key: item if isinstance(item, list) else [item] for key, item in _field_errors(details).items()}
     else:
         fields = {"non_field_errors": _field_errors(details if isinstance(details, list) else [details])}
-    body = error_body(ApiError.VALIDATION_ERROR, fields=fields)
-    if isinstance(exc.detail, dict):
-        for key, value in exc.detail.items():
-            body.setdefault(key, value)  # old shape, for clients that are not switched yet
-    return body
-
-
+    return error_body(ApiError.VALIDATION_ERROR, fields=fields)
 
 
 def _body_from_exception(exc):
     if isinstance(exc, ApiException):
-        return _with_old_keys(error_body(exc.error, exc.detail_text, exc.params, exc.fields), exc.fields, exc.old_keys)
+        return error_body(exc.error, exc.detail_text, exc.params, exc.fields)
     if isinstance(exc, exceptions.ValidationError):
         return _validation_body(exc)
     if isinstance(exc, exceptions.Throttled):
@@ -229,7 +203,10 @@ def exception_handler(exc, context):
     response = drf_exception_handler(exc, context)
     if response is None:
         return None
-    response.data = _body_from_exception(exc)
+    body = _body_from_exception(exc)
+    # The frontend reads "error" until it reads the code. This is the only place that adds it.
+    body["error"] = body["detail"]
+    response.data = body
     return response
 
 
@@ -240,3 +217,17 @@ def csrf_failure(request, reason=""):
         detail = f"CSRF verification failed. {reason}".strip()
         return JsonResponse(error_body(ApiError.CSRF_FAILED, detail), status=403)
     return django_csrf_failure(request, reason=reason)
+
+
+def handler404(request, exception=None):
+    """404 of Django, for URLs no view answers: JSON below /api/, Django's page elsewhere."""
+    if request.path.startswith("/api/"):
+        return JsonResponse(status_body(404), status=404)
+    return defaults.page_not_found(request, exception)
+
+
+def handler500(request):
+    """500 of Django, for crashes outside DRF: JSON below /api/, Django's page elsewhere."""
+    if request.path.startswith("/api/"):
+        return JsonResponse(status_body(500), status=500)
+    return defaults.server_error(request)

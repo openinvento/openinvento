@@ -1,6 +1,6 @@
 # API error format
 
-Every error response below `/api/` is a JSON object with a stable `code`. A client should rely on the code, not on the English text. Every error is a member of `ApiError` in `backend/openinvento/api_errors.py`. A member holds its HTTP status and English default text, and its code is the lowercase name of the member, so this page does not repeat them.
+Every error response below `/api/` that goes through the exception handler of DRF, or through Django's 404 and 500 handlers, is a JSON object with a stable `code`. A client should rely on the code, not on the English text. Every error is a member of `ApiError` in `backend/openinvento/api_errors.py`. A member holds its HTTP status and English default text, and its code is the lowercase name of the member, so this page does not repeat them.
 
 ## Response body
 
@@ -18,11 +18,11 @@ Every error response below `/api/` is a JSON object with a stable `code`. A clie
 - `code`: stable identifier of the error.
 - `params`: values that belong in a translated text, for example `{"retry_after": 30}` for `too_many_requests`. Only present when not empty.
 - `fields`: one list of `{code, detail}` items per field for validation errors. Only present when not empty.
-- `error`: repeats `detail`. It stays during the transition for existing clients.
+- `error`: repeats `detail`. The exception handler adds it, and only there, while the frontend reads it. It goes away once the frontend reads `code`.
 
-Field errors of a validation error (`validation_error`) also stay at the top level under their field names, as before, so existing clients keep working.
+Field errors are only in `fields`, no longer under their field names at the top level. The frontend reads them from there (`frontend/src/utils/api/base.ts`).
 
-Errors that an endpoint built by hand before this format keep their old keys too. Each name in `fields` also stands at the top level with the English text, for example `"image": "A required parameter is missing."`. Where an endpoint answered with more data, such as the list `uuids` of inaccessible items, that key stays as well (`old_keys` in `api_error`). The keys of the format itself (`detail`, `code`, `error`, `params`, `fields`) are never replaced. These copies go away together with `error`.
+Endpoints that still build an error response by hand, such as `Response({"error": "..."}, status=403)`, keep their old body. Nothing rewrites it, so these endpoints are easy to find and convert one by one.
 
 ## Default codes
 
@@ -31,7 +31,7 @@ An error without a member of its own gets the name of its HTTP status in lowerca
 ## Where the format comes from
 
 - `openinvento.api_errors.exception_handler` is the DRF exception handler. It turns exceptions into the body above.
-- `openinvento.middleware.ApiErrorMiddleware` covers everything that does not go through DRF: every response with status 400 or higher below `/api/` gets the format, JSON bodies without a `code` are converted, and HTML error pages become JSON. Streaming responses (such as file downloads) stay as they are.
+- `openinvento.api_errors.handler404` and `handler500` (set in `openinvento/urls.py`) answer unknown URLs and crashes outside DRF with JSON below `/api/` and with Django's pages elsewhere. Django uses them only with `DEBUG = False`.
 - A failed CSRF check returns `csrf_failed`. The text names the reason, because the frontend reads it to retry once with a new token.
 
 ## Adding an error

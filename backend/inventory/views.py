@@ -679,7 +679,7 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
                 invalid_uuids.append(str(raw_uuid))
 
         if invalid_uuids:
-            raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids}, old_keys={"uuids": invalid_uuids})
+            raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
 
         if content == CONTENT_LABEL_CODE:
             for item, _ in selected_items:

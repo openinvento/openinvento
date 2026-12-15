@@ -72,11 +72,19 @@ function getCookie(name: string) {
 }
 
 function isCsrfRejection(status: number, payload: unknown) {
-  if (status !== 403 || typeof payload !== "string") {
+  if (status !== 403) {
     return false
   }
 
-  return /csrf verification failed|csrf cookie not set|csrf token/i.test(payload)
+  if (typeof payload === "string") {
+    return /csrf verification failed|csrf cookie not set|csrf token/i.test(payload)
+  }
+
+  // Below /api/ Django's CSRF check answers with the API error format (code "csrf_failed").
+  const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : null
+  return record?.code === "csrf_failed"
+    && typeof record.detail === "string"
+    && /^csrf verification failed/i.test(record.detail)
 }
 
 function getPayloadMessage(payload: unknown) {
@@ -85,6 +93,9 @@ function getPayloadMessage(payload: unknown) {
   }
 
   const record = payload as Record<string, unknown>
+  const fieldMessage = getFormatFieldMessage(record.fields)
+  if (fieldMessage) return fieldMessage
+
   return typeof record.error === "string"
     ? record.error
     : typeof record.detail === "string"
@@ -92,7 +103,23 @@ function getPayloadMessage(payload: unknown) {
       : getFieldErrorMessage(record)
 }
 
-// DRF validation errors map field names to lists of messages, e.g. {"barcodes_input": ["..."]}.
+// Field errors of the API error format: {"fields": {"name": [{"code": "...", "detail": "..."}]}}.
+export function getFormatFieldMessage(fields: unknown, field?: string) {
+  if (!fields || typeof fields !== "object") return null
+
+  const entries = field === undefined
+    ? Object.values(fields as Record<string, unknown>)
+    : [(fields as Record<string, unknown>)[field]]
+  for (const items of entries) {
+    const first = Array.isArray(items) ? items[0] : null
+    if (first && typeof first === "object" && typeof (first as Record<string, unknown>).detail === "string") {
+      return (first as Record<string, string>).detail
+    }
+  }
+  return null
+}
+
+// Endpoints that are not converted yet map field names to lists of messages, e.g. {"barcodes_input": ["..."]}.
 function getFieldErrorMessage(record: Record<string, unknown>) {
   for (const value of Object.values(record)) {
     const message = Array.isArray(value) ? value[0] : value
