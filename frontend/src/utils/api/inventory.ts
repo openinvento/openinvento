@@ -429,14 +429,14 @@ export const inventoryApi = {
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
-  generateCodeLabels: (options: CodeLabelOptions) =>
-    postData<Blob>("/api/codes/label/", options),
+  generateLabelPrinterLabels: (options: CodeLabelOptions) =>
+    postData<Blob>("/api/codes/label-printer/", options),
   // One label with the error correction it got, which depends on the tape and the code's content.
-  getCodeLabelOptions: () => fetchData<LabelOptions>("/api/codes/label/options/"),
-  generateCodeLabel: async (options: Omit<CodeLabelOptions, "uuids"> & { uuid: string }) => {
+  getLabelPrinterOptions: () => fetchData<LabelOptions>("/api/codes/label-printer/options/"),
+  generateLabelPrinterPreview: async (options: Omit<CodeLabelOptions, "uuids"> & { uuid: string }) => {
     let errorCorrection = ""
     const { uuid, ...rest } = options
-    const image = await postData<Blob>("/api/codes/label/", { ...rest, uuids: [uuid] }, {
+    const image = await postData<Blob>("/api/codes/label-printer/", { ...rest, uuids: [uuid] }, {
       onResponse: (response) => { errorCorrection = response.headers.get("X-Label-Error-Correction") ?? "" },
     })
     return { image, errorCorrection }
