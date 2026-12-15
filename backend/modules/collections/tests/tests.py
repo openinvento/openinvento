@@ -285,6 +285,34 @@ class CollectionCoverTests(CollectionTestCase):
         response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": bad}, format="multipart")
         self.assertEqual(response.status_code, 400)
 
+    def test_gif_cover_is_refused(self):
+        collection = self.make_collection()
+        buffer = io.BytesIO()
+        Image.new("RGB", (4, 4), "red").save(buffer, format="GIF")
+        gif = SimpleUploadedFile("cover.gif", buffer.getvalue(), content_type="image/gif")
+        response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": gif}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        collection.refresh_from_db()
+        self.assertFalse(collection.cover)
+
+    def test_png_with_wrong_content_is_refused(self):
+        collection = self.make_collection()
+        buffer = io.BytesIO()
+        Image.new("RGB", (4, 4), "red").save(buffer, format="GIF")
+        disguised = SimpleUploadedFile("cover.png", buffer.getvalue(), content_type="image/png")
+        response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": disguised},
+                                                format="multipart")
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(MAX_FILE_SIZE=10)
+    def test_oversized_cover_is_refused(self):
+        collection = self.make_collection()
+        response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": png_file()},
+                                                format="multipart")
+        self.assertEqual(response.status_code, 400)
+        collection.refresh_from_db()
+        self.assertFalse(collection.cover)
+
     def test_cover_needs_edit_rights(self):
         collection = self.make_collection(edit_mode=EditMode.OWNER)
         response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": png_file()},

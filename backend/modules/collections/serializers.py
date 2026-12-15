@@ -106,7 +106,9 @@ class CollectionDetailSerializer(CollectionSerializer):
 
 
 class CoverSerializer(serializers.ModelSerializer):
-    cover = serializers.ImageField()
+    # A declared field doesn't get the model field's validators, so pass them on: JPEG and PNG only,
+    # the size limit and no data appended to the image.
+    cover = serializers.ImageField(validators=Collection._meta.get_field("cover").validators)
 
     class Meta:
         model = Collection

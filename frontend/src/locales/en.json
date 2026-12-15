@@ -485,6 +485,7 @@
     "errors": {
       "load": "The collections could not be loaded.",
       "loadOne": "The collection could not be loaded.",
+      "candidates": "The articles and boxes of the inventory could not be loaded.",
       "create": "The collection could not be created.",
       "save": "The collection could not be saved.",
       "addEntry": "The entry could not be added.",

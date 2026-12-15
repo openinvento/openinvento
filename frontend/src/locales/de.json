@@ -485,6 +485,7 @@
     "errors": {
       "load": "Die Kollektionen konnten nicht geladen werden.",
       "loadOne": "Die Kollektion konnte nicht geladen werden.",
+      "candidates": "Die Artikel und Kisten des Inventars konnten nicht geladen werden.",
       "create": "Die Kollektion konnte nicht angelegt werden.",
       "save": "Die Kollektion konnte nicht gespeichert werden.",
       "addEntry": "Der Eintrag konnte nicht hinzugefügt werden.",
