@@ -80,11 +80,11 @@ function isCsrfRejection(status: number, payload: unknown) {
     return /csrf verification failed|csrf cookie not set|csrf token/i.test(payload)
   }
 
-  // Below /api/ Django's CSRF check answers with the API error format (code "csrf_failed").
+  // Below /api/ the CSRF checks of Django and DRF answer with the code "csrf_failed". A rejected origin is left out:
+  // a new token does not help there, getCsrfOriginErrorMessage explains it instead.
   const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : null
   return record?.code === "csrf_failed"
-    && typeof record.detail === "string"
-    && /^csrf verification failed/i.test(record.detail)
+    && !(typeof record.detail === "string" && /^csrf failed:\s*origin checking failed/i.test(record.detail))
 }
 
 function getPayloadMessage(payload: unknown) {
