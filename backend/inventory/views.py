@@ -46,8 +46,8 @@ from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
-    InventoryEntrySerializer,
     InventoryCreateSerializer,
+    InventoryEntrySerializer,
     InventorySerializer,
 )
 

@@ -6,12 +6,6 @@ from inventory.models import Inventory
 
 
 class ThirdPartyProvider(models.Model):
-    PROVIDERS = (
-        ("gemini", "Google Gemini"),
-        ("openfoodfacts", "Open Food Facts"),
-        ("openlibrary", "Open Library"),
-        ("ollama", "Ollama"),
-    )
     TYPES = (
         ("barcode_lookup", "Barcode lookup"),
         ("object_detection_llm", "Object detection LLM"),
@@ -20,7 +14,7 @@ class ThirdPartyProvider(models.Model):
 
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, primary_key=True, editable=False)
     inventory = models.ForeignKey(Inventory, on_delete=models.CASCADE, related_name="third_party_providers")
-    provider = models.CharField(max_length=40, choices=PROVIDERS)
+    provider = models.CharField(max_length=40)
     type = models.CharField(max_length=40, choices=TYPES)
     name = models.CharField(max_length=100)
     # For DB operations use the api_key property, which will encrypt/decrypt automatically
