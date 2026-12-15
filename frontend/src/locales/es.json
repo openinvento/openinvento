@@ -530,6 +530,7 @@
     "errors": {
       "load": "No se pudieron cargar las colecciones.",
       "loadOne": "No se pudo cargar la colección.",
+      "candidates": "No se pudieron cargar los artículos y las cajas del inventario.",
       "create": "No se pudo crear la colección.",
       "save": "No se pudo guardar la colección.",
       "addEntry": "No se pudo añadir la entrada.",

@@ -411,6 +411,7 @@
     "entryCount_other": "{{count}} entries",
     "errors": {
       "addEntry": "The entry could not be added.",
+      "candidates": "The articles and boxes of the inventory could not be loaded.",
       "collection_entry_not_found": "The entry doesn't exist or isn't accessible.",
       "collection_entry_type": "Only articles and boxes can be in a collection.",
       "collection_entry_wrong_inventory": "Entries must belong to the collection's inventory.",

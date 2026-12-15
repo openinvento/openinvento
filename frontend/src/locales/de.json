@@ -411,6 +411,7 @@
     "entryCount_other": "{{count}} Einträge",
     "errors": {
       "addEntry": "Der Eintrag konnte nicht hinzugefügt werden.",
+      "candidates": "Die Artikel und Kisten des Inventars konnten nicht geladen werden.",
       "collection_entry_not_found": "Den Eintrag gibt es nicht, oder du hast keinen Zugriff darauf.",
       "collection_entry_type": "Nur Artikel und Kisten können in einer Kollektion sein.",
       "collection_entry_wrong_inventory": "Einträge müssen zum Inventar der Kollektion gehören.",

@@ -40,6 +40,8 @@ function CollectionView({ uuid }: { uuid: string }) {
   // Translated when shown, so a language change doesn't load the collection again.
   const [loadError, setLoadError] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
+  const [candidatesError, setCandidatesError] = useState<unknown>(null)
+  const [candidatesAttempt, setCandidatesAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -60,9 +62,11 @@ function CollectionView({ uuid }: { uuid: string }) {
   useEffect(() => {
     if (!inventory || !canEdit) return
     let active = true
-    collectionsApi.candidates(inventory).then((loaded) => { if (active) setCandidates(loaded) }).catch(() => undefined)
+    collectionsApi.candidates(inventory)
+      .then((loaded) => { if (active) setCandidates(loaded) })
+      .catch((err: unknown) => { if (active) setCandidatesError(err) })
     return () => { active = false }
-  }, [inventory, canEdit])
+  }, [inventory, canEdit, candidatesAttempt])
 
   const ownerUuid = collection?.owner?.uuid
 
@@ -201,7 +205,13 @@ function CollectionView({ uuid }: { uuid: string }) {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t("collections.entries")}</h2>
-          {canEdit && (
+          {canEdit && candidatesError !== null && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(candidatesError, t, "collections.errors.candidates")}</p>
+              <Button type="button" variant="outline" onClick={() => { setCandidatesError(null); setCandidatesAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
+            </div>
+          )}
+          {canEdit && candidatesError === null && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-64 flex-1"><EntryPicker candidates={freeCandidates} value={picked} onValueChange={setPicked} disabled={busy} /></div>
               <Button type="button" disabled={busy || !picked} onClick={() => void addPicked()}>{t("collections.addEntry")}</Button>
