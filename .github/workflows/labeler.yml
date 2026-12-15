@@ -56,6 +56,48 @@ jobs:
               });
             }
 
+  label-breaking-change:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Label breaking changes
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const lines = (pr.body || '').split(/\r?\n/);
+            const headingIndex = lines.findIndex(line =>
+              /^##[ \t]+Breaking changes[ \t]*#*[ \t]*$/i.test(line.trim())
+            );
+
+            if (headingIndex === -1) {
+              return;
+            }
+
+            const sectionLines = [];
+            for (let index = headingIndex + 1; index < lines.length; index += 1) {
+              if (/^#{1,2}[ \t]+/.test(lines[index])) {
+                break;
+              }
+              sectionLines.push(lines[index]);
+            }
+
+            const sectionContent = sectionLines
+              .join('\n')
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .trim();
+
+            if (sectionContent) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                labels: ['breaking-change']
+              });
+            }
+
   label-small-pr:
     runs-on: ubuntu-latest
     timeout-minutes: 5

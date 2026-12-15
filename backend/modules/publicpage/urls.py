@@ -1,6 +1,11 @@
 from django.urls import path
 
-from .views import PublicContactView, PublicPhotoView, PublicPageView, PublicPageSettingsView
+from .views import (
+    PublicContactView,
+    PublicPageSettingsView,
+    PublicPageView,
+    PublicPhotoView,
+)
 
 urlpatterns = [
     path("entries/<uuid:entry_uuid>/", PublicPageSettingsView.as_view(), name="publicpage-settings"),

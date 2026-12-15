@@ -1,15 +1,18 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard } from "@/components/inventory/entity-cards"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
-import { InventoryViewToggle, useInventoryViewMode } from "@/components/inventory/view-mode"
+import { InventoryViewToggle } from "@/components/inventory/view-mode"
+import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
 import Slot from "@/slots/Slot"
+import { TagSelector } from "@/components/inventory/tag-selector"
+import type { Tag } from "@/utils/api/inventory"
 
 function getLowStockBadge(article: Article, label: string) {
   const minimumQuantity = article.field_values.find((field) => field.key === "minimum_quantity")?.value
@@ -34,26 +37,37 @@ export default function BoxPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [editAreaId, setEditAreaId] = useState("")
   const [saving, setSaving] = useState(false)
+  const [tags, setTags] = useState<Tag[]>([])
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
 
-  async function load() {
-    if (!boxId) return
-    setError("")
-    try {
+  // State is set only when the requests settle, never synchronously in the effect. The error is cleared
+  // when a load succeeds instead of before it starts.
+  const load = useCallback(() => {
+    if (!boxId) return Promise.resolve()
+    // Fetch first and set state afterwards: the shelves depend on the area of the box.
+    const fetchBox = async () => {
       const nextBox = await inventoryApi.getEntry<Box>(boxId)
-      const [allArticles, allAreas, allShelves] = await Promise.all([
+      const [allArticles, allAreas, allShelves, allTags] = await Promise.all([
         inventoryApi.listArticles({ within: boxId }),
         inventoryApi.listAreas(),
         nextBox?.area ? inventoryApi.listShelves({ within: nextBox.area }) : Promise.resolve([]),
+        inventoryApi.listTags(),
       ])
+      return { nextBox, allArticles, allAreas, allShelves, allTags }
+    }
+    return fetchBox().then(({ nextBox, allArticles, allAreas, allShelves, allTags }) => {
+      setError("")
       setArea(allAreas.find((item) => item.uuid === nextBox?.area) || null)
       setBox(nextBox)
+      setTags(allTags)
+      setSelectedTags(nextBox?.tags?.map((tag) => tag.uuid) ?? [])
       setArticles(allArticles)
       setAreas(allAreas)
       setShelves(allShelves)
-    } catch (reason) {
+    }, (reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t("boxes.errors.load"))
-    }
-  }
+    })
+  }, [boxId, t])
 
   async function updateBox(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -67,7 +81,13 @@ export default function BoxPage() {
     setSaving(true)
     setError("")
     try {
-      const updated = await inventoryApi.update<Box>("boxes", box.uuid, { name, area, shelf, parent_box })
+      const updated = await inventoryApi.update<Box>("boxes", box.uuid, {
+        name,
+        area,
+        shelf,
+        parent_box,
+        tags: selectedTags,
+      })
       setBox(updated)
       setEditOpen(false)
       await load()
@@ -83,7 +103,7 @@ export default function BoxPage() {
     void load()
     window.addEventListener("openinvento:inventory-moved", load)
     return () => window.removeEventListener("openinvento:inventory-moved", load)
-  }, [boxId])
+  }, [load])
 
   async function remove(article: Article) {
     if (!window.confirm(t("boxes.confirmDelete", { name: article.name }))) return
@@ -161,41 +181,103 @@ export default function BoxPage() {
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
       </>}
       {area && box && !identifierOpen && !editOpen && <FloatingCreateButton areaId={area.uuid} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
-      {box && 
-      <InventoryModal title={t("boxes.identifierTitle")} open={identifierOpen} submitting={saving}
-        onClose={() => setIdentifierOpen(false)} onSubmit={updateIdentifier}>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t("navActions.identifier")}
-          <input autoFocus name="identifier" maxLength={30} defaultValue={box.identifier} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
-        </label>
-        <p className="text-xs text-muted-foreground">{t("manageCodes.identifierPrintedHint")}</p>
-      </InventoryModal>}
-      {box && 
-      <InventoryModal title={t("boxes.editTitle")} open={editOpen} submitting={saving} onClose={() => setEditOpen(false)} onSubmit={updateBox}>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t("navActions.name")}
-          <input autoFocus name="name" maxLength={120} defaultValue={box.name} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t("areas.detail.fields.area")}
-          <select name="area" value={editAreaId} onChange={(event) => {
-            const area = event.target.value
-            setEditAreaId(area)
-            void inventoryApi.listShelves({ within: area }).then(setShelves)
-          }} className="h-10 rounded-lg border bg-background px-3 font-normal">
-            {areas.map((area) => <option key={area.uuid} value={area.uuid}>{area.name}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t("areas.detail.fields.shelf")}
-          <select name="shelf" defaultValue={box.shelf ?? ""} className="h-10 rounded-lg border bg-background px-3 font-normal">
-            <option value="">{t("areas.detail.notOnShelf")}</option>
-            {shelves.filter((shelf) => shelf.area === editAreaId).map((shelf) => <option key={shelf.uuid} value={shelf.uuid}>{shelf.name}</option>)}
-          </select>
-        </label>
-      </InventoryModal>}
+      {box && (
+        <InventoryModal
+          title={t("boxes.identifierTitle")}
+          open={identifierOpen}
+          submitting={saving}
+          onClose={() => setIdentifierOpen(false)}
+          onSubmit={updateIdentifier}
+        >
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <label className="grid gap-1.5 text-sm font-medium">
+            {t("navActions.identifier")}
+            <input
+              autoFocus
+              name="identifier"
+              maxLength={30}
+              defaultValue={box.identifier}
+              required
+              className="h-10 rounded-lg border bg-background px-3 font-normal"
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">
+            {t("manageCodes.identifierPrintedHint")}
+          </p>
+        </InventoryModal>
+      )}
+
+      {box && (
+        <InventoryModal
+          title={t("boxes.editTitle")}
+          open={editOpen}
+          submitting={saving}
+          onClose={() => setEditOpen(false)}
+          onSubmit={updateBox}
+        >
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <label className="grid gap-1.5 text-sm font-medium">
+            {t("navActions.name")}
+            <input
+              autoFocus
+              name="name"
+              maxLength={120}
+              defaultValue={box.name}
+              required
+              className="h-10 rounded-lg border bg-background px-3 font-normal"
+            />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium">
+            {t("areas.detail.fields.area")}
+            <select
+              name="area"
+              value={editAreaId}
+              onChange={(event) => {
+                const area = event.target.value
+                setEditAreaId(area)
+                void inventoryApi.listShelves({ within: area }).then(setShelves)
+              }}
+              className="h-10 rounded-lg border bg-background px-3 font-normal"
+            >
+              {areas.map((area) => (
+                <option key={area.uuid} value={area.uuid}>
+                  {area.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium">
+            {t("areas.detail.fields.shelf")}
+            <select
+              name="shelf"
+              defaultValue={box.shelf ?? ""}
+              className="h-10 rounded-lg border bg-background px-3 font-normal"
+            >
+              <option value="">{t("areas.detail.notOnShelf")}</option>
+              {shelves
+                .filter((shelf) => shelf.area === editAreaId)
+                .map((shelf) => (
+                  <option key={shelf.uuid} value={shelf.uuid}>
+                    {shelf.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <TagSelector
+            tags={tags}
+            value={selectedTags}
+            onChange={setSelectedTags}
+          />
+        </InventoryModal>
+      )}
 
     </section>
   )

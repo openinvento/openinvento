@@ -1,11 +1,12 @@
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Trash2, Upload } from "lucide-react"
+import { useCallback, useEffect, useEffectEvent, useId, useState, type ChangeEvent, type FormEvent } from "react"
+import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Tags, Trash2, Upload } from "lucide-react"
 import { Link, useBlocker, useNavigate, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
 import { removeFavorite } from "@/utils/favorites"
-import { ArticleIconPicker, getArticleIcon } from "@/components/inventory/article-icon-picker"
+import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
+import { getArticleIcon } from "@/utils/article-icons"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
@@ -18,6 +19,8 @@ import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
 import { getMediaUrl } from "@/utils/api/base"
 import Slot from "@/slots/Slot"
+import { TagSelector } from "@/components/inventory/tag-selector"
+import type { Tag } from "@/utils/api/inventory"
 
 export default function ArticlePage() {
   const { articleId } = useParams()
@@ -46,19 +49,25 @@ export default function ArticlePage() {
   const [imageChanged, setImageChanged] = useState(false)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [barcodes, setBarcodes] = useState<BarcodeDraft[]>([])
+  const [tags, setTags] = useState<Tag[]>([])
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [attachments, setAttachments] = useState<ArticleAttachment[]>([])
   const [attachmentBusy, setAttachmentBusy] = useState(false)
   const attachmentInputId = useId()
   const imageInputId = useId()
   const [unsavedChanges, setUnsavedChanges] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
-  const blocker = useBlocker(unsavedChanges)
+  // React Router calls this when a navigation starts, so the warning is set like in an event handler.
+  const shouldBlock = useCallback(() => {
+    if (!unsavedChanges) return false
+    setError(t("articles.page.errors.unsavedChanges"))
+    return true
+  }, [t, unsavedChanges])
+  const blocker = useBlocker(shouldBlock)
 
   useEffect(() => {
-    if (blocker.state !== "blocked") return
-    setError(t("articles.page.errors.unsavedChanges"))
-    blocker.reset()
-  }, [blocker, t])
+    if (blocker.state === "blocked") blocker.reset()
+  }, [blocker])
 
   useEffect(() => {
     if (!unsavedChanges) return
@@ -70,20 +79,24 @@ export default function ArticlePage() {
     return () => window.removeEventListener("beforeunload", warnBeforeUnload)
   }, [unsavedChanges])
 
+  // Navigates once the saved state has rendered, so the blocker no longer sees unsaved changes. The target
+  // is always another route, which unmounts this page, so pendingNavigation needs no reset.
   useEffect(() => {
     if (!pendingNavigation || unsavedChanges) return
     navigate(pendingNavigation)
-    setPendingNavigation(null)
   }, [navigate, pendingNavigation, unsavedChanges])
 
+  // Error texts only: a change of the language must not reload the article and drop unsaved edits.
+  const translate = useEffectEvent((key: string) => t(key))
   useEffect(() => { void (async () => { 
     try {
-      if (!articleId) throw new Error(t("articles.page.errors.load"))
-      const [fetchedArticle, fetchedAreas, fetchedCategories, fetchedFields] = await Promise.all([
+      if (!articleId) throw new Error(translate("articles.page.errors.load"))
+      const [fetchedArticle, fetchedAreas, fetchedCategories, fetchedFields, fetchedTags] = await Promise.all([
         inventoryApi.getEntry<Article>(articleId),
         inventoryApi.listAreas(),
         inventoryApi.listCategories(),
         inventoryApi.listCategoryFields(),
+        inventoryApi.listTags(),
       ])
       const [nextShelves, nextBoxes] = fetchedArticle?.area
         ? await Promise.all([
@@ -98,6 +111,8 @@ export default function ArticlePage() {
       setSelectedShelf(fetchedArticle?.shelf ?? null)
       setSelectedBox(fetchedArticle?.box ?? null)
       setBarcodes(toBarcodeDrafts(fetchedArticle?.barcodes))
+      setTags(fetchedTags)
+      setSelectedTags(fetchedArticle?.tag_details?.map((tag) => tag.uuid) ?? [])
       setAreas(fetchedAreas);
       setShelves(nextShelves); 
       setBoxes(nextBoxes)
@@ -116,7 +131,7 @@ export default function ArticlePage() {
       if (fetchedArticle) setAttachments(await inventoryApi.listArticleAttachments(fetchedArticle.uuid))
     }
     catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("articles.page.errors.load")) } })()
+      setError(reason instanceof Error ? reason.message : translate("articles.page.errors.load")) } })()
     }, [articleId])
   
   
@@ -167,6 +182,7 @@ export default function ArticlePage() {
       payload.append("box", value("box") || "")
       payload.append("category", value("category") || "")
       payload.append("field_values", JSON.stringify(fieldValues))
+      payload.append("tags", JSON.stringify(selectedTags))
       payload.append("field_values_remove_input", JSON.stringify([...removedGlobalFieldIds]))
       payload.append("barcodes_input", barcodesPayload(barcodes))
       payload.append("icon", selectedIcon || "")
@@ -468,6 +484,20 @@ export default function ArticlePage() {
             <BarcodeListField
               value={barcodes}
               onChange={(next) => { setBarcodes(next); setUnsavedChanges(true) }}
+            />
+            <TagSelector
+              tags={tags}
+              value={selectedTags}
+              label={
+                <span className="inline-flex items-center gap-2">
+                  <Tags className="size-4" />
+                  {t("inventoryTags.label")}
+                </span>
+              }
+              onChange={(value) => {
+                setSelectedTags(value)
+                setUnsavedChanges(true)
+              }}
             />
 
             {globalFields.length > 0 && (

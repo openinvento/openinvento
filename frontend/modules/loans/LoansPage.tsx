@@ -32,27 +32,27 @@ export default function LoansPage() {
     ...boxes.map((box) => [`box:${box.uuid}`, box.name] as const),
   ]), [articles, boxes])
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    const [loanResult, inventoryResult] = await Promise.allSettled([
-      loansApi.list(),
-      Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes()]),
-    ])
-
+  // State is set only when the requests settle, never synchronously in the effect. The page starts in the
+  // loading state, and later reloads keep showing the current list until the new one arrives.
+  const load = useCallback(() => Promise.allSettled([
+    loansApi.list(),
+    Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes()]),
+  ]).then(([loanResult, inventoryResult]) => {
+    let nextError: string | null = null
     if (loanResult.status === "fulfilled") {
       setLoans(loanResult.value)
     } else {
-      setError(t("loans.errors.load"))
+      nextError = t("loans.errors.load")
     }
     if (inventoryResult.status === "fulfilled") {
       setArticles(inventoryResult.value[0])
       setBoxes(inventoryResult.value[1])
     } else if (loanResult.status === "fulfilled") {
-      setError(t("loans.errors.inventoryLoad"))
+      nextError = t("loans.errors.inventoryLoad")
     }
+    setError(nextError)
     setLoading(false)
-  }, [t])
+  }), [t])
 
   useEffect(() => { void load() }, [load])
   async function handleCreate(event: FormEvent<HTMLFormElement>) {

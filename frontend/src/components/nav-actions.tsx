@@ -17,8 +17,12 @@ export function NavActions() {
   const navigate = useNavigate()
   const { t } = useTranslation()
 
-  const [entity, setEntity] = React.useState<PageEntity | null>(null)
-  const [favorite, setFavorite] = React.useState<Favorite | null>(null)
+  // What was loaded for which page. On another page nothing of it applies, so no state has to be reset
+  // when the route changes.
+  const [loadedPage, setLoadedPage] = React.useState<{ path: string; entity: PageEntity | null; favorite: Favorite | null } | null>(null)
+  const currentPage = loadedPage?.path === location.pathname ? loadedPage : null
+  const entity = currentPage?.entity ?? null
+  const favorite = currentPage?.favorite ?? null
   const [favorited, setFavorited] = React.useState(false)
   const [renameOpen, setRenameOpen] = React.useState(false)
   const [identifierOpen, setIdentifierOpen] = React.useState(false)
@@ -53,10 +57,8 @@ export function NavActions() {
   React.useEffect(() => {
     const areaId = location.pathname.match(/^\/app\/areas\/([^/]+)$/)?.[1]
     const boxId = location.pathname.match(/^\/app\/boxes\/([^/]+)$/)?.[1]
+    const path = location.pathname
     let active = true
-    setEntity(null)
-    setFavorite(null)
-    setFavorited(false)
     if (!areaId && !boxId) return () => { active = false }
 
     void (async () => {
@@ -64,14 +66,13 @@ export function NavActions() {
         const item: Area | Box | null = await inventoryApi.getEntry<Area | Box>((areaId ?? boxId)!)
         if (!active || !item) return
         const kind = areaId ? "areas" : "boxes"
-        setEntity({ uuid: item.uuid, name: item.name, identifier: item.identifier, kind })
-        if (areaId) {
-          const nextFavorite: Favorite = { id: `area:${item.uuid}`, name: item.name, url: `/app/areas/${item.uuid}`, icon: "home" }
-          setFavorite(nextFavorite)
-          setFavorited(isFavorite(nextFavorite.id))
-        }
+        const nextFavorite: Favorite | null = areaId
+          ? { id: `area:${item.uuid}`, name: item.name, url: `/app/areas/${item.uuid}`, icon: "home" }
+          : null
+        setLoadedPage({ path, entity: { uuid: item.uuid, name: item.name, identifier: item.identifier, kind }, favorite: nextFavorite })
+        setFavorited(nextFavorite ? isFavorite(nextFavorite.id) : false)
       } catch {
-        if (active) setEntity(null)
+        if (active) setLoadedPage({ path, entity: null, favorite: null })
       }
     })()
     return () => { active = false }
@@ -96,7 +97,7 @@ export function NavActions() {
     setError("")
     try {
       const updated = await inventoryApi.update<Area | Box>(entity.kind, entity.uuid, { name })
-      setEntity({ ...entity, name: updated.name })
+      setLoadedPage((page) => page?.entity ? { ...page, entity: { ...page.entity, name: updated.name } } : page)
       setRenameOpen(false)
       window.location.reload()
     } catch (reason) {

@@ -20,6 +20,7 @@ from openinvento.api_errors import (
     required_parameter,
 )
 
+from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
 from .permissions import IsInstanceAdmin
@@ -188,7 +189,7 @@ class GetCSRFTokenView(APIView):
         """Setzt den 'csrftoken' Cookie im Browser."""
         return Response({'detail': 'CSRF cookie set'})
 
-class MeView(APIView):
+class MeView(StandardOrAPIKeyAuthMixin, APIView):
     permission_classes = (permissions.AllowAny,)
 
     def get(self, request):
@@ -220,7 +221,7 @@ class SidebarView(APIView):
         })
 
 
-class NotificationListView(APIView):
+class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -228,7 +229,7 @@ class NotificationListView(APIView):
         return Response(NotificationSerializer(notifications, many=True).data)
 
 
-class NotificationDetailView(APIView):
+class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
     def patch(self, request, notification_uuid):

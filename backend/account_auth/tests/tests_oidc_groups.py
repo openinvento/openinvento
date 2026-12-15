@@ -173,9 +173,11 @@ class InventorySyncTests(GroupSyncTestCase):
 		self.assertEqual(self.inventory_names(self.alice()), ['Family'])
 
 	def test_mapping_to_an_unknown_inventory_is_ignored(self):
-		with override_settings(OIDC_GROUP_INVENTORIES={'family': str(uuid.uuid4())}):
-			with self.assertLogs('account_auth.oidc_groups', 'WARNING'):
-				self.login_with_groups(['family'])
+		with (
+			override_settings(OIDC_GROUP_INVENTORIES={'family': str(uuid.uuid4())}),
+			self.assertLogs('account_auth.oidc_groups', 'WARNING'),
+		):
+			self.login_with_groups(['family'])
 
 		self.assertEqual(self.inventory_names(self.alice()), ["alice's Inventory"])
 

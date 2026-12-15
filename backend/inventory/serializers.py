@@ -1,3 +1,5 @@
+import re
+import uuid
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -16,6 +18,7 @@ from .models import (
     Inventory,
     InventoryEntry,
     InventoryEntryType,
+    Tag,
 )
 
 
@@ -80,6 +83,8 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     type = serializers.ChoiceField(choices=InventoryEntryType.choices)
     parent = serializers.PrimaryKeyRelatedField(queryset=InventoryEntry.objects.none(), required=False, allow_null=True)
     category = serializers.PrimaryKeyRelatedField(queryset=ArticleCategory.objects.none(), required=False, allow_null=True)
+    tags = serializers.JSONField(required=False, write_only=True)
+    tag_details = serializers.SerializerMethodField()
     image = ProtectedImageField(required=False, allow_null=True)
     field_values = serializers.SerializerMethodField()
     category_fields = serializers.SerializerMethodField()
@@ -96,7 +101,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         model = InventoryEntry
         fields = ("uuid", "identifier", "label_code", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
-                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input")
+                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "tags", "tag_details")
         read_only_fields = ("uuid", "created_at", "updated_at")
 
     def __init__(self, *args, **kwargs):
@@ -118,11 +123,34 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 if self.instance.field_values.exists():
                     raise serializers.ValidationError({"inventory": "Entries with field values cannot change inventory."})
         inventory = attrs.get("inventory", getattr(self.instance, "inventory", None))
+        if inventory is None:
+            raise serializers.ValidationError({"inventory": "Inventory is required."})
+        
+        if "tags" in attrs:
+            tag_ids = attrs["tags"]
+            if not isinstance(tag_ids, list):
+                raise serializers.ValidationError({"tags": "Expected a JSON list of tag UUIDs."})
+            try:
+                tag_ids = [uuid.UUID(str(tag_id)) for tag_id in tag_ids]
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise serializers.ValidationError({"tags": "Each tag must be a valid UUID."}) from exc
+            if len(set(tag_ids)) != len(tag_ids):
+                raise serializers.ValidationError({"tags": "Duplicate tags are not allowed."})
+            
+            tags_by_id = {
+                tag.pk: tag
+                for tag in Tag.objects.filter(inventory=inventory, pk__in=tag_ids)
+            }
+            if len(tags_by_id) != len(tag_ids):
+                raise serializers.ValidationError({"tags": "One or more tags are invalid."})
+            attrs["tags"] = [tags_by_id[tag_id] for tag_id in tag_ids]
+        
+        tags = attrs.get("tags")
+        if tags is not None and any(tag.inventory_id != inventory.pk for tag in tags):
+            raise serializers.ValidationError({"tags": "Tags must belong to the same inventory."})
         parent = attrs.get("parent", getattr(self.instance, "parent", None))
         entry_type = attrs.get("type", getattr(self.instance, "type", None))
         entry_type_key = entry_type
-        if inventory is None:
-            raise serializers.ValidationError({"inventory": "Inventory is required."})
         candidate = self.instance or InventoryEntry()
         candidate.inventory = inventory
         candidate.parent = parent
@@ -201,6 +229,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     def get_barcodes(self, obj):
         return [{"kind": barcode.kind, "value": barcode.value} for barcode in obj.barcodes.all()]
 
+    def get_tag_details(self, obj):
+        return TagSerializer(obj.tags.all(), many=True, context=self.context).data
+
     def get_field_values(self, obj):
         return [{"field": str(row.field_id), "key": row.field.key, "value": row.value,
                  "notify_on_date": row.notify_on_date}
@@ -224,7 +255,10 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
+        tags = validated_data.pop("tags", None)
         entry = super().create(validated_data)
+        if tags is not None:
+            entry.tags.set(tags)
         self._save_field_values(entry, values)
         self._remove_field_values(entry, fields_to_remove)
         self._save_barcodes(entry, barcodes)
@@ -235,7 +269,10 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
+        tags = validated_data.pop("tags", None)
         entry = super().update(instance, validated_data)
+        if tags is not None:
+            entry.tags.set(tags)
         self._save_field_values(entry, values)
         self._remove_field_values(entry, fields_to_remove)
         self._save_barcodes(entry, barcodes)
@@ -332,6 +369,25 @@ class ArticleCategorySerializer(InventoryScopedSerializer):
     def get_category_fields(self, obj):
         fields = CategoryField.objects.filter(inventory=obj.inventory, category=obj)
         return CategoryFieldSerializer(fields, many=True).data
+
+
+class TagSerializer(InventoryScopedSerializer):
+    class Meta:
+        model = Tag
+        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "color")
+        read_only_fields = ("uuid", "identifier", "created_at", "updated_at")
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("This field may not be blank.")
+        return value
+
+    def validate_color(self, value):
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise serializers.ValidationError("Enter a six digit hex color.")
+        return value.lower()
+
 
 class ArticleAttachmentSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()

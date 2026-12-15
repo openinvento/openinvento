@@ -19,7 +19,7 @@ export function InventoryModal({ title, open, submitting, submitLabel = i18n.t("
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-8 sm:py-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
             <div className="space-y-4">{children}</div>
           </div>
-          <DialogFooter className="shrink-0 rounded-none border-t bg-background px-4 py-3 sm:px-6 sm:py-4">
+          <DialogFooter className="shrink-0 mb-0 rounded-none border-t bg-background px-4 py-3 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={submitting}>{submitting ? submittingLabel : submitLabel}</Button>
           </DialogFooter>

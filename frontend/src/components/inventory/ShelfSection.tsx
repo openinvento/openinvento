@@ -7,7 +7,7 @@ import {
   InventoryDropTarget,
 } from "@/components/inventory/inventory-dnd"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
-import type { InventoryViewMode } from "./view-mode"
+import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type ShelfSectionProps = {
   shelf: Shelf

@@ -18,6 +18,7 @@ from .views import (
     MagicArticleImportView,
     QrCodeSettingsView,
     SearchView,
+    TagViewSet,
 )
 
 router = DefaultRouter()
@@ -25,6 +26,7 @@ router.register(r"inventories", InventoryViewSet, basename="inventory")
 router.register(r"entries", InventoryEntryViewSet, basename="inventory-entry")
 router.register(r"article-categories", ArticleCategoryViewSet, basename="article-category")
 router.register(r"category-fields", CategoryFieldViewSet, basename="category-field")
+router.register(r"tags", TagViewSet, basename="tag")
 
 urlpatterns = [
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),

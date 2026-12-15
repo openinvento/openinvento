@@ -4,6 +4,8 @@ services:
     restart: unless-stopped
     ports:
       - "${PORT-8080}:80"
+      # For IPv6 clients publish the port with the IPv6 wildcard instead, e.g. "[::]:${PORT-8080}:80".
+      # Test the mapping with your container engine, because engines differ in how they serve both families.
     environment:
       DATA_DIRECTORY: /data
       APP_URL: ${APP_URL} # Public origin (e.g. example.com or https://example.com:8443) -> Include the scheme (http/s) and a port if you are not using the default ports (80 and 443)
@@ -14,9 +16,11 @@ services:
       CREATE_INIT_ADMIN: ${CREATE_INIT_ADMIN:-true} # Set to false to disable initial administrator creation
       ENABLE_SIGNUP: ${ENABLE_SIGNUP:-false} # Set to true to enable public account signup
       SECRET_KEY: ${SECRET_KEY} # Set this to a random string for security purposes - You can generate one with `openssl rand -hex 32`
-      # Comma-separated CIDRs of the reverse proxy networks directly in front of this container.
+      # Comma-separated addresses or networks (address or address/prefix, IPv4 and IPv6) of the reverse proxy
+      # directly in front of this container. Host names are not accepted, use the subnet of the proxy network.
+      # An invalid entry stops the start-up.
       # Also set DRF_NUM_PROXIES to the number of trusted proxy hops seen by Django.
-      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-127.0.0.1}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-127.0.0.1,::1}
       DRF_NUM_PROXIES: ${DRF_NUM_PROXIES:-1}
       # Single sign-on via OpenID Connect (optional). Needs APP_URL (with APP_URLS only, the first entry counts); register ${APP_URL}/api/oidc/callback/ as redirect URI at your provider. SSO logins started on another APP_URLS host move to this host first, so users stay logged in there.
       #OIDC_ENABLED: ${OIDC_ENABLED:-false} # Set to true to show the single sign-on button on the login page
