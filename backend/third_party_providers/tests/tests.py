@@ -1,9 +1,12 @@
+from types import SimpleNamespace
+
 from django.test import TestCase
 
 from inventory.models import Inventory
 
 from ..catalog import get_provider_configuration
 from ..models import ThirdPartyProvider
+from ..serializers import ThirdPartyProviderSerializer
 
 
 class BarcodeLookupCatalogTests(TestCase):
@@ -22,7 +25,31 @@ class BarcodeLookupCatalogTests(TestCase):
         )
         provider.full_clean(exclude=("encrypted_api_key",))
 
-        self.assertIn("openlibrary", dict(ThirdPartyProvider.PROVIDERS))
+    def test_model_accepts_a_provider_not_listed_in_the_catalog(self):
+        inventory = Inventory.objects.create(name="Home")
+        provider = ThirdPartyProvider(
+            inventory=inventory, provider="custom-provider", type="llm", name="Custom"
+        )
+
+        provider.full_clean(exclude=("encrypted_api_key",))
+
+    def test_serializer_rejects_a_provider_not_listed_in_the_catalog(self):
+        inventory = Inventory.objects.create(name="Home")
+        request = SimpleNamespace(
+            user=SimpleNamespace(is_authenticated=True, inventories=Inventory.objects)
+        )
+        serializer = ThirdPartyProviderSerializer(
+            data={
+                "inventory": str(inventory.pk),
+                "provider": "custom-provider",
+                "type": "llm",
+                "name": "Custom",
+            },
+            context={"request": request},
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("provider", serializer.errors)
 
 
 class ProviderApiKeyTests(TestCase):
