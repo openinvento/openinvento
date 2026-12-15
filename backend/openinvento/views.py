@@ -28,7 +28,7 @@ from account_auth.serializers import InstanceSettingsSerializer
 from inventory.models import ArticleAttachment, InventoryEntry
 from modules.registry import get_available_modules
 
-from .api_errors import ErrorCode, api_error, field_error
+from .api_errors import ApiError, api_error, field_error
 from .instance_notifications import get_current_version
 from .version_fetching import VersionFetcher
 
@@ -66,7 +66,7 @@ class VersionCheckView(APIView):
             changelog = fetcher.fetch_changelog_since_version()
         except Exception:
             logger.exception("Could not fetch the OpenInvento release information")
-            raise api_error(ErrorCode.RELEASE_INFO_UNAVAILABLE) from None
+            raise api_error(ApiError.RELEASE_INFO_UNAVAILABLE) from None
 
         return Response({
             "current_version": current_version,
@@ -163,10 +163,10 @@ class InstanceSettingsView(APIView):
         if "enabled_modules" in request.data:
             requested = request.data["enabled_modules"]
             if not isinstance(requested, list) or not all(isinstance(name, str) for name in requested):
-                raise _enabled_modules_error(ErrorCode.INVALID_MODULE_LIST)
+                raise _enabled_modules_error(ApiError.INVALID_MODULE_LIST)
             available = {module.name for module in get_available_modules()}
             if len(requested) != len(set(requested)) or not set(requested).issubset(available):
-                raise _enabled_modules_error(ErrorCode.MODULE_UNAVAILABLE)
+                raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
             instance_settings.enabled_modules = requested
             instance_settings.save(update_fields=("enabled_modules",))
         serializer = InstanceSettingsSerializer(instance_settings, data=request.data, partial=True)

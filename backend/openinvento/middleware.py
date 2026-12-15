@@ -2,7 +2,7 @@
 
 import json
 
-from .api_errors import ErrorCode, default_code_for_status, error_body
+from .api_errors import ApiError, error_body, status_body
 
 NEW_KEYS = {"detail", "code", "error", "params", "fields"}
 
@@ -21,10 +21,10 @@ def _body_from_legacy(body, status, retry_after):
     others = {key: value for key, value in body.items() if key not in NEW_KEYS}
     if others and status == 400:
         fields = {key: _field_items(value) for key, value in others.items()}
-        built = error_body(ErrorCode.VALIDATION_ERROR, text, fields=fields)
+        built = error_body(ApiError.VALIDATION_ERROR, text, fields=fields)
     else:
         params = {"retry_after": int(retry_after)} if status == 429 and str(retry_after or "").isdigit() else None
-        built = error_body(default_code_for_status(status), text, params=params)
+        built = status_body(status, text, params=params)
     for key, value in body.items():
         built.setdefault(key, value)  # keep the old keys for clients that are not switched yet
     return built
@@ -52,13 +52,13 @@ class ApiErrorMiddleware:
     def new_body(response):
         status = response.status_code
         if "json" not in response.get("Content-Type", ""):
-            return error_body(default_code_for_status(status))
+            return status_body(status)
         try:
             body = json.loads(response.content)
         except ValueError:
-            return error_body(default_code_for_status(status))
+            return status_body(status)
         if not isinstance(body, dict):
-            return error_body(default_code_for_status(status), fields={"non_field_errors": _field_items(body)})
+            return status_body(status, fields={"non_field_errors": _field_items(body)})
         if "code" in body and "detail" in body:
             return None if "error" in body else {**body, "error": body["detail"]}
         return _body_from_legacy(body, status, response.get("Retry-After"))
