@@ -55,12 +55,28 @@ def lookup_open_food_facts(barcode):
         "brand": product.get("brands") or "",
         "description": product.get("generic_name") or product.get("quantity") or "",
         "image": product.get("image_front_url") or product.get("image_url"),
-        "source": OPEN_FACTS_SOURCES.get(product.get("product_type"), catalog),
+        "source": OPEN_FACTS_SOURCES.get(product.get("product_type"), catalog)
+        if isinstance(product.get("product_type"), str)
+        else catalog,
     }
 
 
 def _names(items):
-    return [item["name"] for item in items or [] if isinstance(item, dict) and item.get("name")]
+    if items is None:
+        return []
+    if not isinstance(items, list):
+        raise TypeError("Unexpected collection from Open Library.")
+    names = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise TypeError("Unexpected entry from Open Library.")
+        name = item.get("name")
+        if name is not None:
+            if not isinstance(name, str):
+                raise TypeError("Unexpected name from Open Library.")
+            if name:
+                names.append(name)
+    return names
 
 
 def lookup_open_library(barcode):
@@ -86,14 +102,24 @@ def lookup_open_library(barcode):
     book = payload.get(bibkey)
     if not isinstance(book, dict) or not book.get("title"):
         return None
-    title = str(book["title"])
-    if book.get("subtitle"):
-        title = f"{title}: {book['subtitle']}"
-    covers = book.get("cover") if isinstance(book.get("cover"), dict) else {}
+    try:
+        title = str(book["title"])
+        if book.get("subtitle"):
+            title = f"{title}: {book['subtitle']}"
+        authors = _names(book.get("authors"))
+        publishers = _names(book.get("publishers"))
+        details = publishers
+        if book.get("publish_date"):
+            details.append(str(book["publish_date"]))
+        if book.get("number_of_pages") is not None:
+            details.append(f"{book['number_of_pages']} pages")
+        covers = book.get("cover") if isinstance(book.get("cover"), dict) else {}
+    except (TypeError, ValueError) as error:
+        raise CatalogUnavailable(catalog) from error
     return {
         "name": title,
-        "brand": ", ".join(_names(book.get("authors"))),
-        "description": ", ".join(_names(book.get("publishers")) + ([str(book["publish_date"])] if book.get("publish_date") else [])),
+        "brand": ", ".join(authors),
+        "description": ", ".join(details),
         "image": covers.get("large") or covers.get("medium") or covers.get("small"),
         "source": catalog,
     }

@@ -444,7 +444,7 @@ class ProductLookupProviderTests(TestCase):
 			"barcode": "9780140328721",
 			"name": "Fantastic Mr. Fox",
 			"brand": "Roald Dahl",
-			"description": "Puffin, October 1, 1988",
+			"description": "Puffin, October 1, 1988, 96 pages",
 			"image": "https://covers.example/l.jpg",
 			"source": "Open Library",
 		})
