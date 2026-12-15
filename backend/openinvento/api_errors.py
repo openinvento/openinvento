@@ -162,7 +162,7 @@ def status_body(status, detail=None, params=None, fields=None):
 
 def _field_errors(value):
     """Turn the full details of a DRF validation error into ``{"code": ..., "detail": ...}`` items."""
-    if isinstance(value, dict) and set(value) == {"message", "code"}:
+    if isinstance(value, dict) and set(value) == {"message", "code"} and all(isinstance(item, str) for item in value.values()):
         return {"code": str(value["code"]), "detail": str(value["message"])}
     if isinstance(value, dict):
         return {key: _field_errors(item) for key, item in value.items()}

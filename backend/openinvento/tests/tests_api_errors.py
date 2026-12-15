@@ -152,6 +152,13 @@ class ExceptionHandlerTests(SimpleTestCase):
 		self.assertEqual(response.data["code"], "validation_error")
 		self.assertEqual(response.data["fields"]["code"][0]["detail"], "Not valid.")
 
+	def test_fields_called_message_and_code_stay_two_fields(self):
+		response = self.handle(exceptions.ValidationError({"message": "Not allowed.", "code": "Not allowed."}))
+		self.assertEqual(
+			response.data["fields"],
+			{"message": [{"code": "invalid", "detail": "Not allowed."}], "code": [{"code": "invalid", "detail": "Not allowed."}]},
+		)
+
 	def test_a_plain_validation_message_has_no_field(self):
 		response = self.handle(exceptions.ValidationError("Something is wrong."))
 		self.assertEqual(response.data["code"], "validation_error")
