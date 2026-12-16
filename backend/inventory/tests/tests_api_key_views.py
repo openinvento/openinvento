@@ -23,12 +23,12 @@ class ApiKeyViewsTests(TestCase):
 	def test_the_import_reaches_its_own_validation(self):
 		response = self.client.post(self.import_url, {"source": "unknown"}, format="json")
 		self.assertEqual(response.status_code, 400, response.content)
-		self.assertIn("source", response.json())
+		self.assertIn("source", response.json()["fields"])
 
 	def test_the_image_import_reaches_its_own_validation(self):
 		response = self.client.post("/api/entries/magic-import/", {}, format="multipart")
 		self.assertEqual(response.status_code, 400, response.content)
-		self.assertIn("image", response.json())
+		self.assertIn("image", response.json()["fields"])
 		wrong = self.client.post(
 			"/api/entries/magic-import/",
 			{"image": SimpleUploadedFile("note.txt", b"text", content_type="text/plain")},

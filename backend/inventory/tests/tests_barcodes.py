@@ -114,7 +114,7 @@ class BarcodeApiTests(TestCase):
 				response = self.create_article(barcodes)
 
 				self.assertEqual(response.status_code, 400)
-				self.assertIn("Other", str(response.data["barcodes_input"]))
+				self.assertIn("Other", str(response.data["fields"]["barcodes_input"]))
 
 	def test_duplicates_and_unknown_types_are_rejected(self):
 		self.assertEqual(self.create_article([{"value": "4006381333931"}, {"value": "4006 3813 33931"}]).status_code, 400)
@@ -426,7 +426,7 @@ class ProductLookupProviderTests(TestCase):
 		response, _ = self.lookup(provider, "4006381333931", status_code=404)
 
 		self.assertEqual(response.status_code, 404)
-		self.assertEqual(response.data, {"error": "No product was found for this barcode."})
+		self.assertEqual(response.data, {"detail": "No product was found for this barcode.", "code": "product_not_found", "error": "No product was found for this barcode."})
 
 	def test_open_food_facts_that_is_down_answers_502(self):
 		provider = self.provider("openfoodfacts", "Open Food Facts")
@@ -434,7 +434,7 @@ class ProductLookupProviderTests(TestCase):
 		response, _ = self.lookup(provider, "4006381333931", error=requests.ConnectionError())
 
 		self.assertEqual(response.status_code, 502)
-		self.assertEqual(response.data, {"error": "Open Food Facts could not be reached."})
+		self.assertEqual(response.data, {"detail": "Open Food Facts could not be reached.", "code": "upstream_unreachable", "params": {"service": "openfoodfacts"}, "error": "Open Food Facts could not be reached."})
 
 	def test_open_library_finds_a_book_by_isbn_13(self):
 		response, get = self.open_library("9780140328721", {"ISBN:9780140328721": self.BOOK})
@@ -494,7 +494,7 @@ class ProductLookupProviderTests(TestCase):
 		response, _ = self.open_library("9780140328721", {})
 
 		self.assertEqual(response.status_code, 404)
-		self.assertEqual(response.data, {"error": "No product was found for this barcode."})
+		self.assertEqual(response.data, {"detail": "No product was found for this barcode.", "code": "product_not_found", "error": "No product was found for this barcode."})
 
 	def test_open_library_is_not_asked_for_codes_that_are_no_isbn(self):
 		for code in ("4006381333931", "9780140328722", "08585997"):
@@ -507,20 +507,20 @@ class ProductLookupProviderTests(TestCase):
 				response, get = self.lookup(provider, code)
 
 				self.assertEqual(response.status_code, 404)
-				self.assertEqual(response.data, {"error": "No product was found for this barcode."})
+				self.assertEqual(response.data, {"detail": "No product was found for this barcode.", "code": "product_not_found", "error": "No product was found for this barcode."})
 				get.assert_not_called()
 
 	def test_open_library_that_is_down_answers_502(self):
 		response, _ = self.open_library("9780140328721", error=requests.ConnectionError())
 
 		self.assertEqual(response.status_code, 502)
-		self.assertEqual(response.data, {"error": "Open Library could not be reached."})
+		self.assertEqual(response.data, {"detail": "Open Library could not be reached.", "code": "upstream_unreachable", "params": {"service": "openlibrary"}, "error": "Open Library could not be reached."})
 
 	def test_open_library_with_an_unexpected_answer_answers_502(self):
 		response, _ = self.open_library("9780140328721", ["not", "an", "object"])
 
 		self.assertEqual(response.status_code, 502)
-		self.assertEqual(response.data, {"error": "Open Library could not be reached."})
+		self.assertEqual(response.data, {"detail": "Open Library could not be reached.", "code": "upstream_unreachable", "params": {"service": "openlibrary"}, "error": "Open Library could not be reached."})
 
 	def test_provider_of_another_type_is_not_a_lookup_provider(self):
 		provider = ThirdPartyProvider.objects.create(

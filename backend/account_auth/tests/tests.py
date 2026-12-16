@@ -293,7 +293,8 @@ class APIKeyManagementTests(TestCase):
 		response = self.client.post('/api/codes/pdf/', {'uuids': [str(other_area.uuid)]}, format='json')
 
 		self.assertEqual(response.status_code, 400)
-		self.assertEqual(response.data['uuids'], [str(other_area.uuid)])
+		self.assertEqual(response.data['code'], 'inaccessible_items')
+		self.assertEqual(response.data['params']['uuids'], [str(other_area.uuid)])
 
 	def test_revoked_api_key_cannot_export_or_generate_code_pdf(self):
 		revoked_key, secret = self.create_key(name='revoked')

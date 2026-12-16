@@ -41,3 +41,7 @@ for module in get_available_modules():
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', protected_media_view, name='media'),
 ]
+
+# Errors outside DRF answer in the API error format below /api/ (see api_errors.py).
+handler404 = 'openinvento.api_errors.handler404'
+handler500 = 'openinvento.api_errors.handler500'
