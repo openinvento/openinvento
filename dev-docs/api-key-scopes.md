@@ -37,7 +37,7 @@ Errors carry a stable `code`, as in the rest of the API:
 | Situation | Status | Code |
 | --- | --- | --- |
 | Unknown scope when creating or changing a key | 400 | `invalid_api_key_scope` |
-| The scope of the key is too low for the request | 403 | `api_key_scope_insufficient`, with the parameter `required` naming the needed scope |
+| The scope of the key is too low for the request | 403 | `api_key_scope_insufficient`, `params.required` names the needed scope |
 
 A rejected request changes nothing. Missing, wrong, revoked and expired keys still answer with 401.
 
