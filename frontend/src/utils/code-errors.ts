@@ -11,5 +11,6 @@ export function codeErrorMessage(t: TFunction, reason: unknown, fallback: string
 	const payload = reason instanceof ApiError && reason.payload && typeof reason.payload === "object" ? reason.payload as Record<string, unknown> : {}
 	const code = typeof payload.code === "string" ? payload.code : ""
 	if (!ERROR_CODES.includes(code)) return reason.message
-	return t(`manageCodes.errors.${code}`, { characters: typeof payload.characters === "string" ? payload.characters : "" })
+	const params = (payload.params && typeof payload.params === "object" ? payload.params : {}) as Record<string, unknown>
+	return t(`manageCodes.errors.${code}`, { characters: typeof params.characters === "string" ? params.characters : "" })
 }
