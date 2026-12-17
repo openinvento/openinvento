@@ -37,7 +37,7 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
             {(() => { const Icon = selectedIcon; return <Icon className="size-5" /> })()}
           </span>
           <span className="min-w-0 flex-1 text-sm">{value || "Package"}</span>
-          <span className="text-xs text-muted-foreground">{expanded ? "Hide icons" : "Choose icon"}</span>
+          <span className="text-xs text-muted-foreground">{expanded ? t("articleIconPicker.hide") : t("articleIconPicker.choose")}</span>
         </button>
       )}
       {expanded && <>

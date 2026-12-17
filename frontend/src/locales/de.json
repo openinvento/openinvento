@@ -143,6 +143,7 @@
   },
   "articleIconPicker": {
     "choose": "Symbol auswählen",
+    "hide": "Symbole ausblenden",
     "search": "Symbole suchen"
   },
   "articles": {
@@ -261,6 +262,8 @@
       "descriptionUsername": "Melde dich mit deinem Benutzernamen an.",
       "identifier": "Benutzername",
       "identifierEmail": "E-Mail oder Benutzername",
+      "noAccount": "Noch kein Konto?",
+      "signUp": "Registrieren",
       "submit": "Anmelden",
       "submitting": "Anmeldung läuft...",
       "welcome": "Willkommen bei OpenInvento"

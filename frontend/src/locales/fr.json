@@ -272,7 +272,9 @@
       "identifierEmail": "E-mail ou nom d’utilisateur",
       "identifier": "Nom d’utilisateur",
       "submit": "Se connecter",
-      "submitting": "Connexion en cours..."
+      "submitting": "Connexion en cours...",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "S’inscrire"
     },
     "labels": {
       "name": "Nom",
@@ -993,7 +995,8 @@
   },
   "articleIconPicker": {
     "choose": "Choisir une icône",
-    "search": "Rechercher des icônes"
+    "search": "Rechercher des icônes",
+    "hide": "Masquer les icônes"
   },
   "imagePreview": {
     "open": "Ouvrir {{alt}} en plein écran",
