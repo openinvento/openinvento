@@ -11,7 +11,7 @@ import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSet
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
-import LabelPrinterPanel from "@/components/inventory/LabelPrinterPanel"
+import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
@@ -72,6 +72,7 @@ export default function ManageCodes() {
 
 	const [output, setOutput] = useState<Output>("sheet")
 	const labelOptions = useLabelPrinterOptions()
+	const [labelSettings, setLabelSettings] = useState<LabelSettings>({ mediaId: "", layout: "large", printName: false })
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
 	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
@@ -227,6 +228,8 @@ export default function ManageCodes() {
 							)}
 							{output === "tape" && labelOptions ? (
 								<LabelPrinterPanel
+									settings={labelSettings}
+									onSettingsChange={setLabelSettings}
 									labelOptions={labelOptions}
 									selectedIds={selectedIds}
 									previewItem={previewItem}

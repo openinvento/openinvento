@@ -15,7 +15,16 @@ type LabelPreview = { url: string; errorCorrection: string; lengthMm: number }
 
 type PreviewItem = { uuid: string; identifier: string; name: string; label_code?: string | null }
 
+// Kept by the page, so they survive switching to the sheet options or opening the scanner.
+export type LabelSettings = {
+	mediaId: string
+	layout: LabelLayout
+	printName: boolean
+}
+
 type Props = {
+	settings: LabelSettings
+	onSettingsChange: (settings: LabelSettings) => void
 	labelOptions: LabelOptions
 	selectedIds: Set<string>
 	// The first selected entry, whose real label the preview shows.
@@ -35,11 +44,9 @@ type Props = {
 }
 
 // The options and the download of labels for dedicated label printers (P-touch tape and similar).
-export default function LabelPrinterPanel({ labelOptions, selectedIds, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
+export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
 	const { t } = useTranslation()
-	const [labelMediaId, setLabelMediaId] = useState("")
-	const [labelLayout, setLabelLayout] = useState<LabelLayout>("large")
-	const [printName, setPrintName] = useState(false)
+	const { mediaId: labelMediaId, layout: labelLayout, printName } = settings
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
 
 	const labelMedia = labelOptions?.media.find((media) => media.id === (labelMediaId || labelOptions.default_media)) ?? labelOptions?.media[0]
@@ -122,7 +129,7 @@ export default function LabelPrinterPanel({ labelOptions, selectedIds, previewIt
 			{labelOptions && labelMedia && (
 				<label className="grid gap-1.5 text-sm font-medium">
 					{t("manageCodes.labelMedia")}
-					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => setLabelMediaId(event.target.value)}>
+					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => onSettingsChange({ ...settings, mediaId: event.target.value })}>
 						{labelOptions.media.map((media) => (
 							<option key={media.id} value={media.id}>{t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })}</option>
 						))}
@@ -134,7 +141,7 @@ export default function LabelPrinterPanel({ labelOptions, selectedIds, previewIt
 				{(labelMedia?.layouts ?? []).map((layout) => (
 					<label key={layout} className={`grid cursor-pointer gap-2 rounded-lg border p-3 transition-colors hover:bg-muted/50 ${activeLayout === layout ? "border-primary ring-1 ring-primary" : ""}`}>
 						<span className="flex items-start gap-2">
-							<input type="radio" name="label-layout" className="mt-1" checked={activeLayout === layout} onChange={() => setLabelLayout(layout)} />
+							<input type="radio" name="label-layout" className="mt-1" checked={activeLayout === layout} onChange={() => onSettingsChange({ ...settings, layout })} />
 							<span className="min-w-0">
 								<span className="block text-sm font-medium">{t(`manageCodes.labelLayouts.${layout}.name`)}</span>
 								<span className="block text-xs text-muted-foreground">{t(`manageCodes.labelLayouts.${layout}.description`)}</span>
@@ -165,7 +172,7 @@ export default function LabelPrinterPanel({ labelOptions, selectedIds, previewIt
 				</p>
 			</fieldset>
 			<label className="flex items-start gap-2 text-sm">
-				<input type="checkbox" className="mt-1" checked={printName} onChange={(event) => setPrintName(event.target.checked)} />
+				<input type="checkbox" className="mt-1" checked={printName} onChange={(event) => onSettingsChange({ ...settings, printName: event.target.checked })} />
 				<span className="min-w-0">
 					<span className="block font-medium">{t("manageCodes.printName")}</span>
 					<span className="block text-xs text-muted-foreground">{t("manageCodes.printNameHint")}</span>
