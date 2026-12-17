@@ -147,6 +147,12 @@ class ScopeEnforcementTests(TestCase):
 		self.assert_scope_error(client.patch(f"/api/entries/{self.entry.uuid}/", {"name": "Other"}, format="json"), "write")
 		self.assert_scope_error(client.delete(f"/api/entries/{self.entry.uuid}/"), "write")
 
+	def test_creating_an_inventory_needs_write(self):
+		count = Inventory.objects.count()
+		self.assert_scope_error(self.clients["read"].post("/api/inventories/", {"name": "New"}), "write")
+		self.assertEqual(Inventory.objects.count(), count)
+		self.assertEqual(self.clients["write"].post("/api/inventories/", {"name": "New"}).status_code, 201)
+
 	def test_a_rejected_request_changes_nothing(self):
 		client = self.clients["read"]
 		client.post("/api/entries/", self.new_entry, format="json")
