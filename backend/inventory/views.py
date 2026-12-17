@@ -96,7 +96,7 @@ ARTICLE_LUCIDE_ICONS = frozenset(LUCIDE_ARTICLE_ICONS)
 
 class InventoryViewSet(StandardOrAPIKeyAuthMixin, viewsets.ReadOnlyModelViewSet):
     """ Viewset for listing and retrieving inventories. """
-    api_key_scope = "read"
+    api_key_scope = READ_WRITE
     serializer_class = InventorySerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
     http_method_names = ("get", "post", "head", "options")
