@@ -10,6 +10,7 @@ the feed direction runs left to right, the tape width top to bottom.
 
 import re
 import textwrap
+import unicodedata
 import zipfile
 from dataclasses import dataclass
 from functools import cache
@@ -140,6 +141,16 @@ def descender(text: str) -> float:
     return max(font(1000).getbbox(text, anchor="ls")[3], 0) / 1000
 
 
+def accent(text: str, font_size: int = 1000) -> float:
+    """How far the text reaches above its capitals, like the accent of Á, in dots at font_size.
+
+    Without a font size in thousandths of an em, to size a font before it is known.
+    """
+    above = -font(font_size).getbbox(text, anchor="ls")[1] - CAP_TOP * font_size
+    # A dot of hinting is no accent. An accent gets a dot of air for the anti-aliased edge.
+    return ceil(above) + 1 if above > 1 else 0
+
+
 def font_size_for_width(width: int, text: str) -> int:
     return floor(width / (max(len(text), MIN_TEXT_CHARACTERS) * ADVANCE))
 
@@ -198,7 +209,8 @@ def render_large(content: LabelContent, profile: Media) -> tuple[Image.Image, st
     left = (profile.tape_dots - size) // 2
     top = QUIET_ZONE * dots
     font_size = font_size_for_width(size, identifier)
-    baseline = top + size + QUIET_ZONE * dots + CAP_HEIGHT * font_size
+    # Accents above the capitals stay out of the quiet zone too.
+    baseline = top + size + QUIET_ZONE * dots + CAP_HEIGHT * font_size + accent(identifier, font_size)
     length = round(baseline + max(profile.trailing_dots, descender(identifier) * font_size))
     image = Image.new("L", (profile.tape_dots, length), 255)
     draw = ImageDraw.Draw(image)
@@ -223,8 +235,9 @@ def render_compact(content: LabelContent, profile: Media) -> tuple[Image.Image, 
     room = profile.offset + profile.print_dots - text_top - 1
     # Every identifier is placed as if it had a Q, so labels side by side line up.
     reserved = max(descender(identifier), descender("Q"))
-    font_size = min(font_size_for_width(size, identifier), floor(room / (CAP_HEIGHT + reserved)))
-    cap = CAP_HEIGHT * font_size
+    above = CAP_HEIGHT + accent(identifier) / 1000
+    font_size = min(font_size_for_width(size, identifier), floor(room / (above + reserved)))
+    cap = CAP_HEIGHT * font_size + accent(identifier, font_size)
     baseline = text_top + cap + (room - cap - reserved * font_size) / 2
     length = size + 2 * QUIET_ZONE * dots
     image = Image.new("L", (length, profile.tape_dots), 255)
@@ -257,6 +270,14 @@ def draw_lines(draw: ImageDraw.ImageDraw, lines: list[str], font_size: int, pitc
         draw.text((centre_x, baseline + index * step), line, font=font(font_size), fill=0, anchor="ms")
 
 
+def split_point(text: str, index: int) -> int:
+    """The index to split the text at, moved so that a combining mark stays with its letter."""
+    after = next((i for i in range(index, len(text)) if not unicodedata.combining(text[i])), None)
+    if after is not None:
+        return after
+    return next((i for i in range(index, 0, -1) if not unicodedata.combining(text[i])), len(text))
+
+
 def identifier_lines(identifier: str, label_code: bool = False) -> list[str]:
     """The identifier in two lines, which make the label shorter than one at the same size.
 
@@ -272,7 +293,7 @@ def identifier_lines(identifier: str, label_code: bool = False) -> list[str]:
         end = "" if label_code else "-"
         splits = [("-".join(groups[:index]) + end, "-".join(groups[index:])) for index in range(1, len(groups))]
         return list(min(splits, key=lambda lines: max(len(line) for line in lines)))
-    middle = ceil(len(identifier) / 2)
+    middle = split_point(identifier, ceil(len(identifier) / 2))
     return [identifier[:middle], identifier[middle:]]
 
 
@@ -303,7 +324,8 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
 
     A name longer than two lines of MAX_NAME_LINE_MM ends in an ellipsis.
     """
-    name = " ".join(name.split())
+    # Composed, so that wrapping can't separate an accent from its letter.
+    name = unicodedata.normalize("NFC", " ".join(name.split()))
     if not name:
         return []
     characters = max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1)
@@ -315,6 +337,14 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
     lines = textwrap.wrap(name, characters)
     if len(lines) <= 2:
         return lines
+    # Breaking at hyphens or between words can waste room that the whole name needs.
+    whole = textwrap.wrap(name, characters, break_on_hyphens=False)
+    if len(whole) <= 2:
+        return whole
+    middle = split_point(name, characters)
+    whole = [name[:middle].rstrip(), name[middle:].lstrip()]
+    if max(len(line) for line in whole) <= characters:
+        return whole
     rest = " ".join(lines[1:])
     return [lines[0], rest[:characters - 1].rstrip() + "…"]
 
@@ -336,6 +366,12 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
     labelled.paste(image, (0, 0))
     draw_lines(ImageDraw.Draw(labelled), lines, font_size, NAME_PITCH, left + width / 2, image.height)
     return labelled
+
+
+# File names Windows keeps for devices, with or without an extension.
+RESERVED_FILE_NAMES = frozenset(
+    ["CON", "PRN", "AUX", "NUL", *(f"{device}{number}" for device in ("COM", "LPT") for number in range(10))]
+)
 
 
 RENDERERS = {"large": render_large, "compact": render_compact, "narrow": render_narrow}
@@ -398,10 +434,13 @@ def labels_zip(contents: list[LabelContent], layout: str, media: str) -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for content in contents:
             stem = re.sub(r"[^0-9A-Za-z_-]+", "_", content.identifier) or "label"
+            if stem.upper() in RESERVED_FILE_NAMES:
+                stem += "_"
             name, number = f"{stem}.png", 2
-            while name in names:
+            # Without regard to case, as Windows and macOS see file names.
+            while name.casefold() in names:
                 name, number = f"{stem}-{number}.png", number + 1
-            names.add(name)
+            names.add(name.casefold())
             try:
                 archive.writestr(name, label_png(content, layout, media))
             except LabelError as error:

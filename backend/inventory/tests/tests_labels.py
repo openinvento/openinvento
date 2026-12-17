@@ -165,6 +165,35 @@ class LabelRenderingTests(SimpleTestCase):
 		# Accents, Cyrillic and the ellipsis are in the font.
 		render("G65JJKS", name="Äpfel, Жук …")
 
+	def test_zip_avoids_file_names_that_windows_cannot_hold(self):
+		contents = [LabelContent(URL.format(code), code) for code in ("CON", "com1", "Box", "BOX")]
+		archive = zipfile.ZipFile(io.BytesIO(labels.labels_zip(contents, "large", "tze-36-360")))
+		self.assertEqual(archive.namelist(), ["CON_.png", "com1_.png", "Box.png", "BOX-2.png"])
+
+	def test_accents_stay_out_of_the_quiet_zone(self):
+		for identifier in ("\u00c1123456", "\u00c4\u00d6\u00dc1234"):
+			with self.subTest(layout="large", identifier=identifier):
+				matrix, dots, _ = labels.fit_code(URL.format(identifier), lambda count: labels.module_size_across(count, TAPE))
+				end = (QUIET_ZONE + len(matrix)) * dots
+				columns = dark_columns(render(identifier, "large").image)
+				self.assertFalse(set(columns) & set(range(end, end + QUIET_ZONE * dots)))
+			with self.subTest(layout="compact", identifier=identifier):
+				image = render(identifier, "compact").image
+				# The code is the upper part, its modules start after the quiet zone on the left.
+				rows = dark_rows(image)
+				dots = dark_columns(image)[0] // QUIET_ZONE
+				end = max(QUIET_ZONE * dots, TAPE.offset) - TAPE.offset + image.width - 2 * QUIET_ZONE * dots
+				self.assertFalse(set(rows) & set(range(end, end + QUIET_ZONE * dots)))
+
+	def test_a_combining_mark_stays_with_its_letter(self):
+		self.assertEqual(labels.identifier_lines("ABCA\u0301EF"), ["ABCA\u0301", "EF"])
+
+	def test_a_name_that_fits_two_lines_is_not_cut_off(self):
+		name = "aaa-aaaaaaaaaaaaaa-aaaa"
+		lines = labels.name_lines(name, 78, TAPE)
+		self.assertEqual("".join(lines), name)
+		self.assertEqual(len(lines), 2)
+
 	def test_zip_names_the_label_that_failed(self):
 		contents = [LabelContent(URL.format("G65JJKS"), "G65JJKS"), LabelContent(URL.format("YZM0S0Q"), "YZM0S0Q", "工具")]
 		with self.assertRaisesMessage(LabelError, "YZM0S0Q: "):
@@ -249,6 +278,13 @@ class LabelPrinterViewTests(TestCase):
 	def labels(self, uuids=None, **options):
 		uuids = [str(self.entry.uuid)] if uuids is None else uuids
 		return self.client.post("/api/codes/label-printer/", {"uuids": uuids, **options}, format="json")
+
+	def test_a_body_that_is_no_object_is_a_bad_request(self):
+		for body in ([], ["uuids"], "uuids", 1):
+			with self.subTest(body=body):
+				response = self.client.post("/api/codes/label-printer/", body, format="json")
+				self.assertEqual(response.status_code, 400)
+				self.assertEqual(response.data["code"], "validation_error")
 
 	def test_more_labels_than_the_limit_are_refused(self):
 		uuids = [str(self.entry.uuid)] * (labels.MAX_LABELS + 1)
@@ -352,15 +388,16 @@ class LabelPrinterViewTests(TestCase):
 		self.entry.save()
 		response = self.labels(name=True)
 		self.assertEqual(response.status_code, 400)
-		self.assertIn("工具", response.data["error"])
-		self.assertIn("G65JJKS", response.data["error"])
+		self.assertEqual(response.data["code"], "label_not_printable")
+		self.assertIn("工具", response.data["detail"])
+		self.assertIn("G65JJKS", response.data["detail"])
 		self.assertFalse(Label.objects.exists())
 
 	def test_entries_of_other_inventories_are_rejected(self):
 		other = InventoryEntry.objects.create(inventory=Inventory.objects.create(name="Other"), type="area", name="Area")
 		response = self.labels([str(other.uuid)])
 		self.assertEqual(response.status_code, 400)
-		self.assertEqual(response.data["uuids"], [str(other.uuid)])
+		self.assertEqual(response.data["params"]["uuids"], [str(other.uuid)])
 
 	def test_needs_a_login(self):
 		response = APIClient().post("/api/codes/label-printer/", {"uuids": [str(self.entry.uuid)]}, format="json")
