@@ -1,6 +1,7 @@
 import os
 import tempfile
 import uuid
+from collections.abc import Mapping
 from datetime import timedelta
 from typing import ClassVar
 from venv import logger
@@ -764,10 +765,13 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
     sample code, which has the same length, so the preview has the real size.
     """
     def post(self, request, *args, **kwargs):
+        # A JSON body can also be a list or a plain value, which has no fields to read.
+        if not isinstance(request.data, Mapping):
+            raise api_error(ApiError.VALIDATION_ERROR)
         item_uuids = request.data.get("uuids")
         media = request.data.get("media", DEFAULT_MEDIA)
         if not isinstance(media, str) or media not in MEDIA:
-            return Response({"error": f"media must be one of: {', '.join(MEDIA)}."}, status=400)
+            raise invalid_parameter("media", allowed=list(MEDIA))
         layouts = MEDIA[media].layouts
         layout = request.data.get("layout", layouts[0])
         include_name = request.data.get("name", False)
@@ -776,23 +780,23 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
         preview = request.data.get("preview", False)
 
         if not isinstance(item_uuids, list) or not item_uuids:
-            return Response({"error": "uuids must be a non-empty list."}, status=400)
+            raise invalid_parameter("uuids")
         if len(item_uuids) > MAX_LABELS:
-            return Response({"error": f"At most {MAX_LABELS} labels at once."}, status=400)
+            raise invalid_parameter("uuids", max_items=MAX_LABELS)
         if not isinstance(layout, str) or layout not in layouts:
-            return Response({"error": f"layout must be one of: {', '.join(layouts)}."}, status=400)
+            raise invalid_parameter("layout", allowed=list(layouts))
         if not isinstance(include_name, bool):
-            return Response({"error": "name must be true or false."}, status=400)
+            raise invalid_parameter("name")
         if content not in CONTENTS:
-            return Response({"error": "content must be label_code or identifier."}, status=400)
+            raise invalid_parameter("content", allowed=list(CONTENTS))
         if grouping is not None and grouping not in LabelCodeGrouping.values:
-            return Response({"error": f"grouping must be one of: {', '.join(LabelCodeGrouping.values)}."}, status=400)
+            raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
         if not isinstance(preview, bool):
-            return Response({"error": "preview must be true or false."}, status=400)
+            raise invalid_parameter("preview")
 
         entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
-            return Response({"error": "Some selected items are invalid or inaccessible.", "uuids": invalid_uuids}, status=400)
+            raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
 
         use_urls = InstanceSettings.get_solo().qr_codes_include_url
         if content == CONTENT_LABEL_CODE and not preview:
@@ -804,7 +808,7 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
                 for entry in entries if include_name else ():
                     check_printable(entry.name, f"name of {entry.identifier}")
             except LabelError as error:
-                return Response({"error": str(error)}, status=400)
+                raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
             for entry in entries:
                 get_or_create_label(entry)
 
@@ -822,7 +826,7 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
                 response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
                 response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
         except LabelError as error:
-            return Response({"error": str(error)}, status=400)
+            raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
         return response
 
     @staticmethod

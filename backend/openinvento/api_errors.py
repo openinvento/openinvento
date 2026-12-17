@@ -65,6 +65,9 @@ class ApiError(Enum):
     EMAIL_LOGIN_DISABLED = (403, "Email login is disabled for this instance.")
     SIGNUP_DISABLED = (403, "Public signup is disabled for this instance.")
 
+    # Labels. The text names what is in the way, like characters the label font cannot print.
+    LABEL_NOT_PRINTABLE = (400, "The label cannot be printed.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
