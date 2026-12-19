@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>OpenInvento</Name>
+  <Repository>ghcr.io/openinvento/openinvento:latest</Repository>
+  <Registry>https://ghcr.io/</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/openinvento/openinvento/issues</Support>
+  <Project>https://github.com/openinvento/openinvento</Project>
+  <Overview>Self-hosted inventory manager. APP_URL must exactly match the URL opened in your browser (including scheme and port) or CSRF checks will fail.</Overview>
+  <Category>Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:80]</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/openinvento/openinvento/main/deploy/unraid/openinvento.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/openinvento/openinvento/main/assets/icon.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web UI" Target="80" Default="8080" Mode="tcp" Description="Container web port. APP_URL must match the browser URL, for example http://192.168.1.10:8080 or your HTTPS reverse proxy URL." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Application data" Target="/data" Default="/mnt/user/appdata/openinvento" Mode="rw" Description="Persistent application data." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/openinvento</Config>
+  <Config Name="APP_URL" Target="APP_URL" Default="http://YOUR_SERVER_IP:8080" Mode="" Description="Full URL used in the browser, including scheme and non-default port. Must match exactly or CSRF checks will fail." Type="Variable" Display="always" Required="true" Mask="false">http://YOUR_SERVER_IP:8080</Config>
+  <Config Name="APP_URLS" Target="APP_URLS" Default="" Mode="" Description="Optional comma-separated browser origins. Use APP_URL or APP_URLS, not both." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="SECRET_KEY" Target="SECRET_KEY" Default="REPLACE_WITH_LONG_RANDOM_SECRET" Mode="" Description="Required long random secret; replace the placeholder before starting." Type="Variable" Display="always" Required="true" Mask="true">REPLACE_WITH_LONG_RANDOM_SECRET</Config>
+  <Config Name="INIT_ADMIN_USERNAME" Target="INIT_ADMIN_USERNAME" Default="admin" Mode="" Description="Username for the initial administrator." Type="Variable" Display="advanced" Required="false" Mask="false">admin</Config>
+  <Config Name="INIT_ADMIN_PASSWORD" Target="INIT_ADMIN_PASSWORD" Default="REPLACE_WITH_STRONG_PASSWORD" Mode="" Description="Required initial administrator password; replace the placeholder before starting." Type="Variable" Display="always" Required="true" Mask="true">REPLACE_WITH_STRONG_PASSWORD</Config>
+  <Config Name="CREATE_INIT_ADMIN" Target="CREATE_INIT_ADMIN" Default="true" Mode="" Description="Create the initial administrator account." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+  <Config Name="ENABLE_SIGNUP" Target="ENABLE_SIGNUP" Default="false" Mode="" Description="Allow public account signup." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+</Container>
