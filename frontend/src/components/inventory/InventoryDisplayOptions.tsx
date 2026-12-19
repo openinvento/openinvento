@@ -5,11 +5,13 @@ import { Switch } from "@/components/ui/switch"
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
-export function InventoryDisplayOptions({ viewMode, setViewMode, showTags, setShowTags }: {
+export function InventoryDisplayOptions({ viewMode, setViewMode, showTags, setShowTags, showStockCount, setShowStockCount }: {
   viewMode: InventoryViewMode
   setViewMode: (mode: InventoryViewMode) => void
   showTags: boolean
   setShowTags: (show: boolean) => void
+  showStockCount: boolean
+  setShowStockCount: (show: boolean) => void
 }) {
   const { t } = useTranslation()
   return (
@@ -20,6 +22,10 @@ export function InventoryDisplayOptions({ viewMode, setViewMode, showTags, setSh
           <label className="flex cursor-pointer items-center justify-between gap-4 text-sm">
             <span className="font-medium">{t("inventory.displayOptions.showTags")}</span>
             <Switch checked={showTags} onCheckedChange={setShowTags} aria-label={t("inventory.displayOptions.showTags")} />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-4 text-sm">
+            <span className="font-medium">{t("inventory.displayOptions.showStockCount")}</span>
+            <Switch checked={showStockCount} onCheckedChange={setShowStockCount} aria-label={t("inventory.displayOptions.showStockCount")} />
           </label>
           <div className="grid gap-1 border-t pt-3">
             <p className="text-xs font-medium text-muted-foreground">{t("inventory.view.label")}</p>

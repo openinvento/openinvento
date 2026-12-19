@@ -25,7 +25,7 @@ function EntityCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDel
           <div className="min-w-0">
             <h3 className={`truncate font-semibold ${compact ? "text-xs" : ""}`}>{name}</h3>
             {subtitle && !compact && <p className={`${viewMode === "list" ? "" : "mt-1"} text-sm text-muted-foreground`}>{subtitle}</p>}
-            {showTags && tags.length > 0 && <div className={`flex flex-wrap gap-1 ${compact ? "mt-0.5" : "mt-1"}`}>{tags.map((tag) => <span key={tag.uuid} className="rounded-full border px-1.5 py-0.5 text-[10px] leading-3" style={{ borderColor: tag.color, backgroundColor: `${tag.color}18` }}>{tag.name}</span>)}</div>}
+            {showTags && (tags.length > 0 || viewMode === "grid") && <div className={`flex flex-wrap gap-1 ${viewMode === "grid" ? "mt-1 min-h-3" : compact ? "mt-0.5" : "mt-1"}`}>{tags.map((tag) => <span key={tag.uuid} className="rounded-full border px-1.5 py-0.5 text-[10px] leading-3" style={{ borderColor: tag.color, backgroundColor: `${tag.color}18` }}>{tag.name}</span>)}</div>}
           </div>
         </div>
         {badge && list && !compact && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}

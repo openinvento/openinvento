@@ -401,7 +401,8 @@
     },
     "displayOptions": {
       "title": "Options d’affichage",
-      "showTags": "Afficher les étiquettes dans les listes d’articles"
+      "showTags": "Afficher les ?tiquettes",
+      "showStockCount": "Afficher la quantit? en stock"
     }
   },
   "loans": {

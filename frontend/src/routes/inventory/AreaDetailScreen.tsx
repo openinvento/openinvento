@@ -39,9 +39,14 @@ export default function AreaDetailScreen() {
   const { selectedInventory: inventory } = useSelectedInventory()
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [showTags, setShowTags] = useState(() => window.localStorage.getItem("openinvento:inventory-show-tags") === "true")
+  const [showStockCount, setShowStockCount] = useState(() => window.localStorage.getItem("openinvento:inventory-show-stock-count") !== "false")
   function changeShowTags(show: boolean) {
     window.localStorage.setItem("openinvento:inventory-show-tags", String(show))
     setShowTags(show)
+  }
+  function changeShowStockCount(show: boolean) {
+    window.localStorage.setItem("openinvento:inventory-show-stock-count", String(show))
+    setShowStockCount(show)
   }
 
   const [area, setArea] = useState<Area | null>(null)
@@ -203,7 +208,7 @@ export default function AreaDetailScreen() {
     
       <div className="flex flex-wrap items-center gap-2">
       <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-      <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} />
+      <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
       
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
@@ -227,7 +232,7 @@ export default function AreaDetailScreen() {
                   name={article.name}
                   articleIcon={article.icon}
                   articleImage={article.image}
-                  subtitle={t("areas.detail.inStock", { count: article.quantity })}
+                  subtitle={showStockCount ? t("areas.detail.inStock", { count: article.quantity }) : undefined}
                   badge={getLowStockBadge(article, t("areas.detail.lowStock"))}
                   onOpen={() => navigate(`/app/articles/${article.uuid}`)}
                   onRename={() => navigate(`/app/articles/${article.uuid}`)}
@@ -246,6 +251,7 @@ export default function AreaDetailScreen() {
           shelf={shelf}
           viewMode={viewMode}
           showTags={showTags}
+          showStockCount={showStockCount}
           boxes={boxes}
           articles={articles}
           isOpen={openShelves[shelf.uuid] !== false}

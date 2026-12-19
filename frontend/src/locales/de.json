@@ -401,7 +401,8 @@
     },
     "displayOptions": {
       "title": "Anzeigeoptionen",
-      "showTags": "Tags in Artikellisten anzeigen"
+      "showTags": "Tags anzeigen",
+      "showStockCount": "Bestandsmenge anzeigen"
     }
   },
   "loans": {

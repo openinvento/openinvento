@@ -13,6 +13,7 @@ type ShelfSectionProps = {
   shelf: Shelf
   viewMode: InventoryViewMode
   showTags?: boolean
+  showStockCount?: boolean
   boxes: Box[]
   articles: Article[]
   isOpen: boolean
@@ -39,6 +40,7 @@ export function ShelfSection({
   shelf,
   viewMode,
   showTags = false,
+  showStockCount = true,
   boxes,
   articles,
   isOpen,
@@ -139,9 +141,9 @@ export function ShelfSection({
                       name={article.name}
                       articleIcon={article.icon}
                       articleImage={article.image}
-                      subtitle={t("areas.detail.inStock", {
+                      subtitle={showStockCount ? t("areas.detail.inStock", {
                         count: article.quantity,
-                      })}
+                      }) : undefined}
                       badge={getLowStockBadge(
                         article,
                         t("areas.detail.lowStock"),

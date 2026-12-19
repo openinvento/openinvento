@@ -401,7 +401,8 @@
     },
     "displayOptions": {
       "title": "Display options",
-      "showTags": "Show tags in item lists"
+      "showTags": "Show tags",
+      "showStockCount": "Show stock count"
     }
   },
   "loans": {
