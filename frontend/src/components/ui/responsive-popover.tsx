@@ -106,7 +106,7 @@ function ResponsivePopoverContent({
       <SheetContent
         side="bottom"
         className={cn(
-          "max-h-[85dvh] w-full overflow-y-auto rounded-t-xl",
+          "max-h-[85dvh] w-full overflow-y-auto rounded-t-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
           mobileClassName,
         )}
       >
