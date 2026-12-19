@@ -1,6 +1,7 @@
 import os
 import tempfile
 import uuid
+from collections.abc import Mapping
 from datetime import timedelta
 from typing import ClassVar
 from venv import logger
@@ -9,7 +10,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Case, Count, Prefetch, When
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
@@ -36,10 +37,36 @@ from openinvento.api_errors import (
 from .barcode_lookup import ADAPTERS as BARCODE_LOOKUP_ADAPTERS
 from .barcode_lookup import CatalogUnavailable
 from .barcodes import BarcodeKind, normalize
-from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_base_url
+from .code_utils import (
+    CONTENT_LABEL_CODE,
+    CONTENTS,
+    generate_codes_pdf,
+    label_code_scan_url,
+    printed_code,
+    qr_code_value,
+    scan_base_url,
+)
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
-from .label_codes import get_or_create_label, normalize_label_code
+from .label_codes import (
+    format_label_code,
+    generate_label_code,
+    get_or_create_label,
+    normalize_label_code,
+)
+from .labels import (
+    DEFAULT_MEDIA,
+    MAX_LABELS,
+    MEDIA,
+    LabelContent,
+    LabelError,
+    check_label,
+    check_printable,
+    labels_zip,
+    normalized_name,
+    png,
+    render_label,
+)
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -623,7 +650,32 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response({"include_url": include_url, "base_url": base_url if include_url else ""})
 
 
-class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+class SelectedEntriesMixin:
+    """Resolve the entries selected on the code page, in the order given."""
+
+    def selected_entries(self, item_uuids):
+        accessible = self.get_accessible_inventories()
+        entries = []
+        invalid_uuids = []
+        for raw_uuid in item_uuids:
+            try:
+                item_uuid = uuid.UUID(str(raw_uuid))
+            except (ValueError, AttributeError):
+                invalid_uuids.append(str(raw_uuid))
+                continue
+
+            match = InventoryEntry.objects.filter(
+                uuid=item_uuid,
+                inventory__in=accessible,
+            ).select_related("inventory").first()
+            if match is None:
+                invalid_uuids.append(str(raw_uuid))
+            else:
+                entries.append(match)
+        return entries, invalid_uuids
+
+
+class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     page_sizes: ClassVar[dict[str, tuple[str, int, int]]] = {
         "a4": ("A4", 210, 297),
         "a5": ("A5", 148, 210),
@@ -659,34 +711,16 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if grouping is not None and grouping not in LabelCodeGrouping.values:
             raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
 
-        accessible = self.get_accessible_inventories()
-        selected_items = []
-        invalid_uuids = []
-        for raw_uuid in item_uuids:
-            try:
-                item_uuid = uuid.UUID(str(raw_uuid))
-            except (ValueError, AttributeError):
-                invalid_uuids.append(str(raw_uuid))
-                continue
-
-            match = InventoryEntry.objects.filter(
-                uuid=item_uuid,
-                inventory__in=accessible,
-            ).select_related("inventory").first()
-            if match is not None:
-                selected_items.append((match, match.type))
-            if match is None:
-                invalid_uuids.append(str(raw_uuid))
-
+        entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
             raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
 
         if content == CONTENT_LABEL_CODE:
-            for item, _ in selected_items:
-                get_or_create_label(item)
+            for entry in entries:
+                get_or_create_label(entry)
 
         pdf_buffer = generate_codes_pdf(
-            selected_items,
+            [(entry, entry.type) for entry in entries],
             code_type,
             page_size_name,
             layout,
@@ -698,6 +732,126 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
         return response
+
+
+class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
+    """The tapes that labels can be rendered for, each with the layouts that fit on it."""
+
+    def get(self, request, *args, **kwargs):
+        return Response({
+            "default_media": DEFAULT_MEDIA,
+            "max_labels": MAX_LABELS,
+            "media": [
+                {
+                    "id": media_id,
+                    "system": media.system,
+                    "width_mm": media.width_mm,
+                    "dpi": media.dpi,
+                    "layouts": list(media.layouts),
+                }
+                for media_id, media in MEDIA.items()
+            ],
+        })
+
+
+class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Labels for label printers as PNG images in printer dots: one entry gives a PNG, several a ZIP.
+
+    The image can be printed through the operating system's printer driver, and later label
+    printer drivers can send it straight to the printer. Each label gets the highest error
+    correction that fits; a single PNG names it in the X-Label-Error-Correction header.
+
+    content and grouping work as for the PDF: by default the label holds the entry's label code,
+    created on first print. With preview, nothing is created: an entry without a label code gets a
+    sample code, which has the same length, so the preview has the real size.
+    """
+    def post(self, request, *args, **kwargs):
+        # A JSON body can also be a list or a plain value, which has no fields to read.
+        if not isinstance(request.data, Mapping):
+            raise api_error(ApiError.VALIDATION_ERROR)
+        item_uuids = request.data.get("uuids")
+        media = request.data.get("media", DEFAULT_MEDIA)
+        if not isinstance(media, str) or media not in MEDIA:
+            raise invalid_parameter("media", allowed=list(MEDIA))
+        layouts = MEDIA[media].layouts
+        layout = request.data.get("layout", layouts[0])
+        include_name = request.data.get("name", False)
+        content = request.data.get("content", CONTENT_LABEL_CODE)
+        grouping = request.data.get("grouping") or None
+        preview = request.data.get("preview", False)
+
+        if not isinstance(item_uuids, list) or not item_uuids:
+            raise invalid_parameter("uuids")
+        if len(item_uuids) > MAX_LABELS:
+            raise invalid_parameter("uuids", max_items=MAX_LABELS)
+        if not isinstance(layout, str) or layout not in layouts:
+            raise invalid_parameter("layout", allowed=list(layouts))
+        if not isinstance(include_name, bool):
+            raise invalid_parameter("name")
+        if content not in CONTENTS:
+            raise invalid_parameter("content", allowed=list(CONTENTS))
+        if grouping is not None and grouping not in LabelCodeGrouping.values:
+            raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
+        if not isinstance(preview, bool):
+            raise invalid_parameter("preview")
+
+        entries, invalid_uuids = self.selected_entries(item_uuids)
+        if invalid_uuids:
+            raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
+
+        use_urls = InstanceSettings.get_solo().qr_codes_include_url
+        if content == CONTENT_LABEL_CODE and not preview:
+            # Label codes are stored for good, so they are only created once the labels can be rendered:
+            # every code has the same length, so a sample code shows whether the QR code fits, and the
+            # names are checked for characters the font can't print.
+            try:
+                check_label(self.sample_content(entries[0], grouping, use_urls, ""), layout, media)
+                for entry in entries if include_name else ():
+                    check_printable(normalized_name(entry.name), f"name of {entry.identifier}")
+            except LabelError as error:
+                raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
+            for entry in entries:
+                get_or_create_label(entry)
+
+        contents = [
+            self.label_content(entry, content, grouping, use_urls, entry.name if include_name else "")
+            for entry in entries
+        ]
+        try:
+            if len(contents) == 1:
+                label = render_label(contents[0], layout, media)
+                response = HttpResponse(png(label, media), content_type="image/png")
+                response["Content-Disposition"] = 'attachment; filename="openinvento-label.png"'
+                response["X-Label-Error-Correction"] = label.error_correction
+            else:
+                response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
+                response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
+        except LabelError as error:
+            raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
+        return response
+
+    @staticmethod
+    def sample_content(entry, grouping, use_urls, name):
+        """A label with a sample code that is never stored, as long as a real one, so it has the real size."""
+        code = generate_label_code()
+        value = label_code_scan_url(code) if use_urls and scan_base_url() else code
+        return LabelContent(
+            value, format_label_code(code, grouping or entry.inventory.label_code_grouping), name, label_code=True
+        )
+
+    @staticmethod
+    def label_content(entry, content, grouping, use_urls, name):
+        """What one label shows: the QR code's value, the printed code and the name."""
+        if content == CONTENT_LABEL_CODE and not Label.objects.filter(entry=entry).exists():
+            # Only in a preview: a sample code that is never stored.
+            return LabelPrinterView.sample_content(entry, grouping, use_urls, name)
+        return LabelContent(
+            qr_code_value(entry, use_urls, content),
+            printed_code(entry, content, grouping),
+            name,
+            label_code=content == CONTENT_LABEL_CODE,
+        )
+
 
 # endregion QR/ BARCODE VIEWS
 
