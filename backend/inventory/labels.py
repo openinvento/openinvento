@@ -284,7 +284,13 @@ def wrap_name(text: str, width: int, *, break_long_words: bool = True, break_on_
     line = ""
     for word in words:
         # Match textwrap's preferred hyphen boundaries, while keeping each resulting segment whole.
-        segments = re.findall(r".+?-(?=.)|.+", word) if break_on_hyphens else [word]
+        segments: list[str] = []
+        for part in re.findall(r".+?-(?=.)|.+", word) if break_on_hyphens else [word]:
+            # A mark after a hyphen belongs to the hyphen, so there is no break between them.
+            if segments and unicodedata.combining(part[0]):
+                segments[-1] += part
+            else:
+                segments.append(part)
         for segment_index, segment in enumerate(segments):
             separator = " " if segment_index == 0 and line else ""
             if len(line) + len(separator) + len(segment) <= width:
