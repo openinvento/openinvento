@@ -8,7 +8,7 @@ services:
     ports:
       - "8080:8080"
   server:
-    image: ghcr.io/openinvento/openinvento:1.2.3
+    image: ghcr.io/openinvento/openinvento:v1.7.0
     restart: on-failure
     environment:
       APP_URL: "${APP_URL:-http://umbrel.local:8080}"

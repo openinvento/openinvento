@@ -5,10 +5,13 @@ that store repository and replace every `STORE_ID` prefix with the store's
 actual identifier. Do not add these files to a store repository from this
 project.
 
-The compose file pins the image to `1.2.3`; update it to the intended published
-release tag when preparing a store release. Set `SECRET_KEY` to a long random
-secret and set `INIT_ADMIN_PASSWORD` before starting. The visible placeholders
-are not usable secrets.
+On each published OpenInvento release, an automated workflow updates the
+manifest version and pinned image tag here and opens a pull request. Merge that
+version update before copying the templates into the community store. The
+image tag matches the exact tag published by the Docker release workflow.
+The current template targets OpenInvento `v1.7.0`.
+Set `SECRET_KEY` to a long random secret and set `INIT_ADMIN_PASSWORD` before
+starting. The visible placeholders are not usable secrets.
 
 `APP_URL` must be the full URL users actually open, including scheme and port
 (for example `http://umbrel.local:8080` or a reverse proxy URL). It must match

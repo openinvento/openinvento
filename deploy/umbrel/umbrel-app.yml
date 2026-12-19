@@ -2,7 +2,7 @@ manifestVersion: 1
 id: STORE_ID_openinvento
 category: files
 name: OpenInvento
-version: "1.2.3"
+version: "1.7.0"
 tagline: Self-hosted inventory manager
 description: >-
   Organize items, locations, and shared inventories with OpenInvento.

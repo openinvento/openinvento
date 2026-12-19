@@ -51,7 +51,9 @@ CSRF checks will fail.
 2. Replace `STORE_ID` with the store identifier, update the pinned image version in `docker-compose.yml` to the intended release, and configure secrets and `APP_URL`.
 3. Install through that community store and access the app using the configured URL.
 
-The compose template currently pins `ghcr.io/openinvento/openinvento:1.2.3`.
+The compose template pins an OpenInvento release tag. Each published release
+automatically opens a pull request to update the Umbrel manifest version and
+image tag; merge it before copying the template into the community store.
 Release builds publish the fixed version tag as well as `latest`. `APP_URL`
 must match the exact URL opened in the browser or CSRF checks will fail.
 
