@@ -3,32 +3,37 @@ import { EntityContextMenu } from "./entity-context-menu"
 import { getArticleIcon } from "@/utils/article-icons"
 import { getMediaUrl } from "@/utils/api/base"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
+import type { Tag } from "@/utils/api/inventory"
 
-type CardProps = { name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode }
+type CardProps = { name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
 
-
-function EntityCard({ name, subtitle=null, icon: Icon, onOpen, onRename, onDelete, badge, image, viewMode = "grid" }: CardProps & { image?: string | null }) {
+function EntityCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDelete, badge, image, viewMode = "grid", tags = [], showTags = false }: CardProps & { image?: string | null }) {
   const imageUrl = getMediaUrl(image)
+  const compact = viewMode === "compact"
+  const list = viewMode !== "grid"
+  
   return (
-    <EntityContextMenu label={name} onRename={onRename} onDelete={onDelete}><article onClick={onOpen} className={`group relative cursor-pointer rounded-2xl border bg-card transition hover:border-foreground/20 ${viewMode === "list" ? "flex min-h-16 items-center gap-3 p-3" : "min-h-32 p-4"}`}>
-      <div className={viewMode === "list" ? "flex shrink-0 items-center" : "mb-5 flex items-start justify-between"}>
-        <span className="grid size-10 place-items-center overflow-hidden rounded-xl bg-primary/10 text-primary">
-          {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <Icon className="size-5" />}
-        </span>
-        {badge && viewMode === "grid" && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
-      </div>
-
-      <div className={viewMode === "list" ? "min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4" : ""}>
-        <h3 className="truncate font-semibold">{name}</h3>
-        {subtitle && <p className={`${viewMode === "list" ? "" : "mt-1"} text-sm text-muted-foreground`}>{subtitle}</p>}
-      </div>
-      {badge && viewMode === "list" && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
-    </article>
+    <EntityContextMenu label={name} onRename={onRename} onDelete={onDelete}>
+      <article onClick={onOpen} className={`group relative cursor-pointer border bg-card transition hover:border-foreground/20 ${compact ? "flex min-h-9 items-center gap-2 rounded-md px-2 py-1" : list ? "flex min-h-16 items-center gap-3 rounded-2xl p-3" : "min-h-32 rounded-2xl p-4"}`}>
+        <div className={list ? "flex shrink-0 items-center" : "mb-5 flex items-start justify-between"}>
+          <span className={`grid place-items-center overflow-hidden bg-primary/10 text-primary ${compact ? "size-6 rounded" : "size-10 rounded-xl"}`}>
+            {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <Icon className={compact ? "size-3.5" : "size-5"} />}
+          </span>
+          {badge && !list && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
+        </div>
+        <div className={list ? "min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4" : ""}>
+          <div className="min-w-0">
+            <h3 className={`truncate font-semibold ${compact ? "text-xs" : ""}`}>{name}</h3>
+            {subtitle && !compact && <p className={`${viewMode === "list" ? "" : "mt-1"} text-sm text-muted-foreground`}>{subtitle}</p>}
+            {showTags && tags.length > 0 && <div className={`flex flex-wrap gap-1 ${compact ? "mt-0.5" : "mt-1"}`}>{tags.map((tag) => <span key={tag.uuid} className="rounded-full border px-1.5 py-0.5 text-[10px] leading-3" style={{ borderColor: tag.color, backgroundColor: `${tag.color}18` }}>{tag.name}</span>)}</div>}
+          </div>
+        </div>
+        {badge && list && !compact && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
+      </article>
     </EntityContextMenu>
   )
 }
 export const AreaCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={DoorOpen} />
-export const ArticleCard = ({ articleIcon, articleImage, ...props }: Omit<CardProps, "icon"> &
-  { articleIcon?: string | null; articleImage?: string | null }) => <EntityCard {...props} image={articleImage} icon={getArticleIcon(articleIcon)} />
+export const ArticleCard = ({ articleIcon, articleImage, ...props }: Omit<CardProps, "icon"> & { articleIcon?: string | null; articleImage?: string | null }) => <EntityCard {...props} image={articleImage} icon={getArticleIcon(articleIcon)} />
 export const BoxCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Box} />
 export const ShelfCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Archive} />

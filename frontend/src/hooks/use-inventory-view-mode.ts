@@ -1,12 +1,15 @@
 import { useState } from "react"
 
-export type InventoryViewMode = "grid" | "list"
+export type InventoryViewMode = "grid" | "list" | "compact"
 
 const STORAGE_KEY = "openinvento:inventory-view-mode"
 
 export function useInventoryViewMode() {
   const [viewMode, setViewMode] = useState<InventoryViewMode>(() =>
-    window.localStorage.getItem(STORAGE_KEY) === "list" ? "list" : "grid",
+    (() => {
+      const stored = window.localStorage.getItem(STORAGE_KEY)
+      return stored === "list" ? "list" : stored === "compact" || stored === "ultra-compact" ? "compact" : "grid"
+    })(),
   )
 
   function changeViewMode(mode: InventoryViewMode) {

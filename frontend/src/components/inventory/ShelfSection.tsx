@@ -12,6 +12,7 @@ import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 type ShelfSectionProps = {
   shelf: Shelf
   viewMode: InventoryViewMode
+  showTags?: boolean
   boxes: Box[]
   articles: Article[]
   isOpen: boolean
@@ -37,6 +38,7 @@ function getLowStockBadge(article: Article, label: string) {
 export function ShelfSection({
   shelf,
   viewMode,
+  showTags = false,
   boxes,
   articles,
   isOpen,
@@ -101,7 +103,7 @@ export function ShelfSection({
 
           {isOpen && (
             <div className="border-t p-4">
-              <div className={viewMode === "list" ? "flex flex-col gap-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6"}>
+              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : "flex flex-col gap-1"}>
                 {sectionBoxes.map((box) => (
                   <InventoryDraggable
                     key={box.uuid}
@@ -132,6 +134,8 @@ export function ShelfSection({
                   >
                     <ArticleCard
                       viewMode={viewMode}
+                        tags={article.tags ?? article.tag_details}
+                        showTags={showTags}
                       name={article.name}
                       articleIcon={article.icon}
                       articleImage={article.image}
