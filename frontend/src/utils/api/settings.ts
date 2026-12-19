@@ -77,6 +77,8 @@ export async function deleteUser(uuid: string) {
   return deleteData<void>(`/api/users/${uuid}/`)
 }
 
+export type APIKeyScope = "read" | "write" | "admin"
+export const API_KEY_SCOPES: readonly APIKeyScope[] = ["read", "write", "admin"]
 export type APIKey = {
   id: string
   name: string
@@ -84,14 +86,15 @@ export type APIKey = {
   created: string
   expiry_date: string | null
   revoked: boolean
+  scope: APIKeyScope
 }
 
 export async function getAPIKeys() {
   return fetchData<APIKey[]>('/api/api-keys/')
 }
 
-export async function createAPIKey(name: string) {
-  return postData<APIKey & { key: string }>('/api/api-keys/', { name })
+export async function createAPIKey(name: string, scope: APIKeyScope) {
+  return postData<APIKey & { key: string }>('/api/api-keys/', { name, scope })
 }
 
 export async function renameAPIKey(id: string, name: string) {
