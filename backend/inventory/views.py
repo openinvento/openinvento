@@ -786,6 +786,8 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
 class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
     """The tapes that labels can be rendered for, each with the layouts that fit on it."""
 
+    api_key_scope = "read"
+
     def get(self, request, *args, **kwargs):
         return Response({
             "default_media": DEFAULT_MEDIA,
@@ -814,6 +816,8 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
     created on first print. With preview, nothing is created: an entry without a label code gets a
     sample code, which has the same length, so the preview has the real size.
     """
+    api_key_scope = "read"
+
     def post(self, request, *args, **kwargs):
         # A JSON body can also be a list or a plain value, which has no fields to read.
         if not isinstance(request.data, Mapping):

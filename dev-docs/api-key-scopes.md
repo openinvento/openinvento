@@ -8,7 +8,7 @@ The scopes are ordered. A higher scope includes the lower ones.
 
 | Scope | Allows |
 | --- | --- |
-| `read` | Safe requests (`GET`, `HEAD`, `OPTIONS`) on the views that accept keys. It also covers the `POST` requests that only look something up or render a document: code lookup, PDF rendering and barcode lookup. |
+| `read` | Safe requests (`GET`, `HEAD`, `OPTIONS`) on the views that accept keys. It also covers the `POST` requests that only look something up or render a document: code lookup, PDF rendering, label printer images and barcode lookup. |
 | `write` | Everything in `read`, creating an inventory, and creating, changing and deleting entries, categories, category fields, tags, attachments, public page settings and provider settings, lending and returning entries, and marking notifications as read. It also covers the inventory import and the image import. |
 | `admin` | Everything in `write`, and listing, adding and removing members of an inventory, and reading, renaming and deleting an inventory. |
 
