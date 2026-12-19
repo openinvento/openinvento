@@ -74,7 +74,6 @@ export function TagSelector({
             title={label ?? t("inventoryTags.label")}
             align="start"
             className="w-72 p-2"
-            mobileClassName="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <input
               autoFocus

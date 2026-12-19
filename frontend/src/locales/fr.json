@@ -396,7 +396,13 @@
     "view": {
       "grid": "Vue en grille",
       "label": "Disposition de l’inventaire",
-      "list": "Vue en liste"
+      "list": "Vue en liste",
+      "compact": "Compact"
+    },
+    "displayOptions": {
+      "title": "Options d’affichage",
+      "showTags": "Afficher les ?tiquettes",
+      "showStockCount": "Afficher la quantit? en stock"
     }
   },
   "loans": {
