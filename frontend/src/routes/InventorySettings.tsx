@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { ArrowLeft, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug, Tags } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -42,7 +42,9 @@ export default function InventorySettingsPage() {
   const [inventoryName, setInventoryName] = useState("")
   const [selectedUser, setSelectedUser] = useState("")
   const [nameChanged, setNameChanged] = useState(false)
-  const [loading, setLoading] = useState(true)
+  // The page is loading until the settings of the selected inventory have been fetched once.
+  const [loadedInventoryUuid, setLoadedInventoryUuid] = useState<string | null | undefined>(undefined)
+  const loading = loadedInventoryUuid !== selectedInventoryUuid
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState("")
@@ -63,30 +65,34 @@ export default function InventorySettingsPage() {
     return groups
   }, [])
 
-  async function load() {
-    setLoading(true)
-    setError("")
-    try {
+  // State is set only when the requests settle, never synchronously in the effect.
+  const load = useCallback(() => {
+    const inventoryUuid = selectedInventoryUuid
+    const fetchSettings = async () => {
       const availableConfigurations = await inventoryApi.listThirdPartyProviderConfigurations()
+      if (!inventoryUuid) return { availableConfigurations, inventory: null }
+      const loadedMembership = await inventoryApi.getMembership(inventoryUuid)
+      const loadedProviders = await inventoryApi.listThirdPartyProviders(inventoryUuid)
+      const loadedTags = await inventoryApi.listTags()
+      return { availableConfigurations, inventory: { loadedMembership, loadedProviders, loadedTags } }
+    }
+    return fetchSettings().then(({ availableConfigurations, inventory }) => {
+      setError("")
       setConfigurations(availableConfigurations)
       setProviderModel(availableConfigurations[0]?.default_model ?? "")
-      const inventoryUuid = selectedInventoryUuid
-      if (!inventoryUuid) return
-      const loadedMembership = await inventoryApi.getMembership(inventoryUuid)
-      setProviders(await inventoryApi.listThirdPartyProviders(inventoryUuid))
-      setTags(await inventoryApi.listTags())
-      setInventoryName(loadedMembership.inventory.name)
-      setMembership(loadedMembership)
+      if (!inventory) return
+      setProviders(inventory.loadedProviders)
+      setTags(inventory.loadedTags)
+      setInventoryName(inventory.loadedMembership.inventory.name)
+      setMembership(inventory.loadedMembership)
       // Only the admin-only controls need the session, so a slow or failed request does not block the page.
       void getCurrentSession()
         .catch(() => null)
         .then((session) => setIsAdmin(Boolean(session?.user?.is_superuser)))
-    } catch (reason) {
+    }, (reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.loadError"))
-    } finally {
-      setLoading(false)
-    }
-  }
+    }).finally(() => setLoadedInventoryUuid(inventoryUuid))
+  }, [selectedInventoryUuid, t])
 
   async function saveTag() {
     if (!membership || !tagName.trim()) return
@@ -176,7 +182,7 @@ export default function InventorySettingsPage() {
 
   useEffect(() => {
     void load()
-  }, [selectedInventoryUuid])
+  }, [load])
 
   useEffect(() => {
     if (!nameChanged || !membership) return

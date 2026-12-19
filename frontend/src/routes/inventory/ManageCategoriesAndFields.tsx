@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus } from "lucide-react"
 import { CategoryCard, EmptyState, FieldRow, FormField } from "@/components/inventory/category-field-manager"
@@ -37,23 +37,21 @@ export default function ManageCategoriesAndFieldsPage() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
-  async function load() {
+  // State is set only when the requests settle, never synchronously in the effect. The error is cleared
+  // when a load succeeds instead of before it starts.
+  const load = useCallback(() => Promise.all([
+    inventoryApi.listCategories(),
+    inventoryApi.listCategoryFields(),
+  ]).then(([nextCategories, nextFields]) => {
     setError("")
-    try {
-      const [nextCategories, nextFields] = await Promise.all([
-        inventoryApi.listCategories(),
-        inventoryApi.listCategoryFields(),
-      ])
-      setCategories(nextCategories)
-      setFields(nextFields)
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("categoriesAndFields.errors.load"))
-    }
-  }
-
+    setCategories(nextCategories)
+    setFields(nextFields)
+  }, (reason: unknown) => {
+    setError(reason instanceof Error ? reason.message : t("categoriesAndFields.errors.load"))
+  }), [t])
   useEffect(() => {
     void load()
-  }, [])
+  }, [load])
 
   async function saveCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -201,7 +201,11 @@ if HAS_CORSHEADERS:
         [],
     )
     # Downloads read the server's filename from this header, e.g. the date of an instance backup.
-    CORS_EXPOSE_HEADERS = ["Content-Disposition"]
+    # The code page shows the error correction that a tape label got.
+    CORS_EXPOSE_HEADERS = ["Content-Disposition", "X-Label-Error-Correction"]
+
+# A failed CSRF check answers with JSON below /api/.
+CSRF_FAILURE_VIEW = 'openinvento.api_errors.csrf_failure'
 
 if APP_URL or APP_URLS:
     CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(([APP_URL] if APP_URL else []) + APP_URLS))
@@ -318,10 +322,12 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ),
     'DEFAULT_RENDERER_CLASSES': DEFAULT_RENDERER_CLASSES,
+    # One error format for the whole API (see openinvento/api_errors.py).
+    'EXCEPTION_HANDLER': 'openinvento.api_errors.exception_handler',
     'DEFAULT_THROTTLE_CLASSES': (
-        'rest_framework.throttling.AnonRateThrottle',
-        'rest_framework.throttling.UserRateThrottle',
-        'rest_framework.throttling.ScopedRateThrottle',
+        'openinvento.throttling.AnonRateThrottle',
+        'openinvento.throttling.UserRateThrottle',
+        'openinvento.throttling.ScopedRateThrottle',
     ),
     'DEFAULT_THROTTLE_RATES': {
         # Keep normal browser use well below the limit while preventing anonymous API floods.

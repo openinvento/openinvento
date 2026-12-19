@@ -1,5 +1,5 @@
 import i18n from "@/i18n"
-import { ApiError } from "./base"
+import { ApiError, getFormatFieldMessage } from "./base"
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -16,7 +16,8 @@ function getFieldError(payload: unknown, field: string) {
     return null
   }
 
-  return firstMessage((payload as Record<string, unknown>)[field])
+  const record = payload as Record<string, unknown>
+  return getFormatFieldMessage(record.fields, field) ?? firstMessage(record[field])
 }
 
 function translateFieldError(field: string, message: string, t: Translate) {

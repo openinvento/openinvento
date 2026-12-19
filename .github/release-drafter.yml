@@ -1,6 +1,10 @@
+
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 categories:
+  - title: 'Breaking Changes'
+    when:
+      label: 'breaking-change'
   - title: 'Features'
     semver-increment: minor
     when:
@@ -25,7 +29,7 @@ categories:
   - type: 'version-resolver'
     semver-increment: 'major'
     when:
-      label: 'major'
+      label: 'major-version-bump'
   - type: 'version-resolver'
     semver-increment: 'patch'
 change-template: |

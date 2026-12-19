@@ -18,24 +18,28 @@ export default function SearchPage() {
   const [inventoryId, setInventoryId] = useState(selectedInventoryId ?? "")
   const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<SearchResult[]>([])
-  const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState("")
 
-  useEffect(() => {
+  // The chosen inventory follows the selected one when that changes (adjusted during render, not in an effect).
+  const [followedInventoryId, setFollowedInventoryId] = useState(selectedInventoryId)
+  if (followedInventoryId !== selectedInventoryId) {
+    setFollowedInventoryId(selectedInventoryId)
     setInventoryId(selectedInventoryId ?? "")
-    if (initialQuery && selectedInventoryId) {
-      setSearching(true)
-      void inventoryApi.searchInventory(initialQuery, selectedInventoryId)
-        .then(setResults)
-        .catch((reason) => setError(reason instanceof Error ? reason.message : t("search.errors.load")))
-        .finally(() => {
-          setLoading(false)
-          setSearching(false)
-        })
-    } else {
-      setLoading(false)
-    }
+  }
+  // A query in the URL is searched once per query and inventory. Until it settles the page shows the loading state.
+  const initialSearch = initialQuery && selectedInventoryId ? `${selectedInventoryId}:${initialQuery}` : null
+  const [settledSearch, setSettledSearch] = useState<string | null>(null)
+  const loading = initialSearch !== null && settledSearch !== initialSearch
+  useEffect(() => {
+    if (!initialQuery || !selectedInventoryId) return
+    const search = `${selectedInventoryId}:${initialQuery}`
+    let active = true
+    inventoryApi.searchInventory(initialQuery, selectedInventoryId)
+      .then((found) => { if (active) setResults(found) })
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : t("search.errors.load")) })
+      .finally(() => { if (active) setSettledSearch(search) })
+    return () => { active = false }
   }, [initialQuery, selectedInventoryId, t])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -79,8 +83,8 @@ export default function SearchPage() {
             {inventories.map((inventory) => <option key={inventory.uuid} value={inventory.uuid}>{inventory.name}</option>)}
           </select>
         )}
-        <Button type="submit" disabled={searching || !query.trim() || !inventoryId}>
-          {searching ? <LoaderCircle className="animate-spin" /> : <Search />}
+        <Button type="submit" disabled={searching || loading || !query.trim() || !inventoryId}>
+          {searching || loading ? <LoaderCircle className="animate-spin" /> : <Search />}
           {t("search.submit")}
         </Button>
       </form>

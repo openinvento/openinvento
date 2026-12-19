@@ -21,10 +21,10 @@ def run_command(command):
         return e
 
 def install_dependencies():
-    """Ensures pip-licenses is installed."""
+    """Ensures pip-licenses is installed with a pinned version."""
     print("📦 Checking/Installing pip-licenses...")
-    # The executable and package are fixed.
-    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pip-licenses"], check=True)  # nosec B603
+    # Version mit == pinnen
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pip-licenses==6.0.1"], check=True) # nosec B603
 
 def generate_licenses():
     """Generates the third-party license documentation file without versions."""

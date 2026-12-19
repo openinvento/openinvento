@@ -1,9 +1,10 @@
 
-from account_auth import urls as auth_urls
 from django.urls import include, path, re_path
+
+from account_auth import urls as auth_urls
 from inventory import urls as inventory_api_urls
-from third_party_providers import urls as third_party_provider_urls
 from modules.registry import get_available_modules
+from third_party_providers import urls as third_party_provider_urls
 
 from .views import (
     InstanceBackupView,
@@ -40,3 +41,7 @@ for module in get_available_modules():
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', protected_media_view, name='media'),
 ]
+
+# Errors outside DRF answer in the API error format below /api/ (see api_errors.py).
+handler404 = 'openinvento.api_errors.handler404'
+handler500 = 'openinvento.api_errors.handler500'

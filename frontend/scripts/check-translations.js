@@ -2,7 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const localesDirectory = fileURLToPath(new URL("../src/locales/", import.meta.url));
+// I18N_LOCALES_DIRECTORY lets the tests of this script use their own locale files.
+const localesDirectory = process.env.I18N_LOCALES_DIRECTORY
+  ? path.resolve(process.env.I18N_LOCALES_DIRECTORY)
+  : fileURLToPath(new URL("../src/locales/", import.meta.url));
 const files = (await readdir(localesDirectory))
   .filter((file) => file.endsWith(".json"))
   .sort();
@@ -68,6 +71,11 @@ for (const [locale, translation] of translations) {
 
   for (const key of extra) {
     console.error(`${locale}.json: key "${key}" does not exist in en.json`);
+    hasErrors = true;
+  }
+  const missing = [...referenceKeys.keys()].filter((key) => !localeKeys.has(key));
+  for (const key of missing) {
+    console.error(`${locale}.json: key "${key}" is missing (defined in en.json)`);
     hasErrors = true;
   }
   for (const [key, value] of localeKeys) {

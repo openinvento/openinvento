@@ -2,12 +2,13 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from account_auth.models import Notification
+from account_auth.permissions import is_instance_admin
 from inventory.models import ArticleFieldValue, Inventory
 
 
 def sync_date_field_notifications(user):
     """Create reminders for enabled article date fields due today."""
-    inventories = Inventory.objects.all() if user.is_superuser else user.inventories.all()
+    inventories = Inventory.objects.all() if is_instance_admin(user) else user.inventories.all()
     today = timezone.localdate().isoformat()
     field_values = ArticleFieldValue.objects.filter(
         entry__inventory__in=inventories,

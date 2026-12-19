@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Plus, Warehouse } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -19,18 +19,19 @@ export default function AreasPage() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
-  async function load() {
+  // State is set only when the requests settle, never synchronously in the effect. The error is cleared
+  // when a load succeeds instead of before it starts.
+  const load = useCallback(() => Promise.all([
+    inventoryApi.listAreas(),
+    inventoryApi.listArticles({ root: true }),
+  ]).then(([nextAreas, nextArticles]) => {
     setError("")
-    try {
-      const [nextAreas, nextArticles] = await Promise.all([
-        inventoryApi.listAreas(),
-        inventoryApi.listArticles({ root: true }),
-      ])
-      setAreas(nextAreas)
-      setArticlesWithoutArea(nextArticles)
-    } catch (reason) { setError(reason instanceof Error ? reason.message : t("areas.errors.load")) }
-  }
-  useEffect(() => { void load() }, [])
+    setAreas(nextAreas)
+    setArticlesWithoutArea(nextArticles)
+  }, (reason: unknown) => {
+    setError(reason instanceof Error ? reason.message : t("areas.errors.load"))
+  }), [t])
+  useEffect(() => { void load() }, [load])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

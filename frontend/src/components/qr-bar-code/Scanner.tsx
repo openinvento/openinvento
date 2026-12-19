@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { BarcodeDetector, prepareZXingModule } from "barcode-detector/ponyfill"
 import zxingReaderWasm from "zxing-wasm/reader/zxing_reader.wasm?url"
 import { Camera, LoaderCircle, RotateCcw } from "lucide-react"
@@ -37,6 +37,8 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 	const [status, setStatus] = useState<"starting" | "scanning" | "looking-up" | "error">("starting")
 	const [error, setError] = useState<string | null>(null)
 
+	// Error texts only: a change of the language must not restart the camera.
+	const translate = useEffectEvent((key: string) => t(key))
 	useEffect(() => {
 		let isActive = true
 
@@ -64,7 +66,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 					} catch (lookupError) {
 						if (isActive) {
 							setStatus("scanning")
-							setError(lookupError instanceof Error ? lookupError.message : t("scanner.errors.lookup"))
+							setError(lookupError instanceof Error ? lookupError.message : translate("scanner.errors.lookup"))
 						}
 					} finally {
 						if (isActive) {
@@ -93,7 +95,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 		const startScanner = async () => {
 			try {
 				if (!navigator.mediaDevices?.getUserMedia) {
-					throw new Error(t("scanner.errors.unavailable"))
+					throw new Error(translate("scanner.errors.unavailable"))
 				}
 
 				const stream = await navigator.mediaDevices.getUserMedia({
@@ -112,7 +114,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			} catch (cameraError) {
 				stopScanner()
 				setStatus("error")
-				setError(cameraError instanceof Error ? cameraError.message : t("scanner.errors.access"))
+				setError(cameraError instanceof Error ? cameraError.message : translate("scanner.errors.access"))
 			}
 		}
 

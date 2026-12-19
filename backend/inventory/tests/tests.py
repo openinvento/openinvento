@@ -204,7 +204,7 @@ class InventoryIsolationTests(TestCase):
 		)
 
 		self.assertEqual(response.status_code, 400)
-		self.assertIn("parent", response.json())
+		self.assertIn("parent", response.json()["fields"])
 
 	def test_article_patch_rejects_cross_inventory_relations_and_inventory_switch(self):
 		self.authenticate()

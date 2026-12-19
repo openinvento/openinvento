@@ -1,11 +1,12 @@
 from django.contrib.auth import get_user_model
 
 from account_auth.models import Notification
+from account_auth.permissions import is_instance_admin
 from inventory.models import Inventory, InventoryEntry
 
 
 def sync_low_stock_notifications(user):
-    inventories = Inventory.objects.all() if user.is_superuser else user.inventories.all()
+    inventories = Inventory.objects.all() if is_instance_admin(user) else user.inventories.all()
     articles = InventoryEntry.objects.filter(
         inventory__in=inventories,
         type="article",
