@@ -396,7 +396,12 @@
     "view": {
       "grid": "Rasteransicht",
       "label": "Inventaransicht",
-      "list": "Listenansicht"
+      "list": "Listenansicht",
+      "compact": "Kompakt"
+    },
+    "displayOptions": {
+      "title": "Anzeigeoptionen",
+      "showTags": "Tags in Artikellisten anzeigen"
     }
   },
   "loans": {

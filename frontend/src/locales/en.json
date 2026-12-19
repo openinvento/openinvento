@@ -396,7 +396,12 @@
     "view": {
       "grid": "Grid view",
       "label": "Inventory layout",
-      "list": "List view"
+      "list": "List view",
+      "compact": "Compact"
+    },
+    "displayOptions": {
+      "title": "Display options",
+      "showTags": "Show tags in item lists"
     }
   },
   "loans": {
