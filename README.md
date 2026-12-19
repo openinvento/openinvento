@@ -1,8 +1,8 @@
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/banner_light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/banner_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/brand/banner-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/brand/banner-dark.png">
   <!-- Default fallback -->
-  <img alt="Header" width="100%" src="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/banner_light.png">
+  <img alt="OpenInvento - self-hosted inventory management" width="100%" src="https://raw.githubusercontent.com/openinvento/openinvento/refs/heads/main/assets/brand/banner-light.png">
 </picture>
 
 # OpenInvento - Self-hosted Inventory Manager
