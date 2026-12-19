@@ -15,7 +15,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from .label_codes import format_label_code
-from .labels import FONT_PATH, unprintable_characters
+from .labels import FONT_PATH, normalized_name, unprintable_characters
 
 # Characters a QR code stores in alphanumeric mode (5.5 bits each instead of 8). It has no lowercase.
 UPPERCASE_IDENTIFIER = re.compile(r"[0-9A-Z]+")
@@ -103,8 +103,8 @@ PDF_BARCODE_BOTTOM = 0.25
 PDF_BARCODE_HEIGHT = 0.38
 ELLIPSIS = "…"
 def fit_name(text: str, font_name: str, font_size: float, max_width: float) -> str:
-    """The name that fits max_width: whitespace collapsed, shortened with an ellipsis."""
-    text = " ".join(text.split())
+    """The name that fits max_width: normalized as on labels, shortened with an ellipsis."""
+    text = normalized_name(text)
     if stringWidth(text, font_name, font_size) <= max_width:
         return text
     # The width of text[:n] + ellipsis never shrinks as n grows, so the longest prefix that fits can be bisected.
@@ -152,7 +152,7 @@ def generate_codes_pdf(
         pdf.rect(origin_x, origin_y, cell_width, cell_height)
         pdf.setFillColor(colors.black)
         shown = ""
-        if name and not unprintable_characters(str(label)):
+        if name and not unprintable_characters(normalized_name(str(label))):
             shown = fit_name(str(label), *PDF_NAME_FONT, cell_width - 2 * PDF_NAME_MARGIN)
         if shown:
             pdf.setFont(*PDF_NAME_FONT)

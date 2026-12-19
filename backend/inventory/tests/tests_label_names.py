@@ -99,6 +99,9 @@ class FitNameTests(SimpleTestCase):
 				shortened = self.fit(text)
 				self.assertTrue(shortened.endswith(ELLIPSIS))
 				self.assertLessEqual(stringWidth(shortened, FONT, SIZE), 100)
+	def test_a_decomposed_name_is_composed_as_on_labels(self):
+		self.assertEqual(fit_name("Cafe\u0301", *PDF_NAME_FONT, 500), "Caf\u00e9")
+
 	def test_req_1_2_very_long_name(self):
 		shortened = self.fit("Kitchen cables " * 400)
 		self.assertTrue(shortened.endswith(ELLIPSIS))

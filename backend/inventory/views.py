@@ -741,7 +741,7 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
                 if entry.uuid in seen:
                     continue
                 seen.add(entry.uuid)
-                characters = unprintable_characters(entry.name)
+                characters = unprintable_characters(normalized_name(entry.name))
                 if characters:
                     unprintable.append({"uuid": str(entry.uuid), "name": entry.name, "characters": characters})
             return Response({"unprintable": unprintable})
