@@ -146,7 +146,7 @@ class CategoryPrefixApiTests(TestCase):
 				response = self.create(prefix=prefix)
 
 				self.assertEqual(response.status_code, 400)
-				self.assertIn("prefix", response.data)
+				self.assertIn("prefix", response.data["fields"])
 
 	def test_prefix_can_be_changed_and_removed(self):
 		uuid = self.create(prefix="WZ").data["uuid"]
