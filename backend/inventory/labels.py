@@ -9,7 +9,6 @@ the feed direction runs left to right, the tape width top to bottom.
 """
 
 import re
-import textwrap
 import unicodedata
 import zipfile
 from dataclasses import dataclass
@@ -278,6 +277,36 @@ def split_point(text: str, index: int) -> int:
     return next((i for i in range(index, 0, -1) if not unicodedata.combining(text[i])), len(text))
 
 
+def wrap_name(text: str, width: int, *, break_long_words: bool = True, break_on_hyphens: bool = True) -> list[str]:
+    """Wrap words without ever putting a combining mark at the start of a line."""
+    words = text.split()
+    lines: list[str] = []
+    line = ""
+    for word in words:
+        # Match textwrap's preferred hyphen boundaries, while keeping each resulting segment whole.
+        segments = re.findall(r".+?-(?=.)|.+", word) if break_on_hyphens else [word]
+        for segment in segments:
+            if len(line) + (1 if line else 0) + len(segment) <= width:
+                line = f"{line} {segment}" if line else segment
+                continue
+            if line:
+                lines.append(line)
+                line = ""
+            if len(segment) <= width:
+                line = segment
+            elif break_long_words:
+                while len(segment) > width:
+                    point = split_point(segment, width)
+                    lines.append(segment[:point])
+                    segment = segment[point:]
+                line = segment
+            else:
+                line = segment
+    if line:
+        lines.append(line)
+    return lines
+
+
 def identifier_lines(identifier: str, label_code: bool = False) -> list[str]:
     """The identifier in two lines, which make the label shorter than one at the same size.
 
@@ -324,21 +353,21 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
 
     A name longer than two lines of MAX_NAME_LINE_MM ends in an ellipsis.
     """
-    # Composed, so that wrapping can't separate an accent from its letter.
+    # Compose supported sequences before measuring and wrapping.
     name = unicodedata.normalize("NFC", " ".join(name.split()))
     if not name:
         return []
     characters = max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1)
     for width in range(1, characters + 1):
-        lines = textwrap.wrap(name, width, break_long_words=False)
+        lines = wrap_name(name, width, break_long_words=False)
         if len(lines) <= 2 and max(len(line) for line in lines) <= width:
             return lines
     # Words longer than a line are broken; only what doesn't fit in two lines is cut off.
-    lines = textwrap.wrap(name, characters)
+    lines = wrap_name(name, characters)
     if len(lines) <= 2:
         return lines
     # Breaking at hyphens or between words can waste room that the whole name needs.
-    whole = textwrap.wrap(name, characters, break_on_hyphens=False)
+    whole = wrap_name(name, characters, break_on_hyphens=False)
     if len(whole) <= 2:
         return whole
     middle = split_point(name, characters)
@@ -346,7 +375,8 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
     if max(len(line) for line in whole) <= characters:
         return whole
     rest = " ".join(lines[1:])
-    return [lines[0], rest[:characters - 1].rstrip() + "…"]
+    end = split_point(rest, characters - 1)
+    return [lines[0], rest[:end].rstrip() + "…"]
 
 
 def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
@@ -402,6 +432,12 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     profile = MEDIA[media]
     if layout not in profile.layouts:
         raise LabelError(f"The layout {layout} doesn't fit on this tape.")
+    content = LabelContent(
+        content.value,
+        content.identifier,
+        unicodedata.normalize("NFC", " ".join(content.name.split())),
+        content.label_code,
+    )
     check_printable(content.identifier, "code")
     check_printable(content.name, "name")
     image, level = RENDERERS[layout](content, profile)
