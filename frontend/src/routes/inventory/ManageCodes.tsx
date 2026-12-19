@@ -66,6 +66,8 @@ export default function ManageCodes() {
 		error_correction: "M",
 		// Per print job, never stored: label codes stay valid when the identifier changes.
 		content: "label_code",
+		// Sheets print the name unless it is unticked, like the server's default. Labels for tape only print it when ticked.
+		name: true,
 	})
 
 	const latestReload = useRef(0)

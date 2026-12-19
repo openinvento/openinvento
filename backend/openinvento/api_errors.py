@@ -67,6 +67,7 @@ class ApiError(Enum):
 
     # Labels. The text names what is in the way, like characters the label font cannot print.
     LABEL_NOT_PRINTABLE = (400, "The label cannot be printed.")
+    LABEL_NAME_UNPRINTABLE = (400, "The label font cannot print some characters of the name.")
 
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")

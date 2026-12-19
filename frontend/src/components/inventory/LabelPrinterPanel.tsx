@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
+import { codeErrorMessage } from "@/utils/code-errors"
 import { LABEL_CODE_GROUPINGS, groupingPattern } from "@/utils/label-code"
 
 // Preview scale: 36 mm tape comes out 80 px high.
@@ -71,7 +72,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 		let shown: Partial<Record<LabelLayout, LabelPreview>> | null = null
 		const media = labelMedia
 		void Promise.all(media.layouts.map(async (layout) => {
-			const { image, errorCorrection } = await inventoryApi.generateLabelPrinterPreview({ uuid: previewUuid, media: media.id, layout, name: printName, content: previewContent, grouping, preview: true })
+			const { image, errorCorrection } = await inventoryApi.generateLabelPrinterPreview({ uuid: previewUuid, media: media.id, layout, name: printName, content: previewContent, grouping: selectedGrouping, preview: true })
 			const { width } = await createImageBitmap(image)
 			// The image runs along the tape at the printer's resolution.
 			return { layout, image, errorCorrection, lengthMm: Math.round(width / media.dpi * 25.4) }
@@ -91,7 +92,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 			// Drop the revoked previews, unless a newer effect has replaced them already.
 			setLabelPreview((current) => (current?.labels === revoked ? null : current))
 		}
-	}, [previewKey, previewUuid, labelMedia, printName, previewContent, grouping])
+	}, [previewKey, previewUuid, labelMedia, printName, previewContent, selectedGrouping])
 
 	async function downloadLabels() {
 		if (selectedIds.size === 0) {
@@ -115,7 +116,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 			link.click()
 			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 		} catch (reason) {
-			onError(reason instanceof Error ? reason.message : t("manageCodes.errors.label"))
+			onError(codeErrorMessage(t, reason, t("manageCodes.errors.label")))
 		} finally {
 			// Codes created for the download show up in the list and replace the preview's sample code.
 			// Reloaded after a failure too, in case codes were stored before it.
