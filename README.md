@@ -65,6 +65,10 @@ Here are some example screenshots:
 
 Follow the instructions in the [documentation](https://openinvento.github.io/docs/docs/setup-installation/docker) to install OpenInvento.
 
+## More installation options
+
+See the deployment guide in the documentation for Docker, Home Assistant, CasaOS, Unraid, Umbrel, and TrueNAS installation options.
+
 # Configuration and Environment Variables
 
 For a complete list of configuration options and environment variables, please refer to the [documentation](https://openinvento.github.io/docs/docs/setup-installation/configuration).
