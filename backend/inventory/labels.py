@@ -285,9 +285,10 @@ def wrap_name(text: str, width: int, *, break_long_words: bool = True, break_on_
     for word in words:
         # Match textwrap's preferred hyphen boundaries, while keeping each resulting segment whole.
         segments = re.findall(r".+?-(?=.)|.+", word) if break_on_hyphens else [word]
-        for segment in segments:
-            if len(line) + (1 if line else 0) + len(segment) <= width:
-                line = f"{line} {segment}" if line else segment
+        for segment_index, segment in enumerate(segments):
+            separator = " " if segment_index == 0 and line else ""
+            if len(line) + len(separator) + len(segment) <= width:
+                line = f"{line}{separator}{segment}"
                 continue
             if line:
                 lines.append(line)
@@ -354,7 +355,7 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
     A name longer than two lines of MAX_NAME_LINE_MM ends in an ellipsis.
     """
     # Compose supported sequences before measuring and wrapping.
-    name = unicodedata.normalize("NFC", " ".join(name.split()))
+    name = normalized_name(name)
     if not name:
         return []
     characters = max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1)
@@ -377,6 +378,11 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
     rest = " ".join(lines[1:])
     end = split_point(rest, characters - 1)
     return [lines[0], rest[:end].rstrip() + "…"]
+
+
+def normalized_name(name: str) -> str:
+    """Normalize whitespace and compose supported character sequences in a name."""
+    return unicodedata.normalize("NFC", " ".join(name.split()))
 
 
 def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:

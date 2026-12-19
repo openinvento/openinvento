@@ -238,6 +238,7 @@ class LabelRenderingTests(SimpleTestCase):
 	def test_name_wraps_into_two_lines_for_a_shorter_label(self):
 		self.assertEqual(labels.name_lines("Kitchen cables", 75, TAPE), ["Kitchen", "cables"])
 		self.assertEqual(labels.name_lines("  Toolbox  ", 75, TAPE), ["Toolbox"])
+		self.assertEqual(labels.name_lines("a-b kitchen", 78, TAPE), ["a-b", "kitchen"])
 
 	def test_long_name_ends_in_an_ellipsis(self):
 		lines = labels.name_lines("Large box with Christmas decorations and fairy lights from the cellar", 75, TAPE)
@@ -391,6 +392,14 @@ class LabelPrinterViewTests(TestCase):
 		self.assertEqual(response.data["code"], "label_not_printable")
 		self.assertIn("工具", response.data["detail"])
 		self.assertIn("G65JJKS", response.data["detail"])
+		self.assertFalse(Label.objects.exists())
+
+	def test_name_normalization_is_checked_before_creating_a_label_code(self):
+		self.entry.name = "C\u0301\u0327"
+		self.entry.save()
+		response = self.labels(name=True)
+		self.assertEqual(response.status_code, 400)
+		self.assertEqual(response.data["code"], "label_not_printable")
 		self.assertFalse(Label.objects.exists())
 
 	def test_entries_of_other_inventories_are_rejected(self):

@@ -63,6 +63,7 @@ from .labels import (
     check_label,
     check_printable,
     labels_zip,
+    normalized_name,
     png,
     render_label,
 )
@@ -806,7 +807,7 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
             try:
                 check_label(self.sample_content(entries[0], grouping, use_urls, ""), layout, media)
                 for entry in entries if include_name else ():
-                    check_printable(entry.name, f"name of {entry.identifier}")
+                    check_printable(normalized_name(entry.name), f"name of {entry.identifier}")
             except LabelError as error:
                 raise api_error(ApiError.LABEL_NOT_PRINTABLE, str(error)) from error
             for entry in entries:
