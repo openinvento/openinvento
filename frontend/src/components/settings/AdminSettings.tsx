@@ -12,6 +12,7 @@ import {
   getInstanceSettings,
   getUsers,
   type AdminUser,
+  type AvailableModule,
   updateInstanceSettings,
   updateUser,
   type VersionCheck,
@@ -46,7 +47,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
   // The switch stays disabled until the stored value is known, so a click can't be overwritten by the load.
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [enabledModules, setEnabledModules] = useState<string[]>([])
-  const [availableModules, setAvailableModules] = useState<{ name: string; label: string }[]>([])
+  const [availableModules, setAvailableModules] = useState<AvailableModule[]>([])
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [backupLoading, setBackupLoading] = useState(false)
@@ -114,7 +115,16 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     }
   }
 
-  async function handleModuleChange(moduleName: string, enabled: boolean) {
+  // Translations live in the locale files; module.json only has the English fallback texts.
+  const moduleLabel = (module: AvailableModule) => t(`modules.${module.name}.name`, { defaultValue: module.label })
+  const moduleDescription = (module: AvailableModule) =>
+    t(`modules.${module.name}.description`, { defaultValue: module.description })
+
+  async function handleModuleChange(module: AvailableModule, enabled: boolean) {
+    // Pages for people who aren't signed in are the one thing an administrator should enable knowingly.
+    if (enabled && module.uses.includes("public-page")
+      && !window.confirm(t("settings.admin.modules.publicPageConfirm", { name: moduleLabel(module) }))) return
+    const moduleName = module.name
     const previous = enabledModules
     const next = enabled
       ? [...previous, moduleName]
@@ -299,10 +309,22 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                   <Switch
                     checked={enabledModules.includes(module.name)}
                     disabled={saving}
-                    onCheckedChange={(checked) => void handleModuleChange(module.name, checked)}
+                    onCheckedChange={(checked) => void handleModuleChange(module, checked)}
                   />
-                  {module.label}
+                  {moduleLabel(module)}
                 </FieldLabel>
+                <div className="grid gap-1 pl-12 text-sm text-muted-foreground">
+                  {moduleDescription(module) && <p>{moduleDescription(module)}</p>}
+                  {module.uses.length > 0 && (
+                    <ul className="list-disc pl-5">
+                      {module.uses.map((use) => (
+                        <li key={use} className={use === "public-page" ? "font-semibold text-foreground" : undefined}>
+                          {t(`settings.admin.modules.uses.${use}`)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </Field>
             ))}
           </div>
