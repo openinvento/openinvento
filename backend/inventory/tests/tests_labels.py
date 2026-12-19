@@ -1,4 +1,5 @@
 import io
+import unicodedata
 import zipfile
 from math import floor
 from unittest.mock import patch
@@ -187,6 +188,11 @@ class LabelRenderingTests(SimpleTestCase):
 
 	def test_a_combining_mark_stays_with_its_letter(self):
 		self.assertEqual(labels.identifier_lines("ABCA\u0301EF"), ["ABCA\u0301", "EF"])
+
+	def test_a_combining_mark_after_a_hyphen_does_not_start_a_line(self):
+		name = "Kitchen shelf A-\u0301Bcdefghijklmnopqrstuvwxyzabcdefgh"
+		lines = labels.name_lines(name, 60, TAPE)
+		self.assertFalse(unicodedata.combining(lines[1][0]), lines)
 
 	def test_a_name_that_fits_two_lines_is_not_cut_off(self):
 		name = "aaa-aaaaaaaaaaaaaa-aaaa"
