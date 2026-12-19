@@ -399,7 +399,7 @@ class LabelPrinterViewTests(TestCase):
 		self.entry.save()
 		response = self.labels(name=True)
 		self.assertEqual(response.status_code, 400)
-		self.assertEqual(response.data["code"], "label_not_printable")
+		self.assertEqual(response.data["code"], "label_name_unprintable")
 		self.assertFalse(Label.objects.exists())
 
 	def test_entries_of_other_inventories_are_rejected(self):
