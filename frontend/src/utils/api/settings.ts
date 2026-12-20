@@ -1,5 +1,5 @@
 import { deleteData, downloadFile, fetchData, patchData, postData } from "./base"
-import { refreshEnabledModules } from "./modules"
+import { refreshEnabledModules, type ModuleUse } from "./modules"
 
 
 export type InstanceSettings = {
@@ -7,8 +7,11 @@ export type InstanceSettings = {
   allow_signup: boolean
   qr_codes_include_url: boolean
   enabled_modules: string[]
-  available_modules: { name: string; label: string }[]
+  available_modules: AvailableModule[]
 }
+
+/** A module as its module.json describes it; label and description are the English fallback texts. */
+export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[] }
 
 
 export async function getInstanceSettings() {
