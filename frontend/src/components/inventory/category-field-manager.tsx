@@ -101,7 +101,7 @@ export function FieldRow({
     const label = getFieldLabel(field)
     
   return (
-    <div className="flex items-center justify-between gap-3 border-b py-2 last:border-b-0">
+    <div className="flex items-center justify-between gap-3 border-b py-2 last:border-b-0 px-1.5">
       <div className="flex min-w-0 items-center gap-2">
         {Icon}
         <span className="truncate text-sm font-medium">{label}</span>
