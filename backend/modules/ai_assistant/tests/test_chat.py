@@ -7,7 +7,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from account_auth.models import CustomUser
+from account_auth.models import CustomUser, InstanceSettings
 from inventory.models import Inventory
 from modules.ai_assistant.models import AIAssistantSettings
 from test_support import CREDENTIAL
@@ -16,6 +16,10 @@ from third_party_providers.models import ThirdPartyProvider
 
 class LLMChatProviderTests(TestCase):
     def setUp(self):
+        settings = InstanceSettings.get_solo()
+        settings.enabled_modules = ["ai_assistant"]
+        settings.save()
+
         self.user = CustomUser.objects.create_user(username="llm-chat-user", password=CREDENTIAL)
         self.inventory = Inventory.objects.create(name="Chat inventory")
         self.inventory.users.add(self.user)
