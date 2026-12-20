@@ -1,7 +1,6 @@
 from django.urls import path
 
-from third_party_providers.views import LLMChatView
-from .views import AIAssistantSettingsView
+from .views import AIAssistantSettingsView, LLMChatView
 
 urlpatterns = [
     path("chat/", LLMChatView.as_view({"post": "create"}), name="ai-assistant-chat"),
