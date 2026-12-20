@@ -1,6 +1,5 @@
 from rest_framework import exceptions
 from rest_framework.authentication import BaseAuthentication, SessionAuthentication
-from rest_framework.permissions import BasePermission
 
 from openinvento.api_errors import ApiError, api_error
 
@@ -39,16 +38,13 @@ class UserAPIKeyAuthentication(BaseAuthentication):
         return "Api-Key"
 
 
-class ApiKeyScopePermission(BasePermission):
-    """Check the scope of the key of a request. Requests without a key (a session) are not restricted here."""
-
-    def has_permission(self, request, view):
-        key = request.auth
-        if not isinstance(key, UserAPIKey):
-            return True
-        needed = required_scope(view, request.method)
-        if scope_allows(key.scope, needed):
-            return True
+def check_api_key_scope(request, view):
+    """Refuse the request if its key doesn't have the scope the view needs. A session is not restricted here."""
+    key = request.auth
+    if not isinstance(key, UserAPIKey):
+        return
+    needed = required_scope(view, request.method)
+    if not scope_allows(key.scope, needed):
         raise api_error(
             ApiError.API_KEY_SCOPE_INSUFFICIENT,
             f"This API key has the scope {key.scope!r}, the request needs {needed!r}.",
@@ -65,8 +61,11 @@ class StandardOrAPIKeyAuthMixin:
     authentication_classes = (SessionAuthentication, UserAPIKeyAuthentication)
     api_key_scope = None
 
-    def get_permissions(self):
-        return [*super().get_permissions(), ApiKeyScopePermission()]
+    def check_permissions(self, request):
+        # Not in get_permissions(): the system check for modules (modules/checks.py) can't follow
+        # a view that overrides it and would count every view with this mixin as anonymous.
+        super().check_permissions(request)
+        check_api_key_scope(request, self)
 
     def get_authenticate_header(self, request):
         """Advertise the API-key challenge so anonymous API requests get 401."""
