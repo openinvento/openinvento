@@ -143,6 +143,7 @@ INSTALLED_APPS = [
 # models, migrations, signals, admin, and optional URLs.
 from modules.registry import get_available_modules, get_enabled_modules
 
+# Both modules also have a migration file in their module directory, so they are activated for existing installations too
 DEFAULT_ENABLED_MODULE_NAMES = ("ai_assistant", "mcp")
 DEFAULT_ENABLED_MODULES = get_enabled_modules(
     _csv_env("OPENINVENTO_MODULES", DEFAULT_ENABLED_MODULE_NAMES)
