@@ -16,7 +16,8 @@ def generate_reply(model: str, api_key: str, messages: list[dict[str, str]]) -> 
         if item["role"] != "system"
     ]
     config = types.GenerateContentConfig(system_instruction=system_instruction) if system_instruction else None
-    response = genai.Client(api_key=api_key).models.generate_content(
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
         model=model,
         contents=contents,
         config=config,
