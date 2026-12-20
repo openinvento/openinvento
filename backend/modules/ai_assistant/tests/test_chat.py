@@ -11,11 +11,12 @@ from account_auth.models import CustomUser
 from inventory.models import Inventory
 from modules.ai_assistant.models import AIAssistantSettings
 from third_party_providers.models import ThirdPartyProvider
+from test_support import CREDENTIAL
 
 
 class LLMChatProviderTests(TestCase):
     def setUp(self):
-        self.user = CustomUser.objects.create_user(username="llm-chat-user", password="StrongPassword!123")
+        self.user = CustomUser.objects.create_user(username="llm-chat-user", password=CREDENTIAL)
         self.inventory = Inventory.objects.create(name="Chat inventory")
         self.inventory.users.add(self.user)
         self.client = APIClient()
