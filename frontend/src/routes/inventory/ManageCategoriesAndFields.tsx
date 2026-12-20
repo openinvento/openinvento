@@ -173,7 +173,7 @@ export default function ManageCategoriesAndFieldsPage() {
           text={t("categoriesAndFields.noInventoryText")}
         />
       ) : (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           
           <SectionHeader
             title={t("categoriesAndFields.categories")}
@@ -190,7 +190,7 @@ export default function ManageCategoriesAndFieldsPage() {
               action={() => setCategoryModal({})}
             />
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {categories.map((category) => (
                 <CategoryCard
                   key={category.uuid}
