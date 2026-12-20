@@ -9,9 +9,9 @@ from unittest.mock import Mock, patch
 from django.test import TestCase
 from PIL import Image
 
+from ai_features.object_detection.main import analyze_image_to_json_objects
 from inventory.models import Inventory
 
-from ai_features.object_detection.main import analyze_image_to_json_objects
 from ..catalog import get_provider_configuration
 from ..models import ThirdPartyProvider
 from ..serializers import ThirdPartyProviderSerializer
@@ -114,6 +114,5 @@ class OpenAIObjectDetectionTests(TestCase):
         self.assertTrue(base64.b64decode(encoded_image))
 
     def test_requires_an_api_key(self):
-        with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(ValueError, "OPENAI_API_KEY is required"):
+        with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(ValueError, "OPENAI_API_KEY is required"):
                 analyze_image_to_json_objects("openai", "image.png")

@@ -10,8 +10,8 @@ from rest_framework.test import APIClient
 from account_auth.models import CustomUser
 from inventory.models import Inventory
 from modules.ai_assistant.models import AIAssistantSettings
-from third_party_providers.models import ThirdPartyProvider
 from test_support import CREDENTIAL
+from third_party_providers.models import ThirdPartyProvider
 
 
 class LLMChatProviderTests(TestCase):
