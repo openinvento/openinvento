@@ -325,6 +325,11 @@
     "noInventoryTitle": "Aucun inventaire disponible",
     "options": "Options",
     "optionsPlaceholder": "Valeurs séparées par des virgules",
+    "prefix": "Préfixe d’identifiant (facultatif)",
+    "prefixHint": "Les nouvelles entrées de cette catégorie reçoivent des identifiants comme {{example}}. 4 caractères au maximum : 0-9 et A-Z sans I, L, O ni U. Les identifiants existants ne changent pas.",
+    "prefixInvalid": "4 caractères au maximum : 0-9 et A-Z sans I, L, O ni U.",
+    "prefixLabel": "Préfixe d’identifiant",
+    "prefixShared": "Également utilisé par : {{names}}. C’est possible, mais le préfixe ne distingue alors plus ces catégories.",
     "title": "Catégories et champs"
   },
   "dashboard": {
@@ -396,7 +401,13 @@
     "view": {
       "grid": "Vue en grille",
       "label": "Disposition de l’inventaire",
-      "list": "Vue en liste"
+      "list": "Vue en liste",
+      "compact": "Compact"
+    },
+    "displayOptions": {
+      "title": "Options d’affichage",
+      "showTags": "Afficher les ?tiquettes",
+      "showStockCount": "Afficher la quantit? en stock"
     }
   },
   "loans": {
@@ -485,7 +496,11 @@
     "errors": {
       "generate": "Impossible de générer les codes.",
       "load": "Impossible de charger les éléments de l’inventaire.",
-      "selectItem": "Sélectionnez d’abord au moins un élément."
+      "selectItem": "Sélectionnez d’abord au moins un élément.",
+      "label": "Impossible de créer les étiquettes.",
+      "tooManyLabels": "{{max}} étiquettes au maximum à la fois. {{count}} éléments sont sélectionnés.",
+      "label_name_unprintable": "Le nom contient des caractères que la police de l’étiquette ne peut pas dessiner : {{characters}}",
+      "invalid_parameter": "La requête contient une option non valide."
     },
     "externalScanner": {
       "close": "Fermer le scanner",
@@ -518,7 +533,45 @@
       "box": "Boîte",
       "shelf": "Étagère"
     },
-    "useExternalBarcodeScanner": "Scanner de codes-barres externe"
+    "useExternalBarcodeScanner": "Scanner de codes-barres externe",
+    "output": "Sortie",
+    "outputs": {
+      "sheet": "Planche d’étiquettes (PDF)",
+      "tape": "Étiquette pour imprimantes d’étiquettes (PNG)"
+    },
+    "labelMedia": "Ruban",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelLayout": "Disposition de l’étiquette",
+    "labelLayouts": {
+      "large": {
+        "name": "Grand code",
+        "description": "Code QR sur toute la largeur du ruban, code tourné à côté"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Code QR plus petit, code en dessous"
+      },
+      "narrow": {
+        "name": "Côte à côte",
+        "description": "Code QR sur toute la largeur du ruban, code droit à côté sur deux lignes"
+      }
+    },
+    "labelDetails": "{{length}} mm de long · correction d’erreurs {{level}}",
+    "labelPreview": "Aperçu de {{identifier}}",
+    "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
+    "labelPreviewSampleCode": "Le code d’étiquette est créé au premier téléchargement ; d’ici là, l’aperçu montre un code d’exemple.",
+    "printName": "Imprimer le nom de l’entrée",
+    "printNameHint": "L’étiquette s’allonge pour le nom, sur deux lignes au maximum.",
+    "printNameSheetHint": "Le nom est imprimé au-dessus du code avec la police de l’étiquette et abrégé avec… s’il ne tient pas. Un nom contenant des caractères que la police ne peut pas dessiner est omis.",
+    "nameWarningTitle": "Certains noms ne peuvent pas être imprimés",
+    "nameWarningBody_one": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrée sélectionnée. Son nom est omis de la planche, le code est tout de même imprimé.",
+    "nameWarningBody_other": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrées sélectionnées. Leurs noms sont omis de la planche, les codes sont tout de même imprimés.",
+    "nameWarningEntry": "{{name}} : {{characters}}",
+    "nameWarningMore": "et {{count}} autres",
+    "nameWarningContinue": "Continuer",
+    "nameWarningCancel": "Annuler",
+    "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
+    "downloadLabels": "Télécharger les étiquettes"
   },
   "modules": {
     "loans": {

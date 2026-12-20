@@ -37,7 +37,18 @@ export function CategoryCard({
             <FolderKanban className="size-5" />
           </span>
           <div>
-            <h3 className="font-semibold">{getCategoryLabel(category.name)}</h3>
+            <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+              {getCategoryLabel(category.name)}
+              {category.prefix && (
+                <span
+                  className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-normal text-muted-foreground"
+                  title={t("categoriesAndFields.prefixLabel")}
+                >
+                  <span className="sr-only">{t("categoriesAndFields.prefixLabel")}: </span>
+                  {category.prefix}
+                </span>
+              )}
+            </h3>
             <p className="text-sm text-muted-foreground">
               {fields.length} {fieldCountLabel}
             </p>
@@ -90,7 +101,7 @@ export function FieldRow({
     const label = getFieldLabel(field)
     
   return (
-    <div className="flex items-center justify-between gap-3 border-b py-2 last:border-b-0">
+    <div className="flex items-center justify-between gap-3 border-b py-2 last:border-b-0 px-1.5">
       <div className="flex min-w-0 items-center gap-2">
         {Icon}
         <span className="truncate text-sm font-medium">{label}</span>

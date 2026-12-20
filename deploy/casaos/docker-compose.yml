@@ -1,0 +1,66 @@
+services:
+  openinvento:
+    image: ghcr.io/openinvento/openinvento:latest
+    container_name: openinvento
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      APP_URL: "${APP_URL:-http://YOUR_SERVER_IP:8080}"
+      # Optional comma-separated browser origins. Use APP_URL or APP_URLS, not both.
+      APP_URLS: "${APP_URLS:-}"
+      SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY to a long random value}"
+      DATA_DIRECTORY: /data
+      INIT_ADMIN_USERNAME: "${INIT_ADMIN_USERNAME:-admin}"
+      INIT_ADMIN_PASSWORD: "${INIT_ADMIN_PASSWORD:?Set INIT_ADMIN_PASSWORD before starting}"
+      CREATE_INIT_ADMIN: "${CREATE_INIT_ADMIN:-true}"
+      ENABLE_SIGNUP: "${ENABLE_SIGNUP:-false}"
+    volumes:
+      - /DATA/AppData/openinvento/data:/data
+
+x-casaos:
+  title:
+    en_us: OpenInvento
+  tagline:
+    en_us: Self-hosted inventory manager
+  description:
+    en_us: >-
+      OpenInvento is a self-hosted inventory manager for organizing items,
+      locations, and shared inventories. Set APP_URL to the exact URL opened
+      in your browser or CSRF checks will fail.
+  icon: https://raw.githubusercontent.com/openinvento/openinvento/main/assets/icon.png
+  category: Utilities
+  port_map: "8080"
+  envs:
+    - container: APP_URL
+      description:
+        en_us: >-
+          Full browser URL including scheme and non-default port, e.g.
+          http://192.168.1.10:8080 or https://inventory.example.com. Must match
+          the URL opened in your browser or CSRF checks will fail.
+    - container: APP_URLS
+      description:
+        en_us: Optional comma-separated additional browser origins; use instead of APP_URL.
+    - container: SECRET_KEY
+      description:
+        en_us: Required long random secret. Set this before starting; never share it.
+    - container: INIT_ADMIN_USERNAME
+      description:
+        en_us: Username for the initial administrator account.
+    - container: INIT_ADMIN_PASSWORD
+      description:
+        en_us: Required initial administrator password. Change it after first login.
+    - container: CREATE_INIT_ADMIN
+      description:
+        en_us: Create the initial administrator account (true or false).
+    - container: ENABLE_SIGNUP
+      description:
+        en_us: Allow public account signup (true or false).
+  ports:
+    - container: "80"
+      description:
+        en_us: Web interface, published on host port 8080 by default.
+  volumes:
+    - container: /data
+      description:
+        en_us: Persistent application data stored at /DATA/AppData/openinvento/data on the host.

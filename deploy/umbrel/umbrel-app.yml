@@ -1,0 +1,19 @@
+manifestVersion: 1
+id: STORE_ID_openinvento
+category: files
+name: OpenInvento
+version: "1.7.0"
+tagline: Self-hosted inventory manager
+description: >-
+  Organize items, locations, and shared inventories with OpenInvento.
+  Set APP_URL to the exact URL opened in your browser or CSRF checks will fail.
+developer: OpenInvento
+website: https://github.com/openinvento/openinvento
+dependencies: []
+repo: https://github.com/openinvento/openinvento
+support: https://github.com/openinvento/openinvento/issues
+port: 8080
+gallery: []
+path: ""
+defaultPassword: ""
+releaseNotes: ""

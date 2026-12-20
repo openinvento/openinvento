@@ -15,6 +15,8 @@ from .views import (
     InventoryManageView,
     InventoryMembersView,
     InventoryViewSet,
+    LabelPrinterOptionsView,
+    LabelPrinterView,
     MagicArticleImportView,
     QrCodeSettingsView,
     SearchView,
@@ -41,5 +43,7 @@ urlpatterns = [
     path("codes/lookup/", CodeLookupView.as_view(), name="code-lookup"),
     path("barcodes/lookup/", BarcodeProductLookupView.as_view(), name="barcode-product-lookup"),
     path("codes/pdf/", CodePdfView.as_view(), name="code-pdf"),
+    path("codes/label-printer/", LabelPrinterView.as_view(), name="code-label-printer"),
+    path("codes/label-printer/options/", LabelPrinterOptionsView.as_view(), name="code-label-printer-options"),
     path("codes/qr-settings/", QrCodeSettingsView.as_view(), name="code-qr-settings"),
 ] + router.urls

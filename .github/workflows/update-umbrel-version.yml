@@ -1,0 +1,76 @@
+name: Update Umbrel template version
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate bot token
+        id: bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Update Umbrel versions
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          app_version = tag.removeprefix("v")
+
+          manifest = Path("deploy/umbrel/umbrel-app.yml")
+          text = manifest.read_text()
+          text, manifest_count = re.subn(
+              r'(?m)^version: "[^"]+"$',
+              f'version: "{app_version}"',
+              text,
+          )
+          if manifest_count != 1:
+              raise SystemExit("Expected one Umbrel manifest version field")
+          manifest.write_text(text)
+
+          compose = Path("deploy/umbrel/docker-compose.yml")
+          text = compose.read_text()
+          text, image_count = re.subn(
+              r'(?m)^(    image: ghcr\.io/openinvento/openinvento:)[^\s]+$',
+              rf'\g<1>{tag}',
+              text,
+          )
+          if image_count != 1:
+              raise SystemExit("Expected one pinned OpenInvento image")
+          compose.write_text(text)
+          PY
+
+      - name: Open version update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.bot-token.outputs.token }}
+          branch: automation/update-umbrel-version
+          delete-branch: true
+          commit-message: "chore: update Umbrel template to ${{ github.event.release.tag_name }}"
+          title: "chore: update Umbrel template to ${{ github.event.release.tag_name }}"
+          body: |
+            Updates the Umbrel manifest version and pinned image tag to match the published OpenInvento release `${{ github.event.release.tag_name }}`.
+
+            Merge this before copying the source templates into the Umbrel community store.
+          add-paths: |
+            deploy/umbrel/umbrel-app.yml
+            deploy/umbrel/docker-compose.yml
