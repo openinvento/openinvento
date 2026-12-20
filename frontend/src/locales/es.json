@@ -54,7 +54,7 @@
         "save": "No se pudo guardar el elemento."
       },
       "fields": {
-        "area": "área",
+        "area": "Área",
         "box": "Caja",
         "category": "Categoría",
         "description": "Descripción",
@@ -107,7 +107,7 @@
     "namePlaceholder": "p. ej., cocina",
     "newArea": "Nueva área",
     "renameArea": "Renombrar área",
-    "title": "áreas"
+    "title": "Áreas"
   },
   "articleBarcodeImport": {
     "existingCheckFailed": "No se pudo comprobar si este código de barras ya está guardado.",
@@ -151,7 +151,7 @@
   },
   "articles": {
     "page": {
-      "areas": "áreas",
+      "areas": "Áreas",
       "barcodes": {
         "title": "Códigos de barras",
         "description": "EAN, UPC, ISBN o PZN del envase del producto. Permite encontrar el artículo escaneándolo.",
@@ -190,7 +190,7 @@
         "unsavedChanges": "Tienes cambios sin guardar. Guárdalos antes de salir de esta página."
       },
       "fields": {
-        "area": "área",
+        "area": "Área",
         "box": "Caja",
         "category": "Categoría",
         "chooseImage": "Elegir imagen",
@@ -392,7 +392,7 @@
     "addArticle": "Añadir un artículo",
     "addArticleDescription": "Guarda algo nuevo en tu inventario.",
     "addedLast7Days": "Añadidos en los últimos 7 días",
-    "areas": "áreas",
+    "areas": "Áreas",
     "articles": "Artículos",
     "categories": "Categorías",
     "createArea": "Crear un área",
@@ -416,7 +416,7 @@
     "searchPlaceholder": "Buscar tus elementos...",
     "title": "Inicio",
     "types": {
-      "area": "área",
+      "area": "Área",
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
@@ -450,7 +450,7 @@
       "read_status": "Estado de lectura",
       "serial_number": "Número de serie",
       "size": "Tamaño",
-      "stock_level": "nivel de inventario",
+      "stock_level": "Nivel de inventario",
       "warranty_months": "Periodo de garantía en meses",
       "manufacturer": "Fabricante"
     },
@@ -584,7 +584,7 @@
     "selectedCount": "{{selected}} de {{total}} seleccionados",
     "title": "Códigos QR y códigos de barras",
     "types": {
-      "area": "área",
+      "area": "Área",
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
@@ -995,7 +995,7 @@
   "aiQuickCreation": { "error": "No se pudo generar el borrador del artículo.", "generate": "Completar formulario", "generating": "Generando...", "open": "Creación rápida con IA", "promptLabel": "Describe el artículo", "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín", "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.", "startListening": "Iniciar dictado", "stopListening": "Detener dictado" },
   "sidebar": {
     "aiChat": "Chat de IA",
-    "areas": "áreas",
+    "areas": "Áreas",
     "article": "Artículo",
     "categoriesAndFields": "Categorías y campos",
     "codeManagement": "Gestión de códigos",
