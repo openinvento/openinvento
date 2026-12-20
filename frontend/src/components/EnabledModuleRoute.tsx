@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router'
-import { getEnabledModules, MODULES_CHANGED_EVENT } from '@/utils/api/modules'
+import { getModulesUsing, MODULES_CHANGED_EVENT } from '@/utils/api/modules'
 
-/** Shows its children only while the module is enabled, otherwise goes to the dashboard. */
+/** Shows a module's page while the module is enabled and lists "page" in its module.json, otherwise goes to the dashboard. */
 export default function EnabledModuleRoute({ name, children }: { name: string; children: ReactNode }) {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   useEffect(() => {
     let active = true
     const loadModules = () => {
-      void getEnabledModules(true)
+      void getModulesUsing("page", true)
         .then((modules) => { if (active) setEnabled(modules.includes(name)) })
         .catch(() => { if (active) setEnabled(false) })
     }

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router' // 💡 Wichtig: aus 'react-router' importieren
+import { createBrowserRouter, RouterProvider, Navigate, type RouteObject } from 'react-router' // 💡 Wichtig: aus 'react-router' importieren
 import './index.css'
 import LoginPage from './routes/auth/Login.tsx'
 import SignupPage from './routes/auth/Signup.tsx'
@@ -23,14 +23,14 @@ import { SessionGuard } from './components/auth/session-guard.tsx'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
-import LoansPage from '../modules/loans/LoansPage.tsx'
-import PublicPageScanRoute from '../modules/publicpage/PublicPageScanRoute.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
+import { getPageRegistrations, reserveCorePaths } from './slots/slot-manager'
+import ScanRoute from './slots/ScanRoute.tsx'
 import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
 import ScanCode from './routes/ScanCode.tsx'
 
-// Each module registers its slot components in its own index.ts, see src/slots/slot-manager.ts.
+// Each module registers its slot components and pages in its own index.ts, see src/slots/slot-manager.ts.
 import.meta.glob('../modules/*/index.ts', { eager: true })
 
 
@@ -58,20 +58,8 @@ if (typeof window !== 'undefined') {
 }
 
 
-/* Routes configuration */
-const router = createBrowserRouter([
-  {
-    path: "/",
-    element: <SessionGuard mode="guest" redirectUnauthenticated />,
-    errorElement: <ErrorPage />,
-  },
-  {
-    path: "/app",
-    element: <SessionGuard mode="protected" />,
-    children: [
-      {
-        element: <AppLayout />,
-        children: [
+/* Pages below /app: the core pages first, then the pages of modules. */
+const coreAppRoutes: RouteObject[] = [
       {
         /* Auto redirect to /app/dashboard */
         index: true, 
@@ -80,10 +68,6 @@ const router = createBrowserRouter([
       {
         path: "dashboard",
         element: <Dashboard />,
-      },
-      {
-        path: "loans",
-        element: <EnabledModuleRoute name="loans"><LoansPage /></EnabledModuleRoute>,
       },
       {
         path: "search",
@@ -141,21 +125,47 @@ const router = createBrowserRouter([
         path: "manage-categories-and-fields", 
         element: <ManageCategoriesAndFieldsPage />,
       },
-        ],
+];
+
+// Pages of modules, registered in frontend/modules/<name>/index.ts. A module can't take over a core page.
+reserveCorePaths(coreAppRoutes.map((route) => route.path))
+const modulePageRoutes: RouteObject[] = getPageRegistrations()
+  .map(({ module, path, component: Page }) => ({
+    path,
+    // The key makes the check start over when navigating from one module's page to another's.
+    element: <EnabledModuleRoute key={module} name={module}><Page /></EnabledModuleRoute>,
+  }))
+
+const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
+
+/* Routes configuration */
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <SessionGuard mode="guest" redirectUnauthenticated />,
+    errorElement: <ErrorPage />,
+  },
+  {
+    path: "/app",
+    element: <SessionGuard mode="protected" />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: appRoutes,
       },
     ],
   },
   {
     /* URL in QR codes with a label code; printed on labels, so it has to stay stable. */
     path: "/i/:code",
-    element: <PublicPageScanRoute />,
+    element: <ScanRoute />,
     children: [{ index: true, element: <ScanCode /> }],
   },
   {
     /* URL in QR codes with the identifier; printed on labels, so it has to stay stable. */
     path: "/i/:inventory/:identifier",
-    // Shows the public page instead of the login when the module and the entry allow it.
-    element: <PublicPageScanRoute />,
+    // A module's scan handler can show a public page instead of the login (publicpage).
+    element: <ScanRoute />,
     children: [{ index: true, element: <ScanCode /> }],
   },
   {
