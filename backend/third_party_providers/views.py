@@ -11,6 +11,7 @@ from .catalog import PROVIDER_CONFIGURATIONS
 from .models import ThirdPartyProvider
 from .serializers import ThirdPartyProviderSerializer
 
+
 class ThirdPartyProviderViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     serializer_class = ThirdPartyProviderSerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
