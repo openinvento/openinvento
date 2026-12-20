@@ -26,8 +26,8 @@ export default defineConfig([
         varsIgnorePattern: '^_',
         ignoreRestSiblings: true,
       }],
-      // Existing findings are tracked as warnings. The lint script caps their number with
-      // --max-warnings, so new code cannot add more. Fix them and lower the cap in package.json.
+      // Warnings in the editor. The lint script allows none (--max-warnings=0 in package.json),
+      // so they fail in CI like errors.
       'react-hooks/set-state-in-effect': 'warn',
       // Only affects fast refresh during development, not the production build.
       'react-refresh/only-export-components': 'warn',
