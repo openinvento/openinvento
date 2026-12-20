@@ -83,7 +83,7 @@ export function AccountSidebarManager({
                 {userName}
               </DropdownMenuLabel>
               <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Current Inventory
+                {t("sidebar.currentInventory")}
               </DropdownMenuLabel>
               {inventories.map((inventory) => (
                 <DropdownMenuItem

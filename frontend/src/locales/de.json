@@ -3,9 +3,12 @@
     "logoutBtn": "Abmelden"
   },
   "actions": {
+    "actionsFor": "Aktionen für {{label}}",
     "cancel": "Abbrechen",
+    "close": "Schließen",
     "closeActions": "Aktionen schließen",
     "delete": "Löschen",
+    "more": "Mehr",
     "rename": "Umbenennen"
   },
   "aiChat": {
@@ -30,6 +33,10 @@
     "speechError": "Spracherkennung konnte nicht gestartet werden. Prüfe die Mikrofonberechtigung und versuche es erneut.",
     "startListening": "Spracheingabe starten",
     "stopListening": "Spracheingabe stoppen"
+  },
+  "apiErrors": {
+    "tooManyRequests": "Zu viele Anfragen. Versuche es später erneut.",
+    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -152,7 +159,11 @@
       "storedInBrowser": "Diese Optionen werden in diesem Browser gespeichert.",
       "title": "Optionen"
     },
+    "remove": "{{name}} entfernen",
     "scannedArticles": "Gescannte Artikel"
+  },
+  "articleCreate": {
+    "save": "Artikel speichern"
   },
   "articleIconPicker": {
     "choose": "Symbol auswählen",
@@ -240,6 +251,20 @@
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert...",
       "stockFields": "Bestandsschwellenwerte"
+    }
+  },
+  "breadcrumb": {
+    "label": "Navigationspfad"
+  },
+  "imageUpload": {
+    "formatError": "Wähle ein Bild im Format JPG oder PNG.",
+    "processError": "Das ausgewählte Bild konnte nicht verarbeitet werden."
+  },
+  "inventoryMove": {
+    "errors": {
+      "box": "Die Kiste wurde nicht gefunden.",
+      "destinationBox": "Die Zielkiste wurde nicht gefunden.",
+      "destinationShelf": "Das Zielregal wurde nicht gefunden."
     }
   },
   "proxyLogin": {
@@ -671,6 +696,7 @@
     }
   },
   "navActions": {
+    "addFavorite": "{{name}} zu den Favoriten hinzufügen",
     "area": "Bereich",
     "box": "Kiste",
     "confirmDelete": "{{name}} löschen? Der Inhalt kann ebenfalls gelöscht werden.",
@@ -682,6 +708,7 @@
       "identifier": "Kennung konnte nicht aktualisiert werden.",
       "rename": "Element konnte nicht umbenannt werden."
     },
+    "favorite": "Favorit",
     "identifier": "Kennung",
     "identifierTitle": "Kennung von {{kind}} bearbeiten",
     "lowStock": "Niedriger Bestand: {{name}}",
@@ -690,6 +717,7 @@
     "noActions": "Keine Aktionen verfügbar.",
     "noNotifications": "Keine Benachrichtigungen.",
     "notifications": "Benachrichtigungen",
+    "removeFavorite": "{{name}} aus den Favoriten entfernen",
     "rename": "Umbenennen",
     "renameTitle": "{{kind}} umbenennen",
     "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})"
@@ -848,6 +876,7 @@
         "noAvailableModules": "Es sind keine optionalen Module installiert.",
         "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?",
         "title": "Module",
+        "updateError": "Die aktivierten Module konnten nicht geändert werden.",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
@@ -1058,8 +1087,11 @@
     "article": "Artikel",
     "categoriesAndFields": "Kategorien und Felder",
     "codeManagement": "Codeverwaltung",
+    "currentInventory": "Aktuelles Inventar",
     "dashboard": "Dashboard",
+    "description": "Zeigt die Seitenleiste für Mobilgeräte an.",
     "favorites": "Favoriten",
+    "help": "Hilfe",
     "home": "Startseite",
     "inventorySettings": "Inventareinstellungen",
     "loans": "Ausleihen",
@@ -1068,6 +1100,8 @@
     "noFavorites": "Noch keine Favoriten.",
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "title": "Seitenleiste",
+    "toggle": "Seitenleiste umschalten"
   }
 }

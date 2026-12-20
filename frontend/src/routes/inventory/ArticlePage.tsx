@@ -222,7 +222,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
       setImageChanged(true)
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
     }
   }

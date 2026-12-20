@@ -90,6 +90,7 @@ export function FieldRow({
   onDelete: () => void
 }) {
 
+  const { t } = useTranslation()
   const Icon = 
     field.field_type === "text" ? <SlidersHorizontal className="size-4 shrink-0 text-muted-foreground" />
     : field.field_type === "number" ? <HashIcon className="size-4 shrink-0 text-muted-foreground" /> 
@@ -106,7 +107,7 @@ export function FieldRow({
         {Icon}
         <span className="truncate text-sm font-medium">{label}</span>
         <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-          {field.field_type}
+          {t(`categoriesAndFields.fieldTypes.${field.field_type}`, { defaultValue: field.field_type })}
         </span>
       </div>
       <Actions onEdit={onEdit} onDelete={onDelete} />

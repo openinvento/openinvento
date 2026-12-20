@@ -1,9 +1,11 @@
+import i18n from "@/i18n"
+
 const MAX_IMAGE_DIMENSION = 1600
 const JPEG_QUALITY = 0.82
 
 export async function compressArticleImage(file: File) {
   if (!file.type.startsWith("image/") || !["image/jpeg", "image/png"].includes(file.type)) {
-    throw new Error("Please choose a JPG or PNG image.")
+    throw new Error(i18n.t("imageUpload.formatError"))
   }
 
   const bitmap = await createImageBitmap(file)
@@ -16,7 +18,7 @@ export async function compressArticleImage(file: File) {
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY))
   if (!blob) {
-    throw new Error("Could not process the selected image.")
+    throw new Error(i18n.t("imageUpload.processError"))
   }
 
   return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg" })
