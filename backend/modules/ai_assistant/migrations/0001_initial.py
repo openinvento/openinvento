@@ -5,6 +5,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
     initial = True
     dependencies = [
+        ("account_auth", "0013_instance_qr_codes_include_url"),
         ("inventory", "0022_category_prefix"),
         ("third_party_providers", "0006_alter_thirdpartyprovider_provider"),
     ]

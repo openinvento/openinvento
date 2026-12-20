@@ -4,7 +4,10 @@ import django.db.models.deletion
 
 class Migration(migrations.Migration):
     initial = True
-    dependencies = [("inventory", "0022_category_prefix")]
+    dependencies = [
+        ("account_auth", "0013_instance_qr_codes_include_url"),
+        ("inventory", "0022_category_prefix"),
+    ]
     operations = [
         migrations.CreateModel(
             name="MCPSettings",
