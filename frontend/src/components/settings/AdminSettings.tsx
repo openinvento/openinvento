@@ -305,7 +305,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
           <div className="grid gap-3">
             {availableModules.map((module) => (
               <Field key={module.name}>
-                <FieldLabel className="flex-row items-center text-sm font-normal gap-4">
+                <FieldLabel className="flex-row items-center text-sm font-normal gap-4 mt-1">
                   <Switch
                     checked={enabledModules.includes(module.name)}
                     disabled={saving}
