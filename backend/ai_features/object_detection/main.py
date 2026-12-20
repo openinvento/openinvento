@@ -37,4 +37,7 @@ def analyze_image_to_json_objects(ai_provider, image_path: str, api_key: str | N
     if ai_provider == "ollama":
         from .ollama import OllamaObjectDetection
         return OllamaObjectDetection(model_path=model or "llava", api_key=api_key or "", api_url=api_url).detect_objects(image_path)
+    if ai_provider == "openai":
+        from .openai import OpenAIObjectDetection
+        return OpenAIObjectDetection(model_path=model or "gpt-4.1-mini", api_key=api_key, api_url=api_url).detect_objects(image_path)
     raise ValueError(f"Unsupported object detection provider: {ai_provider}")
