@@ -574,6 +574,8 @@
     "downloadLabels": "Etiketten herunterladen"
   },
   "modules": {
+    "ai_assistant": { "name": "KI-Assistent", "description": "Stellt einen Inventar-Chat mit einem konfigurierten LLM bereit." },
+    "mcp": { "name": "MCP", "description": "Aktiviert Model-Context-Protocol-Integrationen für dieses Inventar." },
     "loans": {
       "name": "Ausleihen",
       "description": "Hält fest, welche Artikel und Kisten ausgeliehen sind und wann sie zurückkommen sollen."
@@ -743,6 +745,7 @@
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
+          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich."
         },
         "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?"
@@ -854,6 +857,8 @@
         "empty": "Noch keine Schlagwörter. Erstelle das erste Schlagwort."
       },
       "membersMenuDescription": "Verwalte den Zugriff auf dieses Inventar.",
+      "ai": { "title": "KI-Assistent", "description": "Konfiguriere einen LLM-Chat für dieses Inventar.", "menuDescription": "KI-Chat aktivieren und konfigurieren.", "enable": "KI-Chat aktivieren", "enableDescription": "KI-Chat in der Inventar-Seitenleiste anzeigen.", "provider": "LLM-Anbieter", "chooseProvider": "Konfigurierten LLM auswählen", "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um den Chat zu aktivieren." },
+      "mcp": { "title": "MCP", "description": "Konfiguriere den Model Context Protocol-Zugriff für dieses Inventar.", "enable": "MCP aktivieren", "enableDescription": "Erlaube MCP-Integrationen den Zugriff auf dieses Inventar." },
       "dangerMenuDescription": "Lösche dieses Inventar und seine Inhalte.",
       "sectionNotFound": "Diese Einstellungsseite wurde nicht gefunden.",
       "general": "Allgemein",
@@ -924,7 +929,9 @@
     "uiSettingsDescription": "Wähle Sprache, Design und Bedienungshilfen.",
     "settingsOverview": "Einstellungsübersicht"
   },
+  "aiChat": { "title": "KI-Chat", "description": "Stelle eine Frage. Inventarwerkzeuge folgen später.", "welcome": "Wie kann ich helfen?", "placeholder": "Nachricht an den KI-Chat...", "send": "Nachricht senden", "clear": "Chat leeren", "thinking": "Denke nach...", "error": "Keine Antwort erhalten.", "notConfigured": "Der KI-Chat ist für dieses Inventar nicht konfiguriert.", "disclaimer": "Der KI-Chat hat noch keinen Zugriff auf Inventareinträge." },
   "sidebar": {
+    "aiChat": "KI-Chat",
     "areas": "Bereiche",
     "article": "Artikel",
     "categoriesAndFields": "Kategorien und Felder",

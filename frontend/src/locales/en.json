@@ -574,6 +574,8 @@
     "downloadLabels": "Download labels"
   },
   "modules": {
+    "ai_assistant": { "name": "AI assistant", "description": "Provides an inventory assistant chat powered by a configured LLM." },
+    "mcp": { "name": "MCP", "description": "Enables Model Context Protocol integrations for this inventory." },
     "loans": {
       "name": "Loans",
       "description": "Records which articles and boxes are lent out and when they are due back."
@@ -743,6 +745,7 @@
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
           "page": "Adds its own page to the sidebar.",
+          "setting-page": "Adds a settings page for each inventory.",
           "public-page": "Makes pages or data available to people who are not signed in."
         },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?"
@@ -854,6 +857,22 @@
         "empty": "No tags yet. Create one to get started."
       },
       "membersMenuDescription": "Manage who can access this inventory.",
+      "ai": {
+        "title": "AI assistant",
+        "description": "Configure an LLM for an inventory assistant chat.",
+        "menuDescription": "Enable and configure AI chat.",
+        "enable": "Enable AI Chat",
+        "enableDescription": "Show AI Chat in the inventory sidebar.",
+        "provider": "LLM provider",
+        "chooseProvider": "Choose a configured LLM",
+        "addProvider": "Add an LLM provider in Third-party providers to enable chat."
+      },
+      "mcp": {
+        "title": "MCP",
+        "description": "Configure Model Context Protocol access for this inventory.",
+        "enable": "Enable MCP",
+        "enableDescription": "Allow MCP integrations to work with this inventory."
+      },
       "dangerMenuDescription": "Delete this inventory and its contents.",
       "sectionNotFound": "This settings page could not be found.",
       "general": "General",
@@ -924,7 +943,20 @@
     "title": "Settings",
     "userTab": "User settings"
   },
+  "aiChat": {
+    "title": "AI Chat",
+    "description": "Ask a question to get started. Inventory tools will be added later.",
+    "welcome": "How can I help?",
+    "placeholder": "Message AI Chat...",
+    "send": "Send message",
+    "clear": "Clear chat",
+    "thinking": "Thinking...",
+    "error": "Could not get a reply.",
+    "notConfigured": "AI Chat is not configured for this inventory. Choose an LLM provider in inventory settings.",
+    "disclaimer": "AI Chat does not have access to inventory items yet."
+  },
   "sidebar": {
+    "aiChat": "AI Chat",
     "areas": "Areas",
     "article": "Article",
     "categoriesAndFields": "Categories and Fields",
