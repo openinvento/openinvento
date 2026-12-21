@@ -1,4 +1,5 @@
 import type { ComponentType } from "react"
+import type { LucideIcon } from "lucide-react"
 
 import type { ModuleUse } from "@/utils/api/modules"
 
@@ -55,7 +56,18 @@ export interface PageRegistration {
   sidebar?: { icon: ComponentType }
 }
 
+export interface SettingPageProps { inventoryUuid: string }
+export interface SettingPageRegistration {
+  module: string
+  path: string
+  component: ComponentType<SettingPageProps>
+  titleKey: string
+  descriptionKey: string
+  icon: LucideIcon
+}
+
 const pages: PageRegistration[] = []
+const settingPages: SettingPageRegistration[] = []
 const corePaths = new Set<string>()
 
 // Lowercase, because React Router matches paths without regard to case.
@@ -93,6 +105,17 @@ export function findPageRegistration(pathname: string): PageRegistration | undef
   const segment = firstSegment(pathname.replace(/^\/app\/?/, ""))
   return getPageRegistrations().find((page) => firstSegment(page.path) === segment)
 }
+
+/** Registers a per-inventory settings page owned by a module. */
+export function registerSettingPage(page: SettingPageRegistration) {
+  if (settingPages.some((registered) => registered.path === page.path)) {
+    console.error(`Module "${page.module}" can't register the setting page "${page.path}": that path is already taken.`)
+    return
+  }
+  settingPages.push(page)
+}
+
+export function getSettingPageRegistrations() { return settingPages }
 
 /**
  * Handles the scan routes /i/<code> and /i/<inventory>/<identifier>, whose URLs are printed on labels,
