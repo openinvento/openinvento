@@ -278,5 +278,5 @@ class LLMChatProviderTests(TestCase):
         self.assertEqual(response.json()["reply"], "Your garage contains a toolbox and a drill.")
         self.assertEqual(
             [entry["uuid"] for entry in response.json()["entries"]],
-            ["garage-uuid", "toolbox-uuid", "drill-uuid"],
+            ["garage-uuid"],
         )

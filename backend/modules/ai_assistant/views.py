@@ -66,13 +66,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                 )
                 output = execute_inventory_tool(inventory, request.user, name, arguments)
                 if name == "search_entries" and isinstance(output, list):
-                    found_entries = output
-                elif name == "list_contents" and isinstance(output, dict):
-                    found_entries = output.get("entries", [])
-                else:
-                    found_entries = []
-                if isinstance(found_entries, list):
-                    for entry in found_entries:
+                    for entry in output:
                         if not isinstance(entry, dict) or entry.get("type") not in ("area", "shelf", "box", "article"):
                             continue
                         identifier = entry.get("uuid")
