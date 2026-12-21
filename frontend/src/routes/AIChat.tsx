@@ -1,18 +1,23 @@
 import { useEffect, useState } from "react"
 import { RotateCcw, Send, Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { MarkdownContent } from "@/components/ui/markdown-content"
-import { aiAssistantApi, type LLMChatMessage, type AIAssistantSettingsData } from "../../modules/ai_assistant/api"
+import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/entity-cards"
+import { aiAssistantApi, type AIAssistantEntry, type LLMChatMessage, type AIAssistantSettingsData } from "../../modules/ai_assistant/api"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+
+type ChatMessage = LLMChatMessage & { entries?: AIAssistantEntry[] }
 
 export default function AIChatPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { selectedInventory } = useSelectedInventory()
   const [assistantSettings, setAssistantSettings] = useState<AIAssistantSettingsData | null>(null)
-  const [messages, setMessages] = useState<LLMChatMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [error, setError] = useState("")
@@ -40,9 +45,9 @@ export default function AIChatPage() {
         selectedInventory.uuid,
         assistantSettings.provider,
         text,
-        history,
+        history.map(({ role, content }) => ({ role, content })),
       )
-      setMessages((current) => [...current, { role: "assistant", content: result.reply }])
+      setMessages((current) => [...current, { role: "assistant", content: result.reply, entries: result.entries }])
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("aiChat.error"))
     } finally { setSending(false) }
@@ -96,7 +101,44 @@ export default function AIChatPage() {
                   }`}
                 >
                   {message.role === "assistant" ? (
-                    <MarkdownContent source={message.content} />
+                    <>
+                      <MarkdownContent source={message.content} />
+                      {!!message.entries?.length && (
+                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                          {message.entries.map((entry) => {
+                            const subtitle = `${entry.identifier} · ${t(`dashboard.types.${entry.type}`)}${
+                              entry.type === "article" ? ` · ${t("search.quantity", { count: entry.quantity })}` : ""
+                            }`
+                            const onOpen = () => {
+                              switch (entry.type) {
+                                case "area":
+                                  navigate(`/app/areas/${entry.uuid}`)
+                                  break
+                                case "shelf":
+                                  if (entry.parent) navigate(`/app/areas/${entry.parent}`)
+                                  break
+                                case "box":
+                                  navigate(`/app/boxes/${entry.uuid}`)
+                                  break
+                                case "article":
+                                  navigate(`/app/articles/${entry.uuid}`)
+                                  break
+                              }
+                            }
+                            switch (entry.type) {
+                              case "area":
+                                return <AreaCard key={entry.uuid} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+                              case "shelf":
+                                return <ShelfCard key={entry.uuid} name={entry.name} subtitle={subtitle} onOpen={entry.parent ? onOpen : undefined} />
+                              case "box":
+                                return <BoxCard key={entry.uuid} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+                              case "article":
+                                return <ArticleCard key={entry.uuid} name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} onOpen={onOpen} />
+                            }
+                          })}
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <p className="whitespace-pre-wrap">{message.content}</p>
                   )}
