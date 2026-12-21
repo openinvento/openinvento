@@ -46,9 +46,15 @@ class MCPAccessToken(models.Model):
     def authenticate(cls, secret):
         if not isinstance(secret, str) or not secret.startswith("oi_mcp_"):
             return None
-        token = cls.objects.select_related("inventory").filter(
+        token = cls.objects.select_related("inventory", "created_by").filter(
             prefix=secret[:12], token_hash=cls.hash_token(secret)
         ).first()
-        if token:
-            cls.objects.filter(pk=token.pk).update(last_used_at=timezone.now())
+        if (
+            token is None
+            or token.created_by is None
+            or not token.created_by.is_active
+            or not token.inventory.users.filter(pk=token.created_by_id).exists()
+        ):
+            return None
+        cls.objects.filter(pk=token.pk).update(last_used_at=timezone.now())
         return token
