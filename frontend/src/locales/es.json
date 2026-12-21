@@ -929,7 +929,7 @@
     "uiSettingsDescription": "Elige el idioma, tema y preferencias de accesibilidad.",
     "settingsOverview": "Resumen de configuración"
   },
-  "aiChat": { "title": "Chat de IA", "description": "Haz una pregunta. Las herramientas de inventario llegarán después.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "El chat de IA aún no tiene acceso a los artículos." },
+  "aiChat": { "title": "Chat de IA", "description": "Pregunta sobre tu inventario y encuentra artículos.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios." },
   "sidebar": {
     "aiChat": "Chat de IA",
     "areas": "áreas",

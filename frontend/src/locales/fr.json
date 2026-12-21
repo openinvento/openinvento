@@ -929,7 +929,7 @@
     "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
     "settingsOverview": "Aperçu des paramètres"
   },
-  "aiChat": { "title": "Chat IA", "description": "Posez une question. Les outils d’inventaire arriveront plus tard.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Le chat IA n’a pas encore accès aux articles." },
+  "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
   "sidebar": {
     "aiChat": "Chat IA",
     "areas": "Zones",

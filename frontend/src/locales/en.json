@@ -945,7 +945,7 @@
   },
   "aiChat": {
     "title": "AI Chat",
-    "description": "Ask a question to get started. Inventory tools will be added later.",
+    "description": "Ask questions about your inventory and get help finding items.",
     "welcome": "How can I help?",
     "placeholder": "Message AI Chat...",
     "send": "Send message",
@@ -953,7 +953,7 @@
     "thinking": "Thinking...",
     "error": "Could not get a reply.",
     "notConfigured": "AI Chat is not configured for this inventory. Choose an LLM provider in inventory settings.",
-    "disclaimer": "AI Chat does not have access to inventory items yet."
+    "disclaimer": "AI responses can be inaccurate. Review item details before making changes."
   },
   "sidebar": {
     "aiChat": "AI Chat",

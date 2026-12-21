@@ -929,7 +929,7 @@
     "uiSettingsDescription": "Wähle Sprache, Design und Bedienungshilfen.",
     "settingsOverview": "Einstellungsübersicht"
   },
-  "aiChat": { "title": "KI-Chat", "description": "Stelle eine Frage. Inventarwerkzeuge folgen später.", "welcome": "Wie kann ich helfen?", "placeholder": "Nachricht an den KI-Chat...", "send": "Nachricht senden", "clear": "Chat leeren", "thinking": "Denke nach...", "error": "Keine Antwort erhalten.", "notConfigured": "Der KI-Chat ist für dieses Inventar nicht konfiguriert.", "disclaimer": "Der KI-Chat hat noch keinen Zugriff auf Inventareinträge." },
+  "aiChat": { "title": "KI-Chat", "description": "Stelle Fragen zu deinem Inventar und lass dir beim Finden von Einträgen helfen.", "welcome": "Wie kann ich helfen?", "placeholder": "Nachricht an den KI-Chat...", "send": "Nachricht senden", "clear": "Chat leeren", "thinking": "Denke nach...", "error": "Keine Antwort erhalten.", "notConfigured": "Der KI-Chat ist für dieses Inventar nicht konfiguriert.", "disclaimer": "KI-Antworten können ungenau sein. Prüfe Einträge, bevor du Änderungen vornimmst." },
   "sidebar": {
     "aiChat": "KI-Chat",
     "areas": "Bereiche",
