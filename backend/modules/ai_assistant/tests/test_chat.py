@@ -203,3 +203,80 @@ class LLMChatProviderTests(TestCase):
                 "quantity": 2,
             }],
         })
+
+    def test_chat_includes_nested_location_contents_for_entry_cards(self):
+        provider = self.create_provider("openai", api_key="test-key")
+        def tool_response(call_id, name, arguments):
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {"choices": [{"message": {
+                    "role": "assistant",
+                    "tool_calls": [{
+                        "id": call_id,
+                        "type": "function",
+                        "function": {"name": name, "arguments": arguments},
+                    }],
+                }}]},
+                raise_for_status=Mock(),
+            )
+        reply_response = SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {"content": "Your garage contains a toolbox and a drill."}}]},
+            raise_for_status=Mock(),
+        )
+        garage = {
+            "uuid": "garage-uuid",
+            "identifier": "GARAGE1",
+            "name": "Garage",
+            "type": "area",
+            "parent": None,
+            "image": None,
+            "icon": None,
+            "quantity": 1,
+        }
+        toolbox = {
+            "uuid": "toolbox-uuid",
+            "identifier": "TOOLBOX1",
+            "name": "Toolbox",
+            "type": "box",
+            "parent": "garage-uuid",
+            "image": None,
+            "icon": None,
+            "quantity": 1,
+        }
+        drill = {
+            "uuid": "drill-uuid",
+            "identifier": "DRILL1",
+            "name": "Cordless drill",
+            "type": "article",
+            "parent": "toolbox-uuid",
+            "image": None,
+            "icon": "drill",
+            "quantity": 1,
+        }
+
+        with (
+            patch(
+                "requests.post",
+                side_effect=[
+                    tool_response("search-1", "search_entries", "{\"query\":\"garage\"}"),
+                    tool_response("contents-1", "list_contents", "{\"identifier\":\"garage-uuid\"}"),
+                    reply_response,
+                ],
+            ),
+            patch(
+                "modules.ai_assistant.inventory_tools.execute_inventory_tool",
+                side_effect=[
+                    [garage],
+                    {"location": garage, "entries": [toolbox, drill], "truncated": False},
+                ],
+            ),
+        ):
+            response = self.chat(provider)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["reply"], "Your garage contains a toolbox and a drill.")
+        self.assertEqual(
+            [entry["uuid"] for entry in response.json()["entries"]],
+            ["garage-uuid", "toolbox-uuid", "drill-uuid"],
+        )

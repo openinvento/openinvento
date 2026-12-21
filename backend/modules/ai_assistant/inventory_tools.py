@@ -12,7 +12,8 @@ from inventory.serializers import InventoryEntrySerializer
 def inventory_tool_specs():
     """JSON-schema representation required by OpenAI-compatible and Gemini APIs."""
     return [
-        {"type": "function", "function": {"name": "search_entries", "description": "Search inventory entries by name or description.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "limit": {"type": "integer"}}}}},
+        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by name or description. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "limit": {"type": "integer"}}}}},
+        {"type": "function", "function": {"name": "list_contents", "description": "List all nested entries inside an area, shelf, or box. Use the location UUID or printed identifier returned by search_entries. Returns up to the requested limit and reports whether results were truncated.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["identifier"]}}},
         {"type": "function", "function": {"name": "list_categories", "description": "List categories in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "list_tags", "description": "List tags in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "get_entry", "description": "Get an entry by UUID or printed identifier.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}}, "required": ["identifier"]}}},
@@ -49,6 +50,33 @@ def _execute_inventory_tool(inventory, user, name, arguments):
             results = results.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
         return InventoryEntrySerializer(results[:limit], many=True, context=context).data
+    if name == "list_contents":
+        location = find_entry(str(args.get("identifier", "")))
+        if location.type not in ("area", "shelf", "box"):
+            raise ValueError("Contents can only be listed for an area, shelf, or box.")
+        limit = max(1, min(int(args.get("limit", 50)), 100))
+        descendants = []
+        frontier = [location.pk]
+        truncated = False
+        while frontier:
+            remaining = limit - len(descendants)
+            children = list(
+                entries.filter(parent_id__in=frontier).order_by("name")[:remaining + 1]
+            )
+            if len(children) > remaining:
+                descendants.extend(children[:remaining])
+                truncated = True
+                break
+            descendants.extend(children)
+            frontier = [child.pk for child in children]
+            if len(descendants) == limit and frontier:
+                truncated = entries.filter(parent_id__in=frontier).exists()
+                break
+        return {
+            "location": InventoryEntrySerializer(location, context=context).data,
+            "entries": InventoryEntrySerializer(descendants, many=True, context=context).data,
+            "truncated": truncated,
+        }
     if name == "list_categories":
         return list(ArticleCategory.objects.filter(inventory=inventory).values("uuid", "name", "prefix"))
     if name == "list_tags":

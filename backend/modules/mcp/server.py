@@ -13,8 +13,13 @@ def create_server(inventory):
 
     @server.tool()
     def search_entries(query: str = "", entry_type: str = "", limit: int = 20) -> list[dict]:
-        """Search this inventory by name or description. Optional type: area, shelf, box, article."""
+        """Find entries or locations by name or description. Use list_contents to see everything inside a location."""
         return execute_inventory_tool(inventory, user, "search_entries", {"query": query, "entry_type": entry_type, "limit": limit})
+
+    @server.tool()
+    def list_contents(identifier: str, limit: int = 50) -> dict:
+        """List nested entries inside an area, shelf, or box by its UUID or printed identifier."""
+        return execute_inventory_tool(inventory, user, "list_contents", {"identifier": identifier, "limit": limit})
 
     @server.tool()
     def get_entry(identifier: str) -> dict:

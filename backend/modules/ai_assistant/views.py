@@ -40,7 +40,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         messages = [
             {
                 "role": "system",
-                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
+                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
             }
         ]
         for item in history:
@@ -66,7 +66,13 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                 )
                 output = execute_inventory_tool(inventory, request.user, name, arguments)
                 if name == "search_entries" and isinstance(output, list):
-                    for entry in output:
+                    found_entries = output
+                elif name == "list_contents" and isinstance(output, dict):
+                    found_entries = output.get("entries", [])
+                else:
+                    found_entries = []
+                if isinstance(found_entries, list):
+                    for entry in found_entries:
                         if not isinstance(entry, dict) or entry.get("type") not in ("area", "shelf", "box", "article"):
                             continue
                         identifier = entry.get("uuid")
