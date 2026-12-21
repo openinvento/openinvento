@@ -64,7 +64,7 @@ class LLMChatProviderTests(TestCase):
             response = self.chat(provider)
 
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json(), {"reply": "Check the workshop."})
+        self.assertEqual(response.json(), {"reply": "Check the workshop.", "entries": []})
         self.assertEqual(post.call_args.args[0], "https://api.openai.com/v1/chat/completions")
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer test-key")
 
@@ -108,8 +108,98 @@ class LLMChatProviderTests(TestCase):
             response = self.chat(provider)
 
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json(), {"reply": "Check the workshop."})
+        self.assertEqual(response.json(), {"reply": "Check the workshop.", "entries": []})
         kwargs = genai.Client.return_value.models.generate_content.call_args.kwargs
         self.assertEqual(kwargs["model"], "test-model")
         self.assertEqual(kwargs["contents"][0]["role"], "model")
-        self.assertIn("cannot access or change inventory items", kwargs["config"].system_instruction)
+        self.assertIn("available inventory tools", kwargs["config"].system_instruction)
+
+    def test_gemini_chat_allows_more_than_five_tool_rounds(self):
+        provider = self.create_provider("gemini", api_key="test-key")
+        genai = types.ModuleType("google.genai")
+        genai_types = types.ModuleType("google.genai.types")
+        genai_types.GenerateContentConfig = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai_types.FunctionDeclaration = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai_types.Tool = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai_types.AutomaticFunctionCallingConfig = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai_types.FunctionResponse = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai_types.Part = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai_types.Content = lambda **kwargs: SimpleNamespace(**kwargs)
+        genai.types = genai_types
+        genai.Client = Mock()
+        tool_responses = [
+            SimpleNamespace(
+                function_calls=[SimpleNamespace(name="list_categories", args={})],
+                candidates=[SimpleNamespace(content=SimpleNamespace())],
+            )
+            for _ in range(6)
+        ]
+        tool_responses.append(SimpleNamespace(function_calls=None, text="Here are the categories."))
+        genai.Client.return_value.models.generate_content.side_effect = tool_responses
+
+        with (
+            patch.dict(sys.modules, {"google.genai": genai, "google.genai.types": genai_types}),
+            patch("modules.ai_assistant.inventory_tools.execute_inventory_tool", return_value=[]),
+            self.assertLogs("modules.ai_assistant.views", level="INFO") as tool_logs,
+        ):
+            response = self.chat(provider)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), {"reply": "Here are the categories.", "entries": []})
+        self.assertEqual(genai.Client.return_value.models.generate_content.call_count, 7)
+        self.assertEqual(
+            sum("provider=gemini name=list_categories" in message for message in tool_logs.output),
+            6,
+        )
+
+    def test_openai_chat_includes_search_results_for_entry_cards(self):
+        provider = self.create_provider("openai", api_key="test-key")
+        search_response = SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {
+                "role": "assistant",
+                "tool_calls": [{
+                    "id": "search-1",
+                    "type": "function",
+                    "function": {"name": "search_entries", "arguments": "{\"query\":\"drill\"}"},
+                }],
+            }}]},
+            raise_for_status=Mock(),
+        )
+        reply_response = SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {"content": "I found your drill."}}]},
+            raise_for_status=Mock(),
+        )
+        search_result = {
+            "uuid": "entry-uuid",
+            "identifier": "DRILL1",
+            "name": "Cordless drill",
+            "type": "article",
+            "parent": "area-uuid",
+            "image": "/media/drill.jpg",
+            "icon": "drill",
+            "quantity": 2,
+            "description": "Cordless power tool",
+        }
+
+        with (
+            patch("requests.post", side_effect=[search_response, reply_response]),
+            patch("modules.ai_assistant.inventory_tools.execute_inventory_tool", return_value=[search_result]),
+        ):
+            response = self.chat(provider)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), {
+            "reply": "I found your drill.",
+            "entries": [{
+                "uuid": "entry-uuid",
+                "identifier": "DRILL1",
+                "name": "Cordless drill",
+                "type": "article",
+                "parent": "area-uuid",
+                "image": "/media/drill.jpg",
+                "icon": "drill",
+                "quantity": 2,
+            }],
+        })

@@ -40,7 +40,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         messages = [
             {
                 "role": "system",
-                "content": "You are an assistant for an inventory app. You cannot access or change inventory items yet. Be clear about this limitation.",
+                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
             }
         ]
         for item in history:
@@ -54,7 +54,50 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         try:
             from ai_features.llm.main import generate_reply
 
-            reply = generate_reply(provider.provider, provider.model_name, provider.api_key, messages)
+            from .inventory_tools import execute_inventory_tool, inventory_tool_specs
+            tools = inventory_tool_specs()
+            searched_entries = {}
+
+            def execute_tool(name, arguments):
+                logger.info(
+                    "LLM requested inventory tool: provider=%s name=%s",
+                    provider.provider,
+                    name,
+                )
+                output = execute_inventory_tool(inventory, request.user, name, arguments)
+                if name == "search_entries" and isinstance(output, list):
+                    for entry in output:
+                        if not isinstance(entry, dict) or entry.get("type") not in ("area", "shelf", "box", "article"):
+                            continue
+                        identifier = entry.get("uuid")
+                        if not isinstance(identifier, str) or identifier in searched_entries:
+                            continue
+                        searched_entries[identifier] = {
+                            key: entry.get(key)
+                            for key in ("uuid", "identifier", "name", "type", "parent", "image", "icon", "quantity")
+                        }
+                return output
+
+            if provider.provider in ("openai", "ollama"):
+                for _ in range(5):
+                    result = generate_reply(provider.provider, provider.model_name, provider.api_key, messages, tools=tools, tool_executor=execute_tool)
+                    if not isinstance(result, dict) or not result.get("tool_calls"):
+                        reply = result.get("content") if isinstance(result, dict) else result
+                        break
+                    messages.append(result)
+                    for call in result["tool_calls"]:
+                        import json
+                        try:
+                            arguments = json.loads(call["function"].get("arguments", "{}"))
+                            output = execute_tool(call["function"]["name"], arguments)
+                            tool_result = {"ok": True, "result": output}
+                        except Exception as tool_error:
+                            tool_result = {"ok": False, "error": str(tool_error)}
+                        messages.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(tool_result, default=str)})
+                else:
+                    raise APIException("The assistant exceeded its inventory tool-call limit.")
+            else:
+                reply = generate_reply(provider.provider, provider.model_name, provider.api_key, messages, tools=tools, tool_executor=execute_tool)
         except serializers.ValidationError:
             raise
         except Exception as exc:
@@ -67,7 +110,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
             ) from exc
         if not isinstance(reply, str) or not reply.strip():
             raise APIException("The configured LLM provider returned an empty reply.")
-        return Response({"reply": reply.strip()})
+        return Response({"reply": reply.strip(), "entries": list(searched_entries.values())})
 
 
 class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
