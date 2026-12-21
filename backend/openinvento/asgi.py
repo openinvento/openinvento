@@ -24,6 +24,15 @@ class MCPRouter:
         if scope["type"] != "http" or scope.get("path", "").rstrip("/") != "/api/mcp/server":
             return await django_application(scope, receive, send)
 
+        from account_auth.models import InstanceSettings
+
+        enabled = await sync_to_async(
+            lambda: "mcp" in InstanceSettings.get_solo().enabled_modules,
+            thread_sensitive=True,
+        )()
+        if not enabled:
+            return await django_application(scope, receive, send)
+
         from modules.mcp.models import MCPAccessToken, MCPSettings
         from modules.mcp.server import create_server
 
