@@ -40,7 +40,7 @@ def _execute_inventory_tool(inventory, user, name, arguments):
             raise ValueError("Entry not found in this inventory.")
         return result
 
-    context = {"request": SimpleNamespace(user=user)}
+    context = {"request": SimpleNamespace(user=user, headers={})}
     if name == "search_entries":
         results = entries
         query = str(args.get("query", ""))[:255]

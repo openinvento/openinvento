@@ -28,6 +28,7 @@ class InventoryToolTests(TestCase):
             type="article",
             parent=toolbox,
         )
+        InventoryEntry.objects.filter(pk=drill.pk).update(image="articles/drill.jpg")
 
         result = execute_inventory_tool(
             self.inventory,
@@ -41,6 +42,7 @@ class InventoryToolTests(TestCase):
             {entry["uuid"] for entry in result["entries"]},
             {str(toolbox.uuid), str(drill.uuid)},
         )
+        self.assertIsNotNone(next(entry for entry in result["entries"] if entry["uuid"] == str(drill.uuid))["image"])
         self.assertFalse(result["truncated"])
 
         limited_result = execute_inventory_tool(
