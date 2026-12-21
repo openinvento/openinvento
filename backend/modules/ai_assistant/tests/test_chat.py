@@ -104,7 +104,9 @@ class LLMChatProviderTests(TestCase):
         genai.Client = Mock()
 
         with patch.dict(sys.modules, {"google.genai": genai, "google.genai.types": genai_types}):
-            genai.Client.return_value.models.generate_content.return_value.text = "Check the workshop."
+            response = genai.Client.return_value.models.generate_content.return_value
+            response.text = "Check the workshop."
+            response.function_calls = None
             response = self.chat(provider)
 
         self.assertEqual(response.status_code, 200, response.content)
