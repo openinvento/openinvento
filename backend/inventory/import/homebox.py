@@ -1,8 +1,13 @@
 """Import a HomeBox v0.26+ entity tree into an OpenInvento inventory."""
 
+import ipaddress
+import json
 import os
 import re
-from urllib.parse import urlsplit
+import socket
+import threading
+import time
+from urllib.parse import quote, urlsplit
 
 import requests
 from django.conf import settings
@@ -10,8 +15,12 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
-from django.utils.text import slugify
+from django.utils.text import get_valid_filename, slugify
 from PIL import Image, UnidentifiedImageError
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 
 from ..models import (
     ArticleAttachment,
@@ -21,28 +30,260 @@ from ..models import (
     Tag,
 )
 
-API_TIMEOUT = (5, 60)
+API_TIMEOUT = (5, 30)
+MAX_REQUEST_DURATION = 90
+MAX_RESPONSE_SIZE = 8 * 1024 * 1024
+MAX_IMPORT_RESPONSE_SIZE = 128 * 1024 * 1024
+MAX_IMPORT_DURATION = 600
+MAX_IMPORT_ITEMS = 5000
+MAX_ATTACHMENTS_PER_ITEM = 10
+MAX_TOTAL_ATTACHMENTS = 250
+MAX_TOTAL_ATTACHMENT_BYTES = 64 * 1024 * 1024
+MAX_TREE_DEPTH = 100
+MAX_ENTITY_METADATA = 500
+MAX_CONCURRENT_IMPORTS = 2
+_IMPORT_SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT_IMPORTS)
+_DNS_PINS = threading.local()
+_REQUEST_BUDGET = threading.local()
+_PRIVATE_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("fc00::/7"),
+)
 
 
 def _api_url(base_url):
-    parsed = urlsplit(base_url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password:
+    parsed = None
+    try:
+        parsed = urlsplit(base_url)
+        hostname = parsed.hostname
+    except (TypeError, ValueError):
+        hostname = None
+    if (
+        parsed is None
+        or parsed.scheme not in {"http", "https"}
+        or not parsed.netloc
+        or not hostname
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or "%" in hostname
+    ):
         raise ValueError("Enter a valid HomeBox HTTP or HTTPS base URL.")
     root = base_url.rstrip("/")
     return root if root.endswith("/api") else f"{root}/api"
 
 
+class _PinnedHTTPConnection(HTTPConnection):
+    def _new_conn(self):
+        pinned_addresses = _DNS_PINS.hosts.get(self.host)
+        if not pinned_addresses:
+            raise requests.ConnectionError("HomeBox host was not validated.")
+        last_error = None
+        for address in pinned_addresses:
+            self._dns_host = address
+            try:
+                return super()._new_conn()
+            except (ConnectTimeoutError, NewConnectionError) as exc:
+                last_error = exc
+        if last_error is None:
+            raise requests.ConnectionError("HomeBox host has no usable address.")
+        raise last_error
+
+
+class _PinnedHTTPSConnection(HTTPSConnection):
+    def _new_conn(self):
+        pinned_addresses = _DNS_PINS.hosts.get(self.host)
+        if not pinned_addresses:
+            raise requests.ConnectionError("HomeBox host was not validated.")
+        last_error = None
+        for address in pinned_addresses:
+            self._dns_host = address
+            try:
+                return super()._new_conn()
+            except (ConnectTimeoutError, NewConnectionError) as exc:
+                last_error = exc
+        if last_error is None:
+            raise requests.ConnectionError("HomeBox host has no usable address.")
+        raise last_error
+
+
+class _PinnedHTTPConnectionPool(HTTPConnectionPool):
+    ConnectionCls = _PinnedHTTPConnection
+
+
+class _PinnedHTTPSConnectionPool(HTTPSConnectionPool):
+    ConnectionCls = _PinnedHTTPSConnection
+
+
+class _PinnedHTTPAdapter(HTTPAdapter):
+    def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
+        super().init_poolmanager(connections, maxsize, block, **pool_kwargs)
+        self.poolmanager.pool_classes_by_scheme = {
+            **self.poolmanager.pool_classes_by_scheme,
+            "http": _PinnedHTTPConnectionPool,
+            "https": _PinnedHTTPSConnectionPool,
+        }
+
+
+def _resolve_destination(url):
+    parsed = urlsplit(url)
+    hostname = parsed.hostname
+    port = parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
+    try:
+        literal = ipaddress.ip_address(hostname)
+        addresses = [literal]
+    except ValueError:
+        try:
+            records = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+        except (OSError, socket.gaierror) as exc:
+            raise ValueError("Could not resolve the HomeBox host.") from exc
+        addresses = []
+        for record in records:
+            try:
+                addresses.append(ipaddress.ip_address(record[4][0].split("%")[0]))
+            except ValueError:
+                raise ValueError("HomeBox resolved to an invalid network address.") from None
+    if not addresses:
+        raise ValueError("Could not resolve the HomeBox host.")
+
+    def is_allowed(address):
+        if address.is_global or address.is_loopback:
+            return True
+        return any(address in network for network in _PRIVATE_NETWORKS)
+
+    if not all(is_allowed(address) for address in addresses):
+        raise ValueError("HomeBox host resolves to a disallowed network address.")
+    is_local = all(address.is_private or address.is_loopback for address in addresses)
+    if parsed.scheme == "http" and not is_local:
+        raise ValueError("Use HTTPS when connecting to a non-local HomeBox installation.")
+    return list(dict.fromkeys(str(address) for address in addresses))
+
+
+def _request(base_url, path, token, *, params=None, max_bytes=MAX_RESPONSE_SIZE, content_types):
+    url = f"{_api_url(base_url)}{path}"
+    parsed = urlsplit(url)
+    pinned_ips = _resolve_destination(url)
+    remaining = getattr(_REQUEST_BUDGET, "bytes_remaining", None)
+    if remaining is not None:
+        max_bytes = min(max_bytes, remaining)
+    if max_bytes <= 0:
+        raise ValueError("HomeBox import exceeded the aggregate response-size limit.")
+    session = requests.Session()
+    session.trust_env = False
+    session.mount("http://", _PinnedHTTPAdapter())
+    session.mount("https://", _PinnedHTTPAdapter())
+    _DNS_PINS.hosts = {parsed.hostname: pinned_ips}
+    response = None
+    deadline = time.monotonic() + MAX_REQUEST_DURATION
+    import_deadline = getattr(_REQUEST_BUDGET, "deadline", None)
+    timeout = API_TIMEOUT
+    if import_deadline is not None:
+        remaining_time = import_deadline - time.monotonic()
+        if remaining_time <= 0:
+            raise ValueError("HomeBox import exceeded the time limit.")
+        deadline = min(deadline, import_deadline)
+        timeout = (min(API_TIMEOUT[0], remaining_time), min(API_TIMEOUT[1], remaining_time))
+    try:
+        response = session.get(
+            url,
+            params=params,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=timeout,
+            allow_redirects=False,
+            stream=True,
+        )
+        if response.status_code != 200:
+            raise requests.HTTPError(response=response)
+        content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        if content_type not in content_types and not (
+            "application/json" in content_types
+            and content_type.startswith("application/")
+            and content_type.endswith("+json")
+        ):
+            raise ValueError("HomeBox returned an unsupported content type.")
+        content_length = response.headers.get("Content-Length")
+        if content_length is not None:
+            try:
+                if not content_length.isdecimal():
+                    raise ValueError
+                declared_length = int(content_length)
+            except ValueError:
+                raise ValueError("HomeBox returned an invalid response size.") from None
+            if declared_length < 0 or declared_length > max_bytes:
+                raise ValueError("HomeBox response exceeded the size limit.")
+        content = bytearray()
+        for chunk in response.iter_content(chunk_size=64 * 1024):
+            if time.monotonic() > deadline:
+                raise ValueError("HomeBox response timed out.")
+            if not chunk:
+                continue
+            content.extend(chunk)
+            if len(content) > max_bytes:
+                raise ValueError("HomeBox response exceeded the size limit.")
+        if remaining is not None:
+            _REQUEST_BUDGET.bytes_remaining -= len(content)
+        return bytes(content), content_type
+    finally:
+        _DNS_PINS.hosts = {}
+        if response is not None:
+            response.close()
+        session.close()
+
+
+def _json_response(content):
+    try:
+        return json.loads(content, parse_constant=_reject_json_constant)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        raise ValueError("HomeBox returned invalid JSON.") from None
+
+
+def _reject_json_constant(value):
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def _validate_tree(nodes):
+    count = 0
+
+    def visit(items, depth):
+        nonlocal count
+        if depth > MAX_TREE_DEPTH:
+            raise ValueError("HomeBox entity tree exceeded the nesting limit.")
+        for node in items:
+            if not isinstance(node, dict):
+                raise ValueError("HomeBox returned an unsupported entity tree format.")
+            if not isinstance(node.get("name"), str) or not node["name"].strip():
+                raise ValueError("HomeBox returned an invalid entity.")
+            if (
+                not isinstance(node.get("id"), (str, int))
+                or isinstance(node.get("id"), bool)
+                or not str(node["id"]).strip()
+            ):
+                raise ValueError("HomeBox returned an invalid entity ID.")
+            children = node.get("children", node.get("entities", []))
+            if children is None:
+                children = []
+            if not isinstance(children, list):
+                raise ValueError("HomeBox returned an invalid entity tree.")
+            count += 1
+            if count > MAX_IMPORT_ITEMS:
+                raise ValueError("HomeBox import exceeds the item limit.")
+            visit(children, depth + 1)
+
+    visit(nodes, 1)
+
+
 def _get_entity_tree(base_url, token):
     try:
-        response = requests.get(
-            f"{_api_url(base_url)}/v1/entities/tree?withItems=true",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=API_TIMEOUT,
+        content, _ = _request(
+            base_url, "/v1/entities/tree?withItems=true", token,
+            content_types={"application/json"},
         )
-        response.raise_for_status()
-        payload = response.json()
-    except requests.Timeout as exc:
-        raise ValueError("HomeBox did not respond in time.") from exc
+        payload = _json_response(content)
+    except requests.Timeout:
+        raise ValueError("HomeBox did not respond in time.") from None
     except requests.RequestException as exc:
         status = exc.response.status_code if exc.response is not None else None
         if status in {401, 403}:
@@ -51,14 +292,15 @@ def _get_entity_tree(base_url, token):
             message = "HomeBox entity tree endpoint was not found. HomeBox v0.26 or newer is required."
         else:
             message = "Could not retrieve entities from HomeBox. Check the URL and connection."
-        raise ValueError(message) from exc
-    except (ValueError, requests.JSONDecodeError) as exc:
-        raise ValueError("HomeBox returned invalid JSON.") from exc
-
+        raise ValueError(message) from None
     if isinstance(payload, dict):
-        payload = payload.get("items", payload.get("entities", payload.get("children", [])))
+        for key in ("items", "entities", "children"):
+            if key in payload:
+                payload = payload[key]
+                break
     if not isinstance(payload, list):
         raise ValueError("HomeBox returned an unsupported entity tree format.")
+    _validate_tree(payload)
     return payload
 
 
@@ -75,26 +317,54 @@ def _get_items(base_url, token):
     page = 1
     while True:
         try:
-            response = requests.get(
-                f"{_api_url(base_url)}/v1/entities",
+            content, _ = _request(
+                base_url, "/v1/entities", token,
                 params={"page": page, "pageSize": ITEM_PAGE_SIZE},
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=API_TIMEOUT,
+                content_types={"application/json"},
             )
-            response.raise_for_status()
-            payload = response.json()
-        except requests.Timeout as exc:
-            raise ValueError("HomeBox did not respond in time.") from exc
-        except (requests.RequestException, ValueError) as exc:
-            raise ValueError("Could not retrieve the HomeBox item list.") from exc
+            payload = _json_response(content)
+        except requests.Timeout:
+            raise ValueError("HomeBox did not respond in time.") from None
+        except requests.RequestException:
+            raise ValueError("Could not retrieve the HomeBox item list.") from None
         batch = payload.get("items") if isinstance(payload, dict) else None
         if not isinstance(batch, list):
             raise ValueError("HomeBox returned an unsupported item list format.")
-        items.extend(item for item in batch if isinstance(item, dict))
+        if any(
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), (str, int))
+            or isinstance(item.get("id"), bool)
+            or not str(item["id"]).strip()
+            or not isinstance(item.get("name"), str)
+            or (item.get("parent") is not None and not isinstance(item["parent"], dict))
+            or (
+                isinstance(item.get("parent"), dict)
+                and item["parent"].get("id") is not None
+                and (
+                    not isinstance(item["parent"]["id"], (str, int))
+                    or isinstance(item["parent"]["id"], bool)
+                )
+            )
+            for item in batch
+        ):
+            raise ValueError("HomeBox returned an invalid item list.")
+        if len(batch) > ITEM_PAGE_SIZE:
+            raise ValueError("HomeBox returned an invalid item page.")
+        items.extend(batch)
+        if len(items) > MAX_IMPORT_ITEMS:
+            raise ValueError("HomeBox import exceeds the item limit.")
         total = payload.get("total")
-        if not batch or not isinstance(total, int) or len(items) >= total:
+        if total is not None and (not isinstance(total, int) or isinstance(total, bool) or total < 0):
+            raise ValueError("HomeBox returned an invalid item count.")
+        if total is not None and total > MAX_IMPORT_ITEMS:
+            raise ValueError("HomeBox import exceeds the item limit.")
+        if total is not None and len(items) > total:
+            raise ValueError("HomeBox returned an inconsistent item count.")
+        if not batch or total is None or len(items) >= total:
             return items
         page += 1
+        if page > MAX_IMPORT_ITEMS // ITEM_PAGE_SIZE + 1:
+            raise ValueError("HomeBox item list exceeded the page limit.")
 
 
 def _tree_nodes(nodes, found=None):
@@ -124,10 +394,10 @@ def _add_missing_items(roots, items):
 
     def in_cycle(item_id):
         seen = set()
-        while item_id in missing and item_id not in seen:
+        while item_id in missing and item_id not in seen and len(seen) <= MAX_TREE_DEPTH:
             seen.add(item_id)
             item_id = parent_ids.get(item_id)
-        return item_id in seen
+        return item_id in seen or item_id in missing
 
     for item_id, node in missing.items():
         parent_node = None if in_cycle(item_id) else missing.get(parent_ids.get(item_id)) or known.get(
@@ -145,16 +415,32 @@ def _add_missing_items(roots, items):
 
 
 def _entity_details(base_url, token, entity_id):
+    if not isinstance(entity_id, (str, int)) or isinstance(entity_id, bool):
+        raise ValueError("HomeBox returned an invalid entity ID.")
     try:
-        response = requests.get(
-            f"{_api_url(base_url)}/v1/entities/{entity_id}",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=API_TIMEOUT,
+        content, _ = _request(
+            base_url, f"/v1/entities/{quote(str(entity_id), safe='')}", token,
+            content_types={"application/json"},
         )
-        response.raise_for_status()
-        return response.json()
-    except (requests.RequestException, ValueError) as exc:
-        raise ValueError(f"Could not retrieve HomeBox entity {entity_id} and its attachments.") from exc
+    except requests.Timeout:
+        raise ValueError("HomeBox did not respond in time.") from None
+    except requests.RequestException:
+        raise ValueError("Could not retrieve a HomeBox entity and its attachments.") from None
+    details = _json_response(content)
+    if not isinstance(details, dict):
+        raise ValueError("HomeBox returned an invalid entity response.")
+    for key in ("attachments", "fields", "tags"):
+        value = details.get(key, [])
+        if (
+            not isinstance(value, list)
+            or len(value) > MAX_ENTITY_METADATA
+            or any(not isinstance(item, dict) for item in value)
+        ):
+            raise ValueError(f"HomeBox returned invalid entity {key}.")
+    for attachment in details.get("attachments", []):
+        if not isinstance(attachment.get("id"), (str, int)) or isinstance(attachment.get("id"), bool):
+            raise ValueError("HomeBox returned an invalid attachment.")
+    return details
 
 
 def _entity_field_value(field):
@@ -259,28 +545,63 @@ def _builtin_field_values(entity_details):
     ]
 
 
-def _download_attachment(base_url, token, entity_id, attachment):
+ATTACHMENT_CONTENT_TYPES = {
+    "application/octet-stream",
+    "application/pdf",
+    "application/msword",
+    "application/vnd.ms-excel",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.oasis.opendocument.text",
+    "application/rtf",
+    "application/zip",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "image/jpeg",
+    "image/png",
+    "text/csv",
+    "text/plain",
+}
+
+
+def _safe_filename(value, attachment_id, content_type):
+    filename = str(value or f"attachment-{attachment_id}").replace("\\", "/").rsplit("/", 1)[-1]
+    filename = "".join(character for character in filename if character >= " " and character != "\x7f")
+    filename = get_valid_filename(filename).strip(" .")
+    if not filename or filename in {".", ".."}:
+        filename = f"attachment-{attachment_id}"
+    if not os.path.splitext(filename)[1]:
+        extension = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "application/pdf": ".pdf",
+        }.get(content_type, ".bin")
+        filename += extension
+    stem, extension = os.path.splitext(filename)
+    return f"{stem[:255 - len(extension)]}{extension}"[:255]
+
+
+def _download_attachment(base_url, token, entity_id, attachment, max_bytes=None):
     attachment_id = attachment.get("id")
     if not attachment_id:
         return None
     try:
-        response = requests.get(
-            f"{_api_url(base_url)}/v1/entities/{entity_id}/attachments/{attachment_id}",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=API_TIMEOUT,
+        content, content_type = _request(
+            base_url,
+            f"/v1/entities/{quote(str(entity_id), safe='')}/attachments/{quote(str(attachment_id), safe='')}",
+            token,
+            max_bytes=min(
+                settings.MAX_FILE_SIZE,
+                settings.MAX_FILE_SIZE if max_bytes is None else max_bytes,
+            ),
+            content_types=ATTACHMENT_CONTENT_TYPES,
         )
-        response.raise_for_status()
-    except requests.RequestException as exc:
-        raise ValueError("Could not download a HomeBox attachment.") from exc
-
-    title = os.path.basename(str(attachment.get("title") or attachment.get("name") or f"attachment-{attachment_id}"))
-    if not os.path.splitext(title)[1]:
-        content_type = response.headers.get("Content-Type", "").split(";")[0].lower()
-        extension = {"image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf"}.get(content_type, ".bin")
-        title += extension
-    if len(response.content) > settings.MAX_FILE_SIZE:
-        return None
-    return title[:255], response.content
+    except requests.Timeout:
+        raise ValueError("HomeBox did not respond in time.") from None
+    except requests.RequestException:
+        raise ValueError("Could not download a HomeBox attachment.") from None
+    filename = _safe_filename(attachment.get("title") or attachment.get("name"), attachment_id, content_type)
+    return filename, content
 
 
 def _is_image(filename, content):
@@ -306,16 +627,26 @@ def _save_primary_image(entry, filename, content):
     return True
 
 
-def _save_attachments(entry, base_url, token, entity_id, attachments):
+def _save_attachments(
+    entry, base_url, token, entity_id, attachments, remaining_attachments, remaining_attachment_bytes
+):
     if entry.type != "article" or not isinstance(attachments, list):
         return
+    if len(attachments) > MAX_ATTACHMENTS_PER_ITEM or len(attachments) > remaining_attachments[0]:
+        raise ValueError("HomeBox import exceeds the attachment limit.")
+    remaining_attachments[0] -= len(attachments)
     primary = next((item for item in attachments if isinstance(item, dict) and item.get("primary")), None)
     downloaded = []
     for attachment in attachments:
         if not isinstance(attachment, dict):
             continue
-        payload = _download_attachment(base_url, token, entity_id, attachment)
+        if remaining_attachment_bytes[0] <= 0:
+            raise ValueError("HomeBox import exceeds the attachment size limit.")
+        payload = _download_attachment(
+            base_url, token, entity_id, attachment, remaining_attachment_bytes[0]
+        )
         if payload:
+            remaining_attachment_bytes[0] -= len(payload[1])
             downloaded.append((attachment, *payload))
     primary_saved = False
     if primary:
@@ -426,20 +757,50 @@ def _validation_message(name, exc):
 
 
 def import_inventory(inventory, credentials):
+    if not _IMPORT_SLOTS.acquire(blocking=False):
+        raise ValueError("Too many HomeBox imports are running. Try again shortly.")
+    try:
+        return _import_inventory(inventory, credentials)
+    finally:
+        _IMPORT_SLOTS.release()
+
+
+def _import_inventory(inventory, credentials):
+    if not isinstance(credentials, dict):
+        raise ValueError("A HomeBox URL and API token are required.")
     base_url = credentials.get("base_url", "")
     token = credentials.get("token", "")
     if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
         raise ValueError("A HomeBox URL and API token are required.")
+    token = token.strip()
+    _REQUEST_BUDGET.bytes_remaining = MAX_IMPORT_RESPONSE_SIZE
+    _REQUEST_BUDGET.deadline = time.monotonic() + MAX_IMPORT_DURATION
+    try:
+        return _run_import_inventory(inventory, base_url, token)
+    finally:
+        _REQUEST_BUDGET.bytes_remaining = None
+        _REQUEST_BUDGET.deadline = None
+
+
+def _run_import_inventory(inventory, base_url, token):
     roots = _add_missing_items(_get_entity_tree(base_url, token), _get_items(base_url, token))
     created = {"area": 0, "box": 0, "article": 0}
     tag_cache = {}
     created_tags = 0
+    processed_count = 0
+    remaining_attachments = [MAX_TOTAL_ATTACHMENTS]
+    remaining_attachment_bytes = [MAX_TOTAL_ATTACHMENT_BYTES]
 
-    def create_tree(nodes, parent=None):
-        nonlocal created_tags
+    def create_tree(nodes, parent=None, depth=1):
+        nonlocal created_tags, processed_count
+        if depth > MAX_TREE_DEPTH:
+            raise ValueError("HomeBox entity tree exceeded the nesting limit.")
         for node in nodes:
             if not isinstance(node, dict) or not str(node.get("name", "")).strip():
                 continue
+            processed_count += 1
+            if processed_count > MAX_IMPORT_ITEMS:
+                raise ValueError("HomeBox import exceeds the item limit.")
             name = str(node["name"]).strip()[:255]
             entity_id = node.get("id")
             # The tree only carries id, name, type and children; everything else, including the
@@ -468,7 +829,15 @@ def import_inventory(inventory, credentials):
                 entry.save()
                 created[entry_type] += 1
                 if details:
-                    _save_attachments(entry, base_url, token, entity_id, details.get("attachments", []))
+                    _save_attachments(
+                        entry,
+                        base_url,
+                        token,
+                        entity_id,
+                        details.get("attachments", []),
+                        remaining_attachments,
+                        remaining_attachment_bytes,
+                    )
                     # Built-in identity/purchase metadata is presented in OpenInvento as regular
                     # global fields so it remains visible and editable alongside custom values.
                     details = {**details, "fields": [*(details.get("fields") or []), *_builtin_field_values(details)]}
@@ -494,7 +863,7 @@ def import_inventory(inventory, credentials):
                         )
             except DjangoValidationError as exc:
                 raise ValueError(_validation_message(name, exc)) from exc
-            create_tree(_children(node), entry)
+            create_tree(_children(node), entry, depth + 1)
 
     with transaction.atomic():
         create_tree(roots)
