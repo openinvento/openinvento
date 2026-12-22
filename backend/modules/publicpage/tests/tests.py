@@ -1,9 +1,11 @@
 import base64
+import io
 import tempfile
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from PIL import Image
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings, Notification
@@ -98,7 +100,31 @@ class PublicPageViewTests(PublicPageTestCase):
         response = self.client.get(self.public_url(suffix="photo/"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(b"".join(response.streaming_content), ONE_PIXEL_PNG)
+        self.assertEqual(response["Content-Type"], "image/png")
+        with Image.open(io.BytesIO(response.content)) as image:
+            self.assertEqual(image.size, (1, 1))
+
+    def test_photo_metadata_does_not_reach_visitors(self):
+        exif = Image.Exif()
+        exif[0x010F] = "SECRET camera"
+        exif.get_ifd(0x8825).update({1: "N", 2: (12.0, 34.0, 56.0), 3: "E", 4: (65.0, 43.0, 21.0)})
+        photo = io.BytesIO()
+        Image.new("RGB", (40, 20), "red").save(photo, format="JPEG", exif=exif)
+        self.backpack.image = SimpleUploadedFile("photo.jpg", photo.getvalue(), content_type="image/jpeg")
+        self.backpack.save()
+        Label.objects.create(entry=self.backpack, code="G65JJKSJ")
+
+        for url in (self.public_url(suffix="photo/"), "/api/publicpage/label/G65JJKSJ/photo/"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn(b"SECRET", response.content)
+                with Image.open(io.BytesIO(response.content)) as image:
+                    self.assertEqual(dict(image.getexif()), {})
+        with self.backpack.image.open("rb") as stored:
+            self.assertNotIn(b"SECRET", stored.read())
+        with self.backpack.image.open("rb") as stored, Image.open(stored) as image:
+                self.assertEqual(dict(image.getexif()), {})
 
     def test_unknown_and_not_opted_in_entries_get_the_same_404(self):
         foreign = Inventory.objects.create(name="Foreign", identifier="OTHER")

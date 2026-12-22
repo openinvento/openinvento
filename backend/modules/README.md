@@ -5,6 +5,11 @@ administrators can enable or disable available modules under Instance Settings.
 `OPENINVENTO_MODULES` provides the initial enabled-module list when the instance
 settings row is first created, for example `OPENINVENTO_MODULES=loans`.
 
+Views that may be opened without signing in must not send stored photos as they
+are, because a photo can hold the coordinates of where it was taken. Use
+`public_image_response()` from `inventory/public_images.py`, which sends a copy
+without metadata.
+
 Each enabled module must provide one `AppConfig` subclass in `apps.py`.
 Django then loads its models, migrations, admin registrations, and `ready()`
 hooks as it would for any other installed app. A module may provide a
