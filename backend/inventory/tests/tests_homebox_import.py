@@ -4,8 +4,7 @@ from unittest.mock import Mock, patch
 
 import requests
 from django.core.exceptions import ValidationError
-from django.test import TestCase
-from django.test import override_settings
+from django.test import TestCase, override_settings
 
 from ..importers import import_inventory
 from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry, Tag

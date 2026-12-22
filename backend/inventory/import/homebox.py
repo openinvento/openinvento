@@ -58,7 +58,6 @@ def _api_url(base_url):
     try:
         parsed = urlsplit(base_url)
         hostname = parsed.hostname
-        parsed.port
     except (TypeError, ValueError):
         hostname = None
     if (
@@ -283,7 +282,7 @@ def _get_entity_tree(base_url, token):
             content_types={"application/json"},
         )
         payload = _json_response(content)
-    except requests.Timeout as exc:
+    except requests.Timeout:
         raise ValueError("HomeBox did not respond in time.") from None
     except requests.RequestException as exc:
         status = exc.response.status_code if exc.response is not None else None
@@ -324,7 +323,7 @@ def _get_items(base_url, token):
                 content_types={"application/json"},
             )
             payload = _json_response(content)
-        except requests.Timeout as exc:
+        except requests.Timeout:
             raise ValueError("HomeBox did not respond in time.") from None
         except requests.RequestException:
             raise ValueError("Could not retrieve the HomeBox item list.") from None
