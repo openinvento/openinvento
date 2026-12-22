@@ -17,6 +17,8 @@ from openinvento.api_errors import ApiError
 
 from .barcodes import BarcodeKind
 
+MAX_IMAGE_PIXELS = 40_000_000
+
 INVENTORY_ENTRY_TYPE_CONFIG = {
     "area": {
         "name": "Area",
@@ -45,6 +47,11 @@ INVENTORY_ENTRY_TYPE_CONFIG = {
 }
 
 
+def validate_image_pixel_count(image):
+    if image.width * image.height > MAX_IMAGE_PIXELS:
+        raise ValidationError(f"Image must not exceed {MAX_IMAGE_PIXELS:,} pixels.")
+
+
 def validate_file_size(value):
     if value.size > settings.MAX_FILE_SIZE:
         raise ValidationError(
@@ -60,8 +67,9 @@ def validate_pure_image(image_file):
         with Image.open(image_file) as img:
             if img.format not in ("JPEG", "PNG"):
                 raise ValidationError("Invalid image format. Only JPEG and PNG are allowed.")
+            validate_image_pixel_count(img)
             img.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError):
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError):
         raise ValidationError("Invalid image file.")
     finally:
         image_file.seek(0)
@@ -77,17 +85,23 @@ def validate_attachment_content(value):
 def strip_image_metadata(image_file):
     """Re-encode JPEG/PNG uploads without carrying source metadata forward."""
     image_file.seek(0)
-    with Image.open(image_file) as image:
-        image_format = image.format
-        image = ImageOps.exif_transpose(image)
-        image.load()
-        if image_format == "JPEG":
-            image = image.convert("RGB")
-        elif image_format == "PNG":
-            image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
-        image.info = {}
-        output = BytesIO()
-        image.save(output, format=image_format)
+    try:
+        with Image.open(image_file) as image:
+            image_format = image.format
+            validate_image_pixel_count(image)
+            image = ImageOps.exif_transpose(image)
+            image.load()
+            if image_format == "JPEG":
+                image = image.convert("RGB")
+            elif image_format == "PNG":
+                has_transparency = "A" in image.getbands() or image.info.get("transparency") is not None
+                image = image.convert("RGBA" if has_transparency else "RGB")
+            image.info = {}
+            output = BytesIO()
+            options = {"quality": 85} if image_format == "JPEG" else {}
+            image.save(output, format=image_format, **options)
+    except Image.DecompressionBombError as exc:
+        raise ValidationError("Image exceeds the maximum supported dimensions.") from exc
     image_file.seek(0)
     return ContentFile(output.getvalue(), name=os.path.basename(image_file.name))
 

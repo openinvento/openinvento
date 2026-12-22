@@ -4,6 +4,7 @@ import tempfile
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.test.client import MULTIPART_CONTENT, encode_multipart
@@ -66,6 +67,15 @@ def jpeg_with_gps_metadata():
 	exif.get_ifd(0x8825).update({1: "N", 2: (12.0, 34.0, 56.0), 3: "E", 4: (65.0, 43.0, 21.0)})
 	output = io.BytesIO()
 	image.save(output, format="JPEG", exif=exif, comment=b"PRIVATE comment")
+	return output.getvalue()
+
+
+def transparent_palette_png():
+	image = Image.new("P", (1, 1))
+	image.putpalette([255, 0, 0] + [0, 0, 0] * 255)
+	image.info["transparency"] = 0
+	output = io.BytesIO()
+	image.save(output, format="PNG", transparency=0)
 	return output.getvalue()
 
 
@@ -163,6 +173,29 @@ class ArticleImageTests(TestCase):
 
 		with article.image.storage.open(article.image.name, "rb") as stored:
 			self.assertEqual(stored.read(), before)
+
+	def test_transparent_palette_png_stays_transparent(self):
+		article = Article.objects.create(
+			name="Transparent image",
+			inventory=self.inventory,
+			image=SimpleUploadedFile("transparent.png", transparent_palette_png(), content_type="image/png"),
+		)
+
+		with article.image.open("rb") as stored:
+			image = Image.open(stored).convert("RGBA")
+			self.assertEqual(image.getpixel((0, 0)), (255, 0, 0, 0))
+
+	def test_oversized_image_is_rejected_before_reencoding(self):
+		image_data = io.BytesIO()
+		Image.new("RGB", (2, 2)).save(image_data, format="PNG")
+
+		with patch("inventory.models.MAX_IMAGE_PIXELS", 1):
+			with self.assertRaises(ValidationError):
+				Article.objects.create(
+					name="Oversized image",
+					inventory=self.inventory,
+					image=SimpleUploadedFile("large.png", image_data.getvalue(), content_type="image/png"),
+				)
 
 	def test_image_attachment_metadata_is_removed(self):
 		article = Article.objects.create(name="Attachment owner", inventory=self.inventory)

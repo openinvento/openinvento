@@ -123,8 +123,7 @@ class PublicPageViewTests(PublicPageTestCase):
                     self.assertEqual(dict(image.getexif()), {})
         with self.backpack.image.open("rb") as stored:
             self.assertNotIn(b"SECRET", stored.read())
-        with self.backpack.image.open("rb") as stored:
-            with Image.open(stored) as image:
+        with self.backpack.image.open("rb") as stored, Image.open(stored) as image:
                 self.assertEqual(dict(image.getexif()), {})
 
     def test_unknown_and_not_opted_in_entries_get_the_same_404(self):
