@@ -138,11 +138,16 @@ INSTALLED_APPS = [
 ]
 
 # Modules are normal Django apps, activated by their directory name, for
-# example OPENINVENTO_MODULES=loans,other_module. They are disabled by
-# default and can register models, migrations, signals, admin, and optional URLs.
+# example OPENINVENTO_MODULES=loans,other_module. The environment variable can
+# override the default AI assistant and MCP modules and modules can register
+# models, migrations, signals, admin, and optional URLs.
 from modules.registry import get_available_modules, get_enabled_modules
 
-DEFAULT_ENABLED_MODULES = get_enabled_modules(_csv_env("OPENINVENTO_MODULES", []))
+# Both modules also have a migration file in their module directory, so they are activated for existing installations too
+DEFAULT_ENABLED_MODULE_NAMES = ("ai_assistant", "mcp")
+DEFAULT_ENABLED_MODULES = get_enabled_modules(
+    _csv_env("OPENINVENTO_MODULES", DEFAULT_ENABLED_MODULE_NAMES)
+)
 AVAILABLE_MODULES = get_available_modules()
 # Install all discovered modules so instance admins can activate them without a restart.
 INSTALLED_APPS.extend(module.app_config for module in AVAILABLE_MODULES)

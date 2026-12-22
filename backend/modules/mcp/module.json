@@ -1,0 +1,5 @@
+{
+  "name": "MCP",
+  "description": "Enables Model Context Protocol integrations for this inventory.",
+  "uses": ["setting-page"]
+}

@@ -31,6 +31,8 @@ import { getCurrentSession } from "@/utils/api/auth"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
+import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
+import { getSettingPageRegistrations } from "@/slots/slot-manager"
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation()
@@ -58,6 +60,14 @@ export default function InventorySettingsPage() {
   const [tagName, setTagName] = useState("")
   const [tagColor, setTagColor] = useState("#6b7280")
   const [editingTag, setEditingTag] = useState<string | null>(null)
+  const [enabledSettingModules, setEnabledSettingModules] = useState<string[]>([])
+  useEffect(() => {
+    const load = () => void getModulesUsing("setting-page", true).then(setEnabledSettingModules).catch(() => setEnabledSettingModules([]))
+    load()
+    window.addEventListener(MODULES_CHANGED_EVENT, load)
+    return () => window.removeEventListener(MODULES_CHANGED_EVENT, load)
+  }, [])
+  
   const providerConfigurationGroups = configurations.reduce<Array<{ label: string; items: ThirdPartyProviderConfiguration[] }>>((groups, configuration) => {
     const group = groups.find((item) => item.label === configuration.type_label)
     if (group) group.items.push(configuration)
@@ -265,10 +275,12 @@ export default function InventorySettingsPage() {
     { id: "tags", label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
     { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
     { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
+    ...getSettingPageRegistrations().filter((page) => enabledSettingModules.includes(page.module)).map((page) => ({ id: page.path, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
     { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
     { id: "danger", label: t("settings.inventory.dangerZone"), description: t("settings.inventory.dangerMenuDescription"), icon: TriangleAlert },
   ]
   const currentSection = sections.find((item) => item.id === section)
+  const currentSettingPage = getSettingPageRegistrations().find((page) => page.path === section && enabledSettingModules.includes(page.module))
 
   return (
     <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name} headingless={Boolean(section)}>
@@ -457,6 +469,7 @@ export default function InventorySettingsPage() {
 
               </div>
             </section>}
+            {currentSettingPage && <currentSettingPage.component inventoryUuid={membership.inventory.uuid} />}
 
             {section === "members" && <>
             <div className="mb-4 flex items-end justify-between gap-4">

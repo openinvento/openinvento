@@ -1,19 +1,23 @@
 {
-  "inventoryTags": {
-    "label": "Schlagwörter",
-    "addTags": "Schlagwörter hinzufügen",
-    "editTags": "Schlagwörter bearbeiten",
-    "searchPlaceholder": "Schlagwörter suchen…",
-    "noResults": "Keine Schlagwörter gefunden.",
-    "removeTag": "{{name}} entfernen"
-  },
   "accounts": {
     "logoutBtn": "Abmelden"
   },
   "actions": {
+    "cancel": "Abbrechen",
     "delete": "Löschen",
-    "rename": "Umbenennen",
-    "cancel": "Abbrechen"
+    "rename": "Umbenennen"
+  },
+  "aiChat": {
+    "clear": "Chat leeren",
+    "description": "Stelle Fragen zu deinem Inventar und lass dir beim Finden von Einträgen helfen.",
+    "disclaimer": "KI-Antworten können ungenau sein. Prüfe Einträge, bevor du Änderungen vornimmst.",
+    "error": "Keine Antwort erhalten.",
+    "notConfigured": "Der KI-Chat ist für dieses Inventar nicht konfiguriert.",
+    "placeholder": "Nachricht senden...",
+    "send": "Nachricht senden",
+    "thinking": "Denke nach...",
+    "title": "KI-Chat",
+    "welcome": "Wie kann ich helfen?"
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -31,7 +35,6 @@
       "articleCount_other": "{{count}} Artikel",
       "articles": "Artikel",
       "confirmDelete": "{{name}} löschen?",
-      "deleteShelf": "Regal löschen",
       "deleteBox": "Kiste löschen",
       "deleteBoxChoice": "Löschumfang auswählen",
       "deleteBoxDescription": "Wähle, ob der Inhalt im übergeordneten Ort bleiben oder zusammen mit der Kiste gelöscht werden soll.",
@@ -40,6 +43,7 @@
       "deleteBoxTitle": "{{name}} löschen",
       "deleteBoxWithContents": "Kiste und Inhalt löschen",
       "deleteBoxWithContentsDescription": "Alle enthaltenen Kisten und Artikel dauerhaft löschen.",
+      "deleteShelf": "Regal löschen",
       "deleting": "Wird gelöscht...",
       "errors": {
         "delete": "Element konnte nicht gelöscht werden.",
@@ -104,55 +108,35 @@
     "title": "Bereiche"
   },
   "articleBarcodeImport": {
-    "existingCheckFailed": "Konnte nicht prüfen, ob dieser Barcode schon gespeichert ist.",
-    "manualTitle": "Barcode-Scanner oder Tastatur",
-    "manualHint": "Ein Barcode-Scanner im Tastaturmodus tippt in dieses Feld; du kannst auch einen Code eingeben und Enter drücken.",
     "alreadyStored": "Schon in diesem Inventar:",
     "category": "Kategorie",
     "categoryHint": "Gilt für jeden Artikel, den du in dieser Scan-Runde hinzufügst.",
+    "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
     "enterName": "Gib einen Namen ein, um ihn trotzdem hinzuzufügen.",
+    "existingCheckFailed": "Konnte nicht prüfen, ob dieser Barcode schon gespeichert ist.",
+    "manualHint": "Ein Barcode-Scanner im Tastaturmodus tippt in dieses Feld; du kannst auch einen Code eingeben und Enter drücken.",
+    "manualTitle": "Barcode-Scanner oder Tastatur",
     "name": "Artikelname",
     "namePlaceholder": "Name des Artikels",
     "noCategory": "Keine Kategorie",
     "noName": "Der Katalog kennt keinen Namen für dieses Produkt.",
     "notFound": "Für diesen Barcode wurde kein Produkt gefunden.",
     "options": {
-      "title": "Optionen",
-      "sharedCategory": "Eine Kategorie für alle",
-      "sharedCategoryHint": "Aus: Für jeden gescannten Artikel eine eigene Kategorie wählen.",
       "addWithoutCatalog": "Unbekannte Produkte hinzufügen",
       "addWithoutCatalogHint": "Produkte ohne Katalogeintrag oder Namen lassen sich mit einem eingegebenen Namen hinzufügen. Aus: Sie zeigen nur einen Fehler.",
       "checkExisting": "Vorhandene Artikel anzeigen",
       "checkExistingHint": "Zeigt, welche Artikel dieses Inventars den gescannten Barcode schon haben.",
-      "storedInBrowser": "Diese Optionen werden in diesem Browser gespeichert."
+      "sharedCategory": "Eine Kategorie für alle",
+      "sharedCategoryHint": "Aus: Für jeden gescannten Artikel eine eigene Kategorie wählen.",
+      "storedInBrowser": "Diese Optionen werden in diesem Browser gespeichert.",
+      "title": "Optionen"
     },
-    "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
     "scannedArticles": "Gescannte Artikel"
-  },
-  "barcodeInput": {
-    "error": "Dieser Code konnte nicht nachgeschlagen werden.",
-    "label": "Barcode",
-    "placeholder": "Barcode scannen oder eingeben",
-    "submit": "Suchen"
   },
   "articles": {
     "page": {
+      "addGlobalField": "{{field}} hinzufügen",
       "areas": "Bereiche",
-      "barcodes": {
-        "title": "Barcodes",
-        "description": "EAN, UPC, ISBN oder PZN von der Verpackung. Damit findest du den Artikel auch per Scan.",
-        "add": "Barcode hinzufügen",
-        "remove": "Barcode entfernen",
-        "kind": "Barcode-Art",
-        "value": "Barcode",
-        "kinds": {
-          "auto": "Art erkennen",
-          "ean": "EAN / UPC",
-          "isbn": "ISBN",
-          "pzn": "PZN",
-          "other": "Sonstige"
-        }
-      },
       "attachments": {
         "add": "Datei hinzufügen",
         "addImages": "Bild hinzufügen",
@@ -166,6 +150,21 @@
         "uploading": "Wird hochgeladen..."
       },
       "backToArea": "Zurück zum Bereich",
+      "barcodes": {
+        "add": "Barcode hinzufügen",
+        "description": "EAN, UPC, ISBN oder PZN von der Verpackung. Damit findest du den Artikel auch per Scan.",
+        "kind": "Barcode-Art",
+        "kinds": {
+          "auto": "Art erkennen",
+          "ean": "EAN / UPC",
+          "isbn": "ISBN",
+          "other": "Sonstige",
+          "pzn": "PZN"
+        },
+        "remove": "Barcode entfernen",
+        "title": "Barcodes",
+        "value": "Barcode"
+      },
       "confirmDelete": "{{name}} löschen?",
       "delete": "Löschen",
       "errors": {
@@ -194,9 +193,7 @@
         "shelf": "Regal",
         "stockTracking": "Bestandsverfolgung"
       },
-      "addGlobalField": "{{field}} hinzufügen",
       "globalFields": "Weitere Felder",
-      "removeGlobalField": "{{field}} entfernen",
       "headings": {
         "articleDetails": "Artikeldetails",
         "general": "Allgemein",
@@ -207,6 +204,7 @@
       "noBox": "Keine Kiste",
       "noCategory": "Keine Kategorie",
       "noShelf": "Kein Regal",
+      "removeGlobalField": "{{field}} entfernen",
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert...",
       "stockFields": "Bestandsschwellenwerte"
@@ -251,12 +249,18 @@
     "sso": {
       "button": "Mit Single Sign-On anmelden",
       "buttonWithProvider": "Mit {{provider}} anmelden",
+      "configError": "Die Anmeldeoptionen konnten nicht geladen werden.",
       "divider": "oder",
       "error": "Die Anmeldung per Single Sign-On ist fehlgeschlagen. Bitte versuche es erneut oder wende dich an deine Administration.",
       "redirecting": "Weiterleitung zum Single Sign-On ...",
-      "configError": "Die Anmeldeoptionen konnten nicht geladen werden.",
       "retry": "Erneut versuchen"
     }
+  },
+  "barcodeInput": {
+    "error": "Dieser Code konnte nicht nachgeschlagen werden.",
+    "label": "Barcode",
+    "placeholder": "Barcode scannen oder eingeben",
+    "submit": "Suchen"
   },
   "boxes": {
     "articleCount_one": "{{count}} Artikel",
@@ -369,6 +373,11 @@
     "viewAll": "Alle anzeigen",
     "viewCategories": "Kategorien"
   },
+  "errorPage": {
+    "back": "Zurück zur Startseite",
+    "message": "Etwas ist schiefgelaufen.",
+    "title": "Fehler"
+  },
   "inventory": {
     "categories": {
       "books": "Bücher und Medien",
@@ -376,6 +385,11 @@
       "electronics": "Elektronik",
       "food": "Lebensmittel",
       "medicine": "Medikamente"
+    },
+    "displayOptions": {
+      "showStockCount": "Bestandsmenge anzeigen",
+      "showTags": "Tags anzeigen",
+      "title": "Anzeigeoptionen"
     },
     "fields": {
       "author": "Autor/in",
@@ -385,6 +399,7 @@
       "expiry": "Ablaufdatum",
       "has_insurance": "Versichert",
       "isbn": "ISBN",
+      "manufacturer": "Hersteller",
       "minimum_quantity": "Mindestbestand",
       "pages": "Seiten",
       "prescription_required": "Verschreibung erforderlich",
@@ -395,20 +410,30 @@
       "serial_number": "Seriennummer",
       "size": "Größe",
       "stock_level": "Bestandsniveau",
-      "warranty_months": "Garantiezeit in Monaten",
-      "manufacturer": "Hersteller"
+      "warranty_months": "Garantiezeit in Monaten"
     },
     "view": {
+      "compact": "Kompakt",
       "grid": "Rasteransicht",
       "label": "Inventaransicht",
-      "list": "Listenansicht",
-      "compact": "Kompakt"
-    },
-    "displayOptions": {
-      "title": "Anzeigeoptionen",
-      "showTags": "Tags anzeigen",
-      "showStockCount": "Bestandsmenge anzeigen"
+      "list": "Listenansicht"
     }
+  },
+  "inventorySwitcher": {
+    "create": "Inventar erstellen",
+    "createDescription": "Gib deinem Inventar einen Namen. Mitglieder kannst du später in den Inventareinstellungen einladen.",
+    "createError": "Inventar konnte nicht erstellt werden.",
+    "createTitle": "Neues Inventar erstellen",
+    "creating": "Wird erstellt…",
+    "name": "Inventarname"
+  },
+  "inventoryTags": {
+    "addTags": "Schlagwörter hinzufügen",
+    "editTags": "Schlagwörter bearbeiten",
+    "label": "Schlagwörter",
+    "noResults": "Keine Schlagwörter gefunden.",
+    "removeTag": "{{name}} entfernen",
+    "searchPlaceholder": "Schlagwörter suchen…"
   },
   "loans": {
     "article": "Artikel",
@@ -441,66 +466,36 @@
     "title": "Ausleihen",
     "unknownItem": "Inventarobjekt"
   },
-  "publicpage": {
-    "card": {
-      "title": "Öffentliche Kontaktseite",
-      "enable": "Kontaktseite beim Scannen zeigen",
-      "enableHint": "Wer den QR-Code ohne Anmeldung scannt, sieht eine Seite mit den unten freigegebenen Angaben.",
-      "showName": "Namen anzeigen",
-      "showPhoto": "Foto anzeigen",
-      "allowContact": "Besuchern erlauben, eine Nachricht zu schicken",
-      "note": "Hinweis für Besucher",
-      "notePlaceholder": "Zum Beispiel, wie man es zurückgibt, wen man fragen kann, oder ein Finderlohn",
-      "saveNote": "Hinweis speichern"
-    },
-    "view": {
-      "title": "Details",
-      "photo": "Foto",
-      "description": "Schick dem Besitzer eine Nachricht. Er wird in OpenInvento benachrichtigt und erfährt nicht, wer du bist, außer du schreibst es dazu.",
-      "message": "Nachricht",
-      "messagePlaceholder": "Zum Beispiel, wo du es gefunden hast",
-      "contact": "Wie erreicht dich der Besitzer? (optional)",
-      "contactHint": "Zum Beispiel eine Telefonnummer oder E-Mail-Adresse. Nur die Mitglieder des Inventars sehen sie.",
-      "send": "An Besitzer senden",
-      "sent": "Danke! Der Besitzer wurde benachrichtigt.",
-      "error": "Die Nachricht konnte nicht gesendet werden."
-    }
-  },
   "manageCodes": {
-    "urlHint": "Diese QR-Codes verlinken auf {{url}}. Zieht die Instanz auf eine andere Adresse um, öffnen gedruckte Etiketten ihre Einträge nicht mehr. Administratoren können die Links in den Instanzeinstellungen abschalten.",
-    "clearSelection": "Auswahl aufheben",
-    "errorCorrection": "Fehlerkorrektur",
-    "errorCorrections": {
-      "L": "Niedrig (kleinerer Code, weniger robust)",
-      "M": "Mittel (empfohlen)"
-    },
-    "identifierPrintedHint": "Mit der Kennung gedruckte Etiketten behalten die alte und öffnen diesen Eintrag erst nach einem Neudruck wieder. Etiketten mit Label-Code funktionieren weiter.",
-    "content": "Inhalt",
-    "contents": {
-      "label_code": "Label-Code (empfohlen)",
-      "identifier": "Kennung"
-    },
-    "labelCodeHint": "Ein fester Code, der auch nach einer Änderung der Kennung oder einem Umzug des Eintrags funktioniert. Gedruckt als {{grouping}}.",
-    "identifierHint": "Etiketten mit der Kennung funktionieren nicht mehr, wenn sie sich ändert.",
     "advanced": "Erweitert",
-    "grouping": "Gruppierung",
-    "defaultGrouping": "Inventar-Standard ({{grouping}})",
-    "groupingHint": "Gilt nur für diesen Druck, zum Beispiel passend zur Etikettengröße. Das Scannen ist davon nicht betroffen.",
     "changeDefaultGrouping": "Standard ändern",
+    "clearSelection": "Auswahl aufheben",
     "codeType": "Codetyp",
     "codeTypes": {
       "barcode": "Barcode",
       "qr": "QR-Code"
     },
+    "content": "Inhalt",
+    "contents": {
+      "identifier": "Kennung",
+      "label_code": "Label-Code (empfohlen)"
+    },
+    "defaultGrouping": "Inventar-Standard ({{grouping}})",
     "description": "Inventarelemente auswählen, um QR-Codes und Barcodes zu drucken.",
+    "downloadLabels": "Etiketten herunterladen",
+    "errorCorrection": "Fehlerkorrektur",
+    "errorCorrections": {
+      "L": "Niedrig (kleinerer Code, weniger robust)",
+      "M": "Mittel (empfohlen)"
+    },
     "errors": {
       "generate": "Codes konnten nicht erstellt werden.",
+      "invalid_parameter": "Die Anfrage enthält eine ungültige Option.",
+      "label": "Etiketten konnten nicht erstellt werden.",
+      "label_name_unprintable": "Der Name enthält Zeichen, die die Etikettenschrift nicht darstellen kann: {{characters}}",
       "load": "Inventarelemente konnten nicht geladen werden.",
       "selectItem": "Wähle zuerst mindestens ein Element aus.",
-      "label": "Etiketten konnten nicht erstellt werden.",
-      "tooManyLabels": "Höchstens {{max}} Etiketten auf einmal. Ausgewählt sind {{count}} Einträge.",
-      "label_name_unprintable": "Der Name enthält Zeichen, die die Etikettenschrift nicht darstellen kann: {{characters}}",
-      "invalid_parameter": "Die Anfrage enthält eine ungültige Option."
+      "tooManyLabels": "Höchstens {{max}} Etiketten auf einmal. Ausgewählt sind {{count}} Einträge."
     },
     "externalScanner": {
       "close": "Scanner schließen",
@@ -510,7 +505,34 @@
       "ready": "Mit einem Barcode-Scanner im Tastaturmodus scannen oder einen Code eingeben und Enter drücken.",
       "title": "Externer Barcodescanner"
     },
+    "grouping": "Gruppierung",
+    "groupingHint": "Gilt nur für diesen Druck, zum Beispiel passend zur Etikettengröße. Das Scannen ist davon nicht betroffen.",
+    "identifierHint": "Etiketten mit der Kennung funktionieren nicht mehr, wenn sie sich ändert.",
+    "identifierPrintedHint": "Mit der Kennung gedruckte Etiketten behalten die alte und öffnen diesen Eintrag erst nach einem Neudruck wieder. Etiketten mit Label-Code funktionieren weiter.",
     "inventoryItems": "Inventarelemente",
+    "labelCodeHint": "Ein fester Code, der auch nach einer Änderung der Kennung oder einem Umzug des Eintrags funktioniert. Gedruckt als {{grouping}}.",
+    "labelDetails": "{{length}} mm lang · Fehlerkorrektur {{level}}",
+    "labelHint": "Das Bild hat die {{dpi}} dpi des Druckers. Drucke es mit 100 % auf {{width}}-mm-Band, zum Beispiel mit der Software des Druckers.",
+    "labelLayout": "Etikett-Layout",
+    "labelLayouts": {
+      "compact": {
+        "description": "Kleinerer QR-Code, Code darunter",
+        "name": "Kompakt"
+      },
+      "large": {
+        "description": "QR-Code über die ganze Bandbreite, Code gedreht daneben",
+        "name": "Großer Code"
+      },
+      "narrow": {
+        "description": "QR-Code über die Bandbreite, Code aufrecht daneben in zwei Zeilen",
+        "name": "Nebeneinander"
+      }
+    },
+    "labelMedia": "Band",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelPreview": "Vorschau für {{identifier}}",
+    "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
+    "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
     "layout": "Anordnung",
     "loading": "Inventarelemente werden geladen...",
     "matches": {
@@ -518,10 +540,25 @@
       "description": "Dasselbe Produkt kann an mehreren Orten liegen. Wähle den gemeinten Eintrag.",
       "title": "{{count}} Einträge haben diesen Barcode"
     },
+    "nameWarningBody_one": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewähltem Eintrag darstellen. Sein Name fehlt auf dem Bogen, der Code wird trotzdem gedruckt.",
+    "nameWarningBody_other": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewählten Einträgen darstellen. Ihre Namen fehlen auf dem Bogen, die Codes werden trotzdem gedruckt.",
+    "nameWarningCancel": "Abbrechen",
+    "nameWarningContinue": "Weiter",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "und {{count}} weitere",
+    "nameWarningTitle": "Einige Namen lassen sich nicht drucken",
     "noItems": "Keine Inventarelemente gefunden.",
     "options": "Codeoptionen",
+    "output": "Ausgabe",
+    "outputs": {
+      "sheet": "Etikettenbogen (PDF)",
+      "tape": "Etikett für Etikettendrucker (PNG)"
+    },
     "paperSize": "Papierformat",
     "print": "Codes drucken",
+    "printName": "Namen des Eintrags drucken",
+    "printNameHint": "Das Etikett wird für den Namen länger, höchstens zwei Zeilen.",
+    "printNameSheetHint": "Der Name wird über dem Code in der Etikettenschrift gedruckt und mit … gekürzt, wenn er nicht passt. Ein Name mit Zeichen, die die Schrift nicht darstellen kann, wird weggelassen.",
     "scan": "Code scannen",
     "searchPlaceholder": "Elemente suchen",
     "selectAll": "Alle auswählen",
@@ -533,58 +570,29 @@
       "box": "Kiste",
       "shelf": "Regal"
     },
-    "useExternalBarcodeScanner": "Externer Barcodescanner",
-    "output": "Ausgabe",
-    "outputs": {
-      "sheet": "Etikettenbogen (PDF)",
-      "tape": "Etikett für Etikettendrucker (PNG)"
-    },
-    "labelMedia": "Band",
-    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
-    "labelLayout": "Etikett-Layout",
-    "labelLayouts": {
-      "large": {
-        "name": "Großer Code",
-        "description": "QR-Code über die ganze Bandbreite, Code gedreht daneben"
-      },
-      "compact": {
-        "name": "Kompakt",
-        "description": "Kleinerer QR-Code, Code darunter"
-      },
-      "narrow": {
-        "name": "Nebeneinander",
-        "description": "QR-Code über die Bandbreite, Code aufrecht daneben in zwei Zeilen"
-      }
-    },
-    "labelDetails": "{{length}} mm lang · Fehlerkorrektur {{level}}",
-    "labelPreview": "Vorschau für {{identifier}}",
-    "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
-    "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
-    "printName": "Namen des Eintrags drucken",
-    "printNameHint": "Das Etikett wird für den Namen länger, höchstens zwei Zeilen.",
-    "printNameSheetHint": "Der Name wird über dem Code in der Etikettenschrift gedruckt und mit … gekürzt, wenn er nicht passt. Ein Name mit Zeichen, die die Schrift nicht darstellen kann, wird weggelassen.",
-    "nameWarningTitle": "Einige Namen lassen sich nicht drucken",
-    "nameWarningBody_one": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewähltem Eintrag darstellen. Sein Name fehlt auf dem Bogen, der Code wird trotzdem gedruckt.",
-    "nameWarningBody_other": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewählten Einträgen darstellen. Ihre Namen fehlen auf dem Bogen, die Codes werden trotzdem gedruckt.",
-    "nameWarningEntry": "{{name}}: {{characters}}",
-    "nameWarningMore": "und {{count}} weitere",
-    "nameWarningContinue": "Weiter",
-    "nameWarningCancel": "Abbrechen",
-    "labelHint": "Das Bild hat die {{dpi}} dpi des Druckers. Drucke es mit 100 % auf {{width}}-mm-Band, zum Beispiel mit der Software des Druckers.",
-    "downloadLabels": "Etiketten herunterladen"
+    "urlHint": "Diese QR-Codes verlinken auf {{url}}. Zieht die Instanz auf eine andere Adresse um, öffnen gedruckte Etiketten ihre Einträge nicht mehr. Administratoren können die Links in den Instanzeinstellungen abschalten.",
+    "useExternalBarcodeScanner": "Externer Barcodescanner"
   },
   "modules": {
+    "ai_assistant": {
+      "description": "Stellt einen Inventar-Chat mit einem konfigurierten LLM bereit.",
+      "name": "KI-Assistent"
+    },
     "loans": {
-      "name": "Ausleihen",
-      "description": "Hält fest, welche Artikel und Kisten ausgeliehen sind und wann sie zurückkommen sollen."
+      "description": "Hält fest, welche Artikel und Kisten ausgeliehen sind und wann sie zurückkommen sollen.",
+      "name": "Ausleihen"
+    },
+    "mcp": {
+      "description": "Aktiviert Model-Context-Protocol-Integrationen für dieses Inventar.",
+      "name": "MCP"
     },
     "metrics": {
-      "name": "Prometheus-Metriken",
-      "description": "Stellt die Zahl der Inventare, Einträge, Mitglieder und Konten für Prometheus unter /api/metrics/ bereit. Scraper melden sich mit einem API-Schlüssel an."
+      "description": "Stellt die Zahl der Inventare, Einträge, Mitglieder und Konten für Prometheus unter /api/metrics/ bereit. Scraper melden sich mit einem API-Schlüssel an.",
+      "name": "Prometheus-Metriken"
     },
     "publicpage": {
-      "name": "Öffentliche Seite",
-      "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können."
+      "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können.",
+      "name": "Öffentliche Seite"
     }
   },
   "navActions": {
@@ -619,12 +627,36 @@
     "noneConfigured": "Kein Provider konfiguriert. Füge einen in den Inventareinstellungen hinzu",
     "noneSelected": "Kein Provider ausgewählt"
   },
+  "publicpage": {
+    "card": {
+      "allowContact": "Besuchern erlauben, eine Nachricht zu schicken",
+      "enable": "Kontaktseite beim Scannen zeigen",
+      "enableHint": "Wer den QR-Code ohne Anmeldung scannt, sieht eine Seite mit den unten freigegebenen Angaben.",
+      "note": "Hinweis für Besucher",
+      "notePlaceholder": "Zum Beispiel, wie man es zurückgibt, wen man fragen kann, oder ein Finderlohn",
+      "saveNote": "Hinweis speichern",
+      "showName": "Namen anzeigen",
+      "showPhoto": "Foto anzeigen",
+      "title": "Öffentliche Kontaktseite"
+    },
+    "view": {
+      "contact": "Wie erreicht dich der Besitzer? (optional)",
+      "contactHint": "Zum Beispiel eine Telefonnummer oder E-Mail-Adresse. Nur die Mitglieder des Inventars sehen sie.",
+      "description": "Schick dem Besitzer eine Nachricht. Er wird in OpenInvento benachrichtigt und erfährt nicht, wer du bist, außer du schreibst es dazu.",
+      "error": "Die Nachricht konnte nicht gesendet werden.",
+      "message": "Nachricht",
+      "messagePlaceholder": "Zum Beispiel, wo du es gefunden hast",
+      "photo": "Foto",
+      "send": "An Besitzer senden",
+      "sent": "Danke! Der Besitzer wurde benachrichtigt.",
+      "title": "Details"
+    }
+  },
   "quickActions": {
     "barcodeImport": "Importiere Artikel mit Barcode",
     "close": "Schnellaktionen schließen",
     "createArticle": "Artikel erstellen",
     "createArticleFromBarcode": "Artikel von Barcode erstellen",
-    "title": "Neu erstellen",
     "magicComingSoonMessage": "Der KI-gestützte Artikelimport kommt bald.",
     "magicImport": "Magischer Artikelimport",
     "magicImportPage": {
@@ -659,12 +691,8 @@
       "selectedPhoto": "Ausgewähltes Foto",
       "takePhoto": "Foto aufnehmen"
     },
-    "open": "Schnellaktionen öffnen"
-  },
-  "errorPage": {
-    "back": "Zurück zur Startseite",
-    "message": "Etwas ist schiefgelaufen.",
-    "title": "Fehler"
+    "open": "Schnellaktionen öffnen",
+    "title": "Neu erstellen"
   },
   "save": "Speichern",
   "saving": "Wird gespeichert",
@@ -731,21 +759,26 @@
       "downloadBackup": "Backup herunterladen",
       "editUser": "Benutzer bearbeiten",
       "email": "E-Mail",
-      "enableQrCodesIncludeUrl": "URLs in QR-Codes aktivieren",
       "enableEmailLogin": "Anmeldung per E-Mail aktivieren",
+      "enableQrCodesIncludeUrl": "URLs in QR-Codes aktivieren",
+      "generalSettings": "Allgemeine Einstellungen",
+      "generalSettingsDescription": "E-Mail-Anmeldung und URLs in QR-Codes.",
       "loadUsersError": "Benutzer konnten nicht geladen werden.",
       "loadingUsers": "Benutzer werden geladen...",
+      "maintenance": "Wartung",
+      "maintenanceDescription": "Sichere diese Instanz oder suche nach Updates.",
       "member": "Mitglied",
       "modules": {
         "description": "Wähle aus, welche optionalen Module in dieser Instanz verfügbar sind.",
         "noAvailableModules": "Es sind keine optionalen Module installiert.",
+        "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?",
         "title": "Module",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
-          "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich."
-        },
-        "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?"
+          "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
+          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
+        }
       },
       "name": "Name",
       "newUser": "Neuer Benutzer",
@@ -757,7 +790,9 @@
       "role": "Rolle",
       "saveUser": "Benutzer speichern",
       "saveUserError": "Benutzer konnte nicht gespeichert werden.",
+      "settingsDescription": "Verwalte instanzweite Einstellungen, Module, Wartung und Benutzer.",
       "userManagement": "Benutzerverwaltung",
+      "userManagementDescription": "Erstelle, bearbeite und entferne Benutzerkonten.",
       "username": "Benutzername",
       "version": {
         "checkButton": "Nach Updates suchen",
@@ -769,17 +804,9 @@
         "title": "OpenInvento-Updates",
         "upToDate": "Diese Instanz verwendet die neueste Version ({{version}}).",
         "updateAvailable": "Version {{version}} ist verfügbar."
-      },
-      "settingsDescription": "Verwalte instanzweite Einstellungen, Module, Wartung und Benutzer.",
-      "generalSettings": "Allgemeine Einstellungen",
-      "generalSettingsDescription": "E-Mail-Anmeldung und URLs in QR-Codes.",
-      "maintenance": "Wartung",
-      "maintenanceDescription": "Sichere diese Instanz oder suche nach Updates.",
-      "userManagementDescription": "Erstelle, bearbeite und entferne Benutzerkonten."
+      }
     },
     "adminTab": "Administratoreinstellungen",
-    "qrCodesIncludeUrl": "URLs in QR-Codes",
-    "qrCodesIncludeUrlDescription": "QR-Codes enthalten einen Link zum Eintrag, sodass jede Kamera-App ihn öffnen kann. Sie nutzen SCAN_BASE_URL, falls gesetzt, sonst APP_URL. Ohne beides enthalten sie nur den beim Drucken gewählten Code (Label-Code oder Kennung). Barcodes enthalten nie einen Link, nur diesen Code.",
     "allowEmailLogin": "Anmeldung mit E-Mail-Adresse erlauben",
     "allowEmailLoginDescription": "Wenn aktiviert, können sich Benutzer zusätzlich mit ihrer E-Mail-Adresse anmelden.",
     "apiKeys": {
@@ -789,11 +816,11 @@
       "createdOnce": "Kopiere diesen Schlüssel jetzt. Er wird nicht erneut angezeigt.",
       "creating": "Wird erstellt...",
       "description": "Mit einem Schlüssel kannst du über die API auf dein Inventar zugreifen. Schlüssel haben dieselben Berechtigungen wie dein Konto.",
-      "menuDescription": "API-Schlüssel verwalten.",
       "dismiss": "Schließen",
       "empty": "Noch keine API-Schlüssel vorhanden.",
       "loadError": "API-Schlüssel konnten nicht geladen werden.",
       "loading": "API-Schlüssel werden geladen...",
+      "menuDescription": "API-Schlüssel verwalten.",
       "nameLabel": "Name des API-Schlüssels",
       "namePlaceholder": "Name des Schlüssels",
       "prefix": "Schlüsselpräfix: {{prefix}}",
@@ -812,8 +839,20 @@
     "instanceSettingsSaveError": "Instanzeinstellungen konnten nicht gespeichert werden.",
     "inventory": {
       "addMember": "Person hinzufügen",
+      "ai": {
+        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um den Chat zu aktivieren.",
+        "chooseProvider": "Konfigurierten LLM auswählen",
+        "description": "Konfiguriere einen LLM-Chat für dieses Inventar.",
+        "enable": "KI-Chat aktivieren",
+        "enableDescription": "KI-Chat in der Inventar-Seitenleiste anzeigen.",
+        "menuDescription": "KI-Chat aktivieren und konfigurieren.",
+        "provider": "LLM-Anbieter",
+        "title": "KI-Assistent"
+      },
       "copyInventoryId": "Inventar-ID kopieren",
+      "dangerMenuDescription": "Lösche dieses Inventar und seine Inhalte.",
       "dangerZone": "Gefahrenbereich",
+      "dataMenuDescription": "Inventardaten importieren oder exportieren.",
       "deleteConfirm": "{{name}} löschen? Der gesamte Inventarinhalt wird dauerhaft gelöscht.",
       "deleteError": "Inventar konnte nicht gelöscht werden.",
       "deleteInventory": "Inventar löschen",
@@ -824,68 +863,56 @@
       "exportError": "Inventar konnte nicht exportiert werden.",
       "exportTitle": "Inventardaten exportieren",
       "exporting": "CSV wird erstellt...",
-      "importTitle": "Inventardaten importieren",
-      "importDescription": "Importiere einen vollständigen Inventarbaum aus HomeBox. Einträge werden diesem Inventar hinzugefügt.",
-      "importSource": "Importquelle",
-      "homeboxUrl": "HomeBox-URL",
-      "homeboxToken": "HomeBox-API-Token",
-      "importConfirm": "Alle HomeBox-Einträge in dieses Inventar importieren? Bestehende Einträge werden nicht geändert.",
-      "importAction": "Importieren",
-      "importing": "Import läuft...",
-      "importError": "Inventar konnte nicht importiert werden.",
-      "importSuccess": "{{count}} Einträge importiert.",
-      "manageInventoryData": "Inventardaten verwalten",
-      "settingsOverview": "Inventareinstellungen",
-      "generalMenuDescription": "Inventarname und ID.",
-      "dataMenuDescription": "Inventardaten importieren oder exportieren.",
-      "tags": {
-        "title": "Schlagwörter verwalten",
-        "description": "Schlagwörter für dieses Inventar erstellen und verwalten.",
-        "menuDescription": "Farbige Schlagwörter erstellen und Inventareinträge organisieren.",
-        "nameLabel": "Name des Schlagworts",
-        "namePlaceholder": "Name des Schlagworts",
-        "colorLabel": "Farbe des Schlagworts",
-        "randomColor": "Zufällige Farbe",
-        "create": "Schlagwort erstellen",
-        "save": "Schlagwort speichern",
-        "edit": "Bearbeiten",
-        "delete": "Löschen",
-        "deleteConfirm": "Dieses Schlagwort löschen? Alle anderen Schlagwörter der Einträge bleiben erhalten.",
-        "empty": "Noch keine Schlagwörter. Erstelle das erste Schlagwort."
-      },
-      "membersMenuDescription": "Verwalte den Zugriff auf dieses Inventar.",
-      "dangerMenuDescription": "Lösche dieses Inventar und seine Inhalte.",
-      "sectionNotFound": "Diese Einstellungsseite wurde nicht gefunden.",
       "general": "Allgemein",
+      "generalMenuDescription": "Inventarname und ID.",
+      "homeboxToken": "HomeBox-API-Token",
+      "homeboxUrl": "HomeBox-URL",
+      "importAction": "Importieren",
+      "importConfirm": "Alle HomeBox-Einträge in dieses Inventar importieren? Bestehende Einträge werden nicht geändert.",
+      "importDescription": "Importiere einen vollständigen Inventarbaum aus HomeBox. Einträge werden diesem Inventar hinzugefügt.",
+      "importError": "Inventar konnte nicht importiert werden.",
+      "importSource": "Importquelle",
+      "importSuccess": "{{count}} Einträge importiert.",
+      "importTitle": "Inventardaten importieren",
+      "importing": "Import läuft...",
       "inventoryId": "Inventar-ID",
       "invitesDisabled": "Das Hinzufügen von Personen ist für diese Instanz deaktiviert.",
       "labelCodes": {
-        "title": "Label-Codes",
-        "menuDescription": "Lege das Standardformat für gedruckte Label-Codes fest.",
         "description": "Label-Codes entstehen beim ersten Druck eines Eintrags mit Label-Code und ändern sich nie. Hier wird festgelegt, wie sie im Text auf Etiketten standardmäßig gruppiert werden; jeder Druck kann das überschreiben. Das Scannen ist davon nicht betroffen.",
         "grouping": "Standard-Gruppierung",
-        "saveError": "Die Gruppierung konnte nicht gespeichert werden."
+        "menuDescription": "Lege das Standardformat für gedruckte Label-Codes fest.",
+        "saveError": "Die Gruppierung konnte nicht gespeichert werden.",
+        "title": "Label-Codes"
       },
       "loadError": "Inventareinstellungen konnten nicht geladen werden.",
       "loading": "Inventareinstellungen werden geladen...",
+      "manageInventoryData": "Inventardaten verwalten",
       "managedBySso": "Die Mitglieder dieses Inventars werden per Single Sign-on verwaltet. Sie ändern sich, wenn jemand beim Identitätsanbieter der Gruppe beitritt oder sie verlässt und sich erneut anmeldet. Mitglieder, die sich nicht per Single Sign-on anmelden, lassen sich hier entfernen.",
+      "mcp": {
+        "description": "Konfiguriere den Model Context Protocol-Zugriff für dieses Inventar.",
+        "enable": "MCP aktivieren",
+        "enableDescription": "Erlaube MCP-Integrationen den Zugriff auf dieses Inventar.",
+        "title": "MCP"
+      },
       "members": "Geteilt mit",
+      "membersMenuDescription": "Verwalte den Zugriff auf dieses Inventar.",
       "name": "Name",
       "noMembers": "Keine Mitglieder gefunden.",
       "providers": {
         "addKey": "Schlüssel hinzufügen",
         "addProvider": "Anbieter hinzufügen",
         "configurationLabel": "Anbieterkonfiguration",
-        "menuDescription": "Konfiguriere externe Dienste für dieses Inventar.",
         "description": "Konfiguriere externe Dienste für dieses Inventar. Erforderliche Zugangsdaten werden sicher gespeichert.",
         "keyLabel": "API-Schlüssel",
         "keyPlaceholder": "API-Schlüssel",
         "keySaved": "API-Schlüssel gespeichert",
+        "menuDescription": "Konfiguriere externe Dienste für dieses Inventar.",
         "modelLabel": "Modell",
         "modelPlaceholder": "Modell, z. B. llava",
         "nameLabel": "Name des Anbieters",
         "namePlaceholder": "Name des Anbieters",
         "noConfigurations": "Keine Anbieterkonfigurationen verfügbar.",
+        "ollamaUrlNotice": "Die Ollama-Server-URL muss vom Instanzadministrator über die Umgebungsvariable OLLAMA_API_URL konfiguriert werden.",
         "remove": "Anbieter entfernen",
         "title": "Drittanbieter",
         "typeLabel": "Anbietertyp",
@@ -894,14 +921,30 @@
           "llm": "LLM",
           "object_detection_llm": "LLM zur Objekterkennung"
         },
-        "ollamaUrlNotice": "Die Ollama-Server-URL muss vom Instanzadministrator über die Umgebungsvariable OLLAMA_API_URL konfiguriert werden.",
         "urlLabel": "Ollama-Server-URL (optional)",
         "urlPlaceholder": "http://localhost:11434"
       },
       "removeMember": "Person entfernen",
       "removeMemberConfirm": "{{name}} aus diesem Inventar entfernen?",
       "saveError": "Inventarmitglieder konnten nicht aktualisiert werden.",
+      "sectionNotFound": "Diese Einstellungsseite wurde nicht gefunden.",
       "selectPerson": "Person auswählen",
+      "settingsOverview": "Inventareinstellungen",
+      "tags": {
+        "colorLabel": "Farbe des Schlagworts",
+        "create": "Schlagwort erstellen",
+        "delete": "Löschen",
+        "deleteConfirm": "Dieses Schlagwort löschen? Alle anderen Schlagwörter der Einträge bleiben erhalten.",
+        "description": "Schlagwörter für dieses Inventar erstellen und verwalten.",
+        "edit": "Bearbeiten",
+        "empty": "Noch keine Schlagwörter. Erstelle das erste Schlagwort.",
+        "menuDescription": "Farbige Schlagwörter erstellen und Inventareinträge organisieren.",
+        "nameLabel": "Name des Schlagworts",
+        "namePlaceholder": "Name des Schlagworts",
+        "randomColor": "Zufällige Farbe",
+        "save": "Schlagwort speichern",
+        "title": "Schlagwörter verwalten"
+      },
       "title": "Inventareinstellungen"
     },
     "language": {
@@ -912,6 +955,9 @@
     "mobileZoomTitle": "Mobiler Zoom",
     "personalAccount": "Persönliches Konto",
     "personalAccountDescription": "Benutzername, Anzeigename oder Passwort aktualisieren.",
+    "qrCodesIncludeUrl": "URLs in QR-Codes",
+    "qrCodesIncludeUrlDescription": "QR-Codes enthalten einen Link zum Eintrag, sodass jede Kamera-App ihn öffnen kann. Sie nutzen SCAN_BASE_URL, falls gesetzt, sonst APP_URL. Ohne beides enthalten sie nur den beim Drucken gewählten Code (Label-Code oder Kennung). Barcodes enthalten nie einen Link, nur diesen Code.",
+    "settingsOverview": "Einstellungsübersicht",
     "tabsLabel": "Einstellungsbereiche",
     "themeDark": "Dunkel",
     "themeLabel": "Design / Theme",
@@ -919,12 +965,12 @@
     "themePlaceholder": "Design wählen",
     "themeSystem": "System",
     "title": "Einstellungen",
-    "userTab": "Benutzereinstellungen",
-    "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberflächeneinstellungen.",
     "uiSettingsDescription": "Wähle Sprache, Design und Bedienungshilfen.",
-    "settingsOverview": "Einstellungsübersicht"
+    "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberflächeneinstellungen.",
+    "userTab": "Benutzereinstellungen"
   },
   "sidebar": {
+    "aiChat": "KI-Chat",
     "areas": "Bereiche",
     "article": "Artikel",
     "categoriesAndFields": "Kategorien und Felder",
@@ -939,13 +985,5 @@
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
     "settings": "Einstellungen"
-  },
-  "inventorySwitcher": {
-    "create": "Inventar erstellen",
-    "createTitle": "Neues Inventar erstellen",
-    "createDescription": "Gib deinem Inventar einen Namen. Mitglieder kannst du später in den Inventareinstellungen einladen.",
-    "name": "Inventarname",
-    "creating": "Wird erstellt…",
-    "createError": "Inventar konnte nicht erstellt werden."
   }
 }

@@ -1,19 +1,23 @@
 {
-  "inventoryTags": {
-    "label": "Tags",
-    "addTags": "Add tags",
-    "editTags": "Edit tags",
-    "searchPlaceholder": "Search tags…",
-    "noResults": "No tags found.",
-    "removeTag": "Remove {{name}}"
-  },
   "accounts": {
     "logoutBtn": "Logout"
   },
   "actions": {
+    "cancel": "Cancel",
     "delete": "Delete",
-    "rename": "Rename",
-    "cancel": "Cancel"
+    "rename": "Rename"
+  },
+  "aiChat": {
+    "clear": "Clear chat",
+    "description": "Ask questions about your inventory and get help finding items.",
+    "disclaimer": "AI responses can be inaccurate. Review item details before making changes.",
+    "error": "Could not get a reply.",
+    "notConfigured": "AI Chat is not configured for this inventory. Choose an LLM provider in inventory settings.",
+    "placeholder": "Send message...",
+    "send": "Send message",
+    "thinking": "Thinking...",
+    "title": "AI Chat",
+    "welcome": "How can I help?"
   },
   "areas": {
     "areaName": "Area name",
@@ -104,55 +108,35 @@
     "title": "Areas"
   },
   "articleBarcodeImport": {
-    "existingCheckFailed": "Could not check whether this barcode is already stored.",
-    "manualTitle": "Barcode scanner or keyboard",
-    "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
     "alreadyStored": "Already in this inventory:",
     "category": "Category",
     "categoryHint": "Applies to every article you add in this scan session.",
+    "description": "Scan a product barcode to look it up and add it here",
     "enterName": "Enter a name to add it anyway.",
+    "existingCheckFailed": "Could not check whether this barcode is already stored.",
+    "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
+    "manualTitle": "Barcode scanner or keyboard",
     "name": "Article name",
     "namePlaceholder": "Name of the article",
     "noCategory": "No category",
     "noName": "The catalog has no name for this product.",
     "notFound": "No product was found for this barcode.",
     "options": {
-      "title": "Options",
-      "sharedCategory": "One category for all",
-      "sharedCategoryHint": "Off: pick a category for each scanned article.",
       "addWithoutCatalog": "Add unknown products",
       "addWithoutCatalogHint": "Products without a catalog entry or name can be added with a name you type in. Off: they only show an error.",
       "checkExisting": "Show existing articles",
       "checkExistingHint": "Shows which articles of this inventory already have the scanned barcode.",
-      "storedInBrowser": "These options are saved in this browser."
+      "sharedCategory": "One category for all",
+      "sharedCategoryHint": "Off: pick a category for each scanned article.",
+      "storedInBrowser": "These options are saved in this browser.",
+      "title": "Options"
     },
-    "description": "Scan a product barcode to look it up and add it here",
     "scannedArticles": "Scanned Articles"
-  },
-  "barcodeInput": {
-    "error": "Could not look up this code.",
-    "label": "Barcode",
-    "placeholder": "Scan or type a barcode",
-    "submit": "Look up"
   },
   "articles": {
     "page": {
+      "addGlobalField": "Add {{field}}",
       "areas": "Areas",
-      "barcodes": {
-        "title": "Barcodes",
-        "description": "EAN, UPC, ISBN or PZN from the product's packaging. Lets you find the article by scanning it.",
-        "add": "Add barcode",
-        "remove": "Remove barcode",
-        "kind": "Barcode type",
-        "value": "Barcode",
-        "kinds": {
-          "auto": "Detect type",
-          "ean": "EAN / UPC",
-          "isbn": "ISBN",
-          "pzn": "PZN",
-          "other": "Other"
-        }
-      },
       "attachments": {
         "add": "Add file",
         "addImages": "Add image",
@@ -166,6 +150,21 @@
         "uploading": "Uploading..."
       },
       "backToArea": "Back to area",
+      "barcodes": {
+        "add": "Add barcode",
+        "description": "EAN, UPC, ISBN or PZN from the product's packaging. Lets you find the article by scanning it.",
+        "kind": "Barcode type",
+        "kinds": {
+          "auto": "Detect type",
+          "ean": "EAN / UPC",
+          "isbn": "ISBN",
+          "other": "Other",
+          "pzn": "PZN"
+        },
+        "remove": "Remove barcode",
+        "title": "Barcodes",
+        "value": "Barcode"
+      },
       "confirmDelete": "Delete {{name}}?",
       "delete": "Delete",
       "errors": {
@@ -194,9 +193,7 @@
         "shelf": "Shelf",
         "stockTracking": "Stock tracking"
       },
-      "addGlobalField": "Add {{field}}",
       "globalFields": "Other fields",
-      "removeGlobalField": "Remove {{field}}",
       "headings": {
         "articleDetails": "Article Details",
         "general": "General",
@@ -207,6 +204,7 @@
       "noBox": "No box",
       "noCategory": "No category",
       "noShelf": "No shelf",
+      "removeGlobalField": "Remove {{field}}",
       "saveChanges": "Save changes",
       "saving": "Saving...",
       "stockFields": "Stock thresholds"
@@ -251,12 +249,18 @@
     "sso": {
       "button": "Sign in with single sign-on",
       "buttonWithProvider": "Sign in with {{provider}}",
+      "configError": "The sign-in options could not be loaded.",
       "divider": "or",
       "error": "Single sign-on failed. Please try again or contact your administrator.",
       "redirecting": "Redirecting to single sign-on...",
-      "configError": "The sign-in options could not be loaded.",
       "retry": "Try again"
     }
+  },
+  "barcodeInput": {
+    "error": "Could not look up this code.",
+    "label": "Barcode",
+    "placeholder": "Scan or type a barcode",
+    "submit": "Look up"
   },
   "boxes": {
     "articleCount_one": "{{count}} article",
@@ -369,6 +373,11 @@
     "viewAll": "View all",
     "viewCategories": "Categories"
   },
+  "errorPage": {
+    "back": "Back to the start page",
+    "message": "Something went wrong.",
+    "title": "Error"
+  },
   "inventory": {
     "categories": {
       "books": "Books and media",
@@ -376,6 +385,11 @@
       "electronics": "Electronics",
       "food": "Food",
       "medicine": "Medicine"
+    },
+    "displayOptions": {
+      "showStockCount": "Show stock count",
+      "showTags": "Show tags",
+      "title": "Display options"
     },
     "fields": {
       "author": "Author",
@@ -385,6 +399,7 @@
       "expiry": "Expiry date",
       "has_insurance": "Has insurance",
       "isbn": "ISBN",
+      "manufacturer": "Manufacturer",
       "minimum_quantity": "Minimum quantity",
       "pages": "Pages",
       "prescription_required": "Prescription required",
@@ -395,20 +410,30 @@
       "serial_number": "Serial number",
       "size": "Size",
       "stock_level": "Inventory level",
-      "warranty_months": "Warranty period in months",
-      "manufacturer": "Manufacturer"
+      "warranty_months": "Warranty period in months"
     },
     "view": {
+      "compact": "Compact",
       "grid": "Grid view",
       "label": "Inventory layout",
-      "list": "List view",
-      "compact": "Compact"
-    },
-    "displayOptions": {
-      "title": "Display options",
-      "showTags": "Show tags",
-      "showStockCount": "Show stock count"
+      "list": "List view"
     }
+  },
+  "inventorySwitcher": {
+    "create": "Create inventory",
+    "createDescription": "Give your inventory a name. You can invite members later in inventory settings.",
+    "createError": "Could not create inventory.",
+    "createTitle": "Create a new inventory",
+    "creating": "Creating…",
+    "name": "Inventory name"
+  },
+  "inventoryTags": {
+    "addTags": "Add tags",
+    "editTags": "Edit tags",
+    "label": "Tags",
+    "noResults": "No tags found.",
+    "removeTag": "Remove {{name}}",
+    "searchPlaceholder": "Search tags…"
   },
   "loans": {
     "article": "Articles",
@@ -441,66 +466,36 @@
     "title": "Loans",
     "unknownItem": "Inventory item"
   },
-  "publicpage": {
-    "card": {
-      "title": "Public contact page",
-      "enable": "Show contact page when scanned",
-      "enableHint": "Anyone who scans the QR code without signing in sees a page with the details you enable below.",
-      "showName": "Show the name",
-      "showPhoto": "Show the photo",
-      "allowContact": "Allow visitors to send a message",
-      "note": "Note for visitors",
-      "notePlaceholder": "For example how to return it, who to ask or a reward",
-      "saveNote": "Save note"
-    },
-    "view": {
-      "title": "Details",
-      "photo": "Photo",
-      "description": "Send the owner a message. They are notified in OpenInvento and do not see who you are unless you tell them.",
-      "message": "Message",
-      "messagePlaceholder": "For example where you found it",
-      "contact": "How can the owner reach you? (optional)",
-      "contactHint": "For example a phone number or email address. Only the members of the inventory see it.",
-      "send": "Send to owner",
-      "sent": "Thank you! The owner has been notified.",
-      "error": "The message could not be sent."
-    }
-  },
   "manageCodes": {
-    "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",
-    "clearSelection": "Clear selection",
-    "errorCorrection": "Error correction",
-    "errorCorrections": {
-      "L": "Low (smaller code, less tolerant of damage)",
-      "M": "Medium (recommended)"
-    },
-    "identifierPrintedHint": "Labels printed with the identifier keep the old one and stop opening this entry until you print them again. Labels with a label code keep working.",
-    "content": "Content",
-    "contents": {
-      "label_code": "Label code (recommended)",
-      "identifier": "Identifier"
-    },
-    "labelCodeHint": "A fixed code that keeps working when the identifier changes or the entry moves. Printed as {{grouping}}.",
-    "identifierHint": "Labels with the identifier stop working when it changes.",
     "advanced": "Advanced",
-    "grouping": "Grouping",
-    "defaultGrouping": "Inventory default ({{grouping}})",
-    "groupingHint": "Applies to this print only, for example to suit the label size. Scans are not affected.",
     "changeDefaultGrouping": "Change default",
+    "clearSelection": "Clear selection",
     "codeType": "Code type",
     "codeTypes": {
       "barcode": "Barcode",
       "qr": "QR code"
     },
+    "content": "Content",
+    "contents": {
+      "identifier": "Identifier",
+      "label_code": "Label code (recommended)"
+    },
+    "defaultGrouping": "Inventory default ({{grouping}})",
     "description": "Select inventory items to print QR codes and barcodes.",
+    "downloadLabels": "Download labels",
+    "errorCorrection": "Error correction",
+    "errorCorrections": {
+      "L": "Low (smaller code, less tolerant of damage)",
+      "M": "Medium (recommended)"
+    },
     "errors": {
       "generate": "Unable to generate the codes.",
+      "invalid_parameter": "The request has an invalid option.",
+      "label": "Unable to create the labels.",
+      "label_name_unprintable": "The name has characters the label font can't draw: {{characters}}",
       "load": "Unable to load inventory items.",
       "selectItem": "Select at least one item first.",
-      "label": "Unable to create the labels.",
-      "tooManyLabels": "At most {{max}} labels at once. {{count}} items are selected.",
-      "label_name_unprintable": "The name has characters the label font can't draw: {{characters}}",
-      "invalid_parameter": "The request has an invalid option."
+      "tooManyLabels": "At most {{max}} labels at once. {{count}} items are selected."
     },
     "externalScanner": {
       "close": "Close scanner",
@@ -510,7 +505,34 @@
       "ready": "Scan with a barcode scanner in keyboard mode, or type a code and press Enter.",
       "title": "External barcode scanner"
     },
+    "grouping": "Grouping",
+    "groupingHint": "Applies to this print only, for example to suit the label size. Scans are not affected.",
+    "identifierHint": "Labels with the identifier stop working when it changes.",
+    "identifierPrintedHint": "Labels printed with the identifier keep the old one and stop opening this entry until you print them again. Labels with a label code keep working.",
     "inventoryItems": "Inventory Items",
+    "labelCodeHint": "A fixed code that keeps working when the identifier changes or the entry moves. Printed as {{grouping}}.",
+    "labelDetails": "{{length}} mm long · error correction {{level}}",
+    "labelHint": "The image has the printer's {{dpi}} dpi. Print it at 100 % on {{width}} mm tape, for example with the printer's own software.",
+    "labelLayout": "Label layout",
+    "labelLayouts": {
+      "compact": {
+        "description": "Smaller QR code, code below it",
+        "name": "Compact"
+      },
+      "large": {
+        "description": "QR code across the full tape width, code turned beside it",
+        "name": "Large code"
+      },
+      "narrow": {
+        "description": "QR code across the tape, code upright beside it in two lines",
+        "name": "Side by side"
+      }
+    },
+    "labelMedia": "Tape",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelPreview": "Preview of {{identifier}}",
+    "labelPreviewEmpty": "Select an item to see a preview.",
+    "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
     "layout": "Layout",
     "loading": "Loading inventory items...",
     "matches": {
@@ -518,10 +540,25 @@
       "description": "The same product can be stored in several places. Pick the one you mean.",
       "title": "{{count}} items have this barcode"
     },
+    "nameWarningBody_one": "The label font can't draw all characters of {{count}} selected entry. Its name is left out of the sheet, the code is still printed.",
+    "nameWarningBody_other": "The label font can't draw all characters of {{count}} selected entries. Their names are left out of the sheet, the codes are still printed.",
+    "nameWarningCancel": "Cancel",
+    "nameWarningContinue": "Continue",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "and {{count}} more",
+    "nameWarningTitle": "Some names can't be printed",
     "noItems": "No inventory items found.",
     "options": "Code options",
+    "output": "Output",
+    "outputs": {
+      "sheet": "Sheet of labels (PDF)",
+      "tape": "Label for label printers (PNG)"
+    },
     "paperSize": "Paper size",
     "print": "Print codes",
+    "printName": "Print the entry's name",
+    "printNameHint": "The label gets longer for the name, up to two lines.",
+    "printNameSheetHint": "The name is printed above the code, in the label font, and shortened with … if it doesn't fit. A name with characters the font can't draw is left out.",
     "scan": "Scan a code",
     "searchPlaceholder": "Search items",
     "selectAll": "Select all",
@@ -533,58 +570,29 @@
       "box": "Box",
       "shelf": "Shelf"
     },
-    "useExternalBarcodeScanner": "External Barcode Scanner",
-    "output": "Output",
-    "outputs": {
-      "sheet": "Sheet of labels (PDF)",
-      "tape": "Label for label printers (PNG)"
-    },
-    "labelMedia": "Tape",
-    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
-    "labelLayout": "Label layout",
-    "labelLayouts": {
-      "large": {
-        "name": "Large code",
-        "description": "QR code across the full tape width, code turned beside it"
-      },
-      "compact": {
-        "name": "Compact",
-        "description": "Smaller QR code, code below it"
-      },
-      "narrow": {
-        "name": "Side by side",
-        "description": "QR code across the tape, code upright beside it in two lines"
-      }
-    },
-    "labelDetails": "{{length}} mm long · error correction {{level}}",
-    "labelPreview": "Preview of {{identifier}}",
-    "labelPreviewEmpty": "Select an item to see a preview.",
-    "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
-    "printName": "Print the entry's name",
-    "printNameHint": "The label gets longer for the name, up to two lines.",
-    "printNameSheetHint": "The name is printed above the code, in the label font, and shortened with … if it doesn't fit. A name with characters the font can't draw is left out.",
-    "nameWarningTitle": "Some names can't be printed",
-    "nameWarningBody_one": "The label font can't draw all characters of {{count}} selected entry. Its name is left out of the sheet, the code is still printed.",
-    "nameWarningBody_other": "The label font can't draw all characters of {{count}} selected entries. Their names are left out of the sheet, the codes are still printed.",
-    "nameWarningEntry": "{{name}}: {{characters}}",
-    "nameWarningMore": "and {{count}} more",
-    "nameWarningContinue": "Continue",
-    "nameWarningCancel": "Cancel",
-    "labelHint": "The image has the printer's {{dpi}} dpi. Print it at 100 % on {{width}} mm tape, for example with the printer's own software.",
-    "downloadLabels": "Download labels"
+    "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",
+    "useExternalBarcodeScanner": "External Barcode Scanner"
   },
   "modules": {
+    "ai_assistant": {
+      "description": "Provides an inventory assistant chat powered by a configured LLM.",
+      "name": "AI assistant"
+    },
     "loans": {
-      "name": "Loans",
-      "description": "Records which articles and boxes are lent out and when they are due back."
+      "description": "Records which articles and boxes are lent out and when they are due back.",
+      "name": "Loans"
+    },
+    "mcp": {
+      "description": "Enables Model Context Protocol integrations for this inventory.",
+      "name": "MCP"
     },
     "metrics": {
-      "name": "Prometheus metrics",
-      "description": "Provides counts of inventories, entries, members and users for Prometheus at /api/metrics/. Scrapers sign in with an API key."
+      "description": "Provides counts of inventories, entries, members and users for Prometheus at /api/metrics/. Scrapers sign in with an API key.",
+      "name": "Prometheus metrics"
     },
     "publicpage": {
-      "name": "Public page",
-      "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item."
+      "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
+      "name": "Public page"
     }
   },
   "navActions": {
@@ -619,12 +627,36 @@
     "noneConfigured": "No provider configured. Add a provider in inventory settings.",
     "noneSelected": "No provider selected."
   },
+  "publicpage": {
+    "card": {
+      "allowContact": "Allow visitors to send a message",
+      "enable": "Show contact page when scanned",
+      "enableHint": "Anyone who scans the QR code without signing in sees a page with the details you enable below.",
+      "note": "Note for visitors",
+      "notePlaceholder": "For example how to return it, who to ask or a reward",
+      "saveNote": "Save note",
+      "showName": "Show the name",
+      "showPhoto": "Show the photo",
+      "title": "Public contact page"
+    },
+    "view": {
+      "contact": "How can the owner reach you? (optional)",
+      "contactHint": "For example a phone number or email address. Only the members of the inventory see it.",
+      "description": "Send the owner a message. They are notified in OpenInvento and do not see who you are unless you tell them.",
+      "error": "The message could not be sent.",
+      "message": "Message",
+      "messagePlaceholder": "For example where you found it",
+      "photo": "Photo",
+      "send": "Send to owner",
+      "sent": "Thank you! The owner has been notified.",
+      "title": "Details"
+    }
+  },
   "quickActions": {
     "barcodeImport": "Import articles from barcode",
     "close": "Close quick actions",
     "createArticle": "Create article",
     "createArticleFromBarcode": "Create article from barcode",
-    "title": "Create an article",
     "magicComingSoonMessage": "AI powered article import is coming soon.",
     "magicImport": "Magic article import",
     "magicImportPage": {
@@ -659,12 +691,8 @@
       "selectedPhoto": "Selected photo",
       "takePhoto": "Take a photo"
     },
-    "open": "Open quick actions"
-  },
-  "errorPage": {
-    "back": "Back to the start page",
-    "message": "Something went wrong.",
-    "title": "Error"
+    "open": "Open quick actions",
+    "title": "Create an article"
   },
   "save": "Save",
   "saving": "Saving",
@@ -731,28 +759,27 @@
       "downloadBackup": "Download backup",
       "editUser": "Edit user",
       "email": "Email",
-      "enableQrCodesIncludeUrl": "Enable URLs in QR codes",
       "enableEmailLogin": "Enable email login",
+      "enableQrCodesIncludeUrl": "Enable URLs in QR codes",
+      "generalSettings": "General settings",
+      "generalSettingsDescription": "Email login and URLs in QR codes.",
       "loadUsersError": "Could not load users.",
       "loadingUsers": "Loading users...",
+      "maintenance": "Maintenance",
+      "maintenanceDescription": "Back up this instance or check for updates.",
       "member": "Member",
       "modules": {
         "description": "Choose which optional modules are available in this instance",
         "noAvailableModules": "No optional modules are installed.",
+        "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",
         "title": "Modules",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
           "page": "Adds its own page to the sidebar.",
-          "public-page": "Makes pages or data available to people who are not signed in."
-        },
-        "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?"
+          "public-page": "Makes pages or data available to people who are not signed in.",
+          "setting-page": "Adds a settings page for each inventory."
+        }
       },
-      "generalSettings": "General settings",
-      "generalSettingsDescription": "Email login and URLs in QR codes.",
-      "maintenance": "Maintenance",
-      "maintenanceDescription": "Back up this instance or check for updates.",
-      "userManagementDescription": "Create, edit, and remove user accounts.",
-      "settingsDescription": "Manage instance-wide settings, modules, maintenance, and users.",
       "name": "Name",
       "newUser": "New user",
       "noEmail": "No email address",
@@ -763,7 +790,9 @@
       "role": "Role",
       "saveUser": "Save user",
       "saveUserError": "Could not save user.",
+      "settingsDescription": "Manage instance-wide settings, modules, maintenance, and users.",
       "userManagement": "User Management",
+      "userManagementDescription": "Create, edit, and remove user accounts.",
       "username": "Username",
       "version": {
         "checkButton": "Check for updates",
@@ -778,8 +807,6 @@
       }
     },
     "adminTab": "Admin settings (instance)",
-    "qrCodesIncludeUrl": "URLs in QR codes",
-    "qrCodesIncludeUrlDescription": "QR codes contain a link to the entry, so any camera app can open it. They use SCAN_BASE_URL if set, otherwise APP_URL. Without either, they contain only the code chosen when printing (label code or identifier). Barcodes never contain a link, only that code.",
     "allowEmailLogin": "Allow email address login",
     "allowEmailLoginDescription": "When enabled, users can sign in with their email address in addition to their username.",
     "apiKeys": {
@@ -789,11 +816,11 @@
       "createdOnce": "Copy this key now. It will not be shown again.",
       "creating": "Creating...",
       "description": "Use a key to access your inventory through the API. Keys have the same access as your account.",
-      "menuDescription": "Manage API keys.",
       "dismiss": "Dismiss",
       "empty": "No API keys yet.",
       "loadError": "Could not load API keys.",
       "loading": "Loading API keys...",
+      "menuDescription": "Manage API keys.",
       "nameLabel": "API key name",
       "namePlaceholder": "Key name",
       "prefix": "Key prefix: {{prefix}}",
@@ -812,8 +839,20 @@
     "instanceSettingsSaveError": "Could not save instance settings.",
     "inventory": {
       "addMember": "Add person",
+      "ai": {
+        "addProvider": "Add an LLM provider in Third-party providers to enable chat.",
+        "chooseProvider": "Choose a configured LLM",
+        "description": "Configure an LLM for an inventory assistant chat.",
+        "enable": "Enable AI Chat",
+        "enableDescription": "Show AI Chat in the inventory sidebar.",
+        "menuDescription": "Enable and configure AI chat.",
+        "provider": "LLM provider",
+        "title": "AI assistant"
+      },
       "copyInventoryId": "Copy inventory ID",
+      "dangerMenuDescription": "Delete this inventory and its contents.",
       "dangerZone": "Danger zone",
+      "dataMenuDescription": "Import or export inventory records.",
       "deleteConfirm": "Delete {{name}}? All inventory contents will be permanently deleted.",
       "deleteError": "Could not delete inventory.",
       "deleteInventory": "Delete inventory",
@@ -824,63 +863,50 @@
       "exportError": "Could not export this inventory.",
       "exportTitle": "Export inventory data",
       "exporting": "Preparing CSV...",
-      "importTitle": "Import inventory data",
-      "importDescription": "Import a complete inventory tree from HomeBox. Imported entries are added to this inventory.",
-      "importSource": "Import source",
-      "homeboxUrl": "HomeBox URL",
-      "homeboxToken": "HomeBox API token",
-      "importConfirm": "Import all entries from HomeBox into this inventory? Existing entries will not be changed.",
-      "importAction": "Import",
-      "importing": "Importing...",
-      "importError": "Could not import this inventory.",
-      "importSuccess": "Imported {{count}} entries.",
-      "manageInventoryData": "Manage inventory data",
-      "settingsOverview": "Inventory settings",
-      "generalMenuDescription": "Inventory name and ID.",
-      "dataMenuDescription": "Import or export inventory records.",
-      "tags": {
-        "title": "Manage tags",
-        "description": "Create and manage tags for this inventory.",
-        "menuDescription": "Create colored tags and organize inventory entries.",
-        "nameLabel": "Tag name",
-        "namePlaceholder": "Tag name",
-        "colorLabel": "Tag color",
-        "randomColor": "Random color",
-        "create": "Create tag",
-        "save": "Save tag",
-        "edit": "Edit",
-        "delete": "Delete",
-        "deleteConfirm": "Delete this tag? Entries will keep all their other tags.",
-        "empty": "No tags yet. Create one to get started."
-      },
-      "membersMenuDescription": "Manage who can access this inventory.",
-      "dangerMenuDescription": "Delete this inventory and its contents.",
-      "sectionNotFound": "This settings page could not be found.",
       "general": "General",
+      "generalMenuDescription": "Inventory name and ID.",
+      "homeboxToken": "HomeBox API token",
+      "homeboxUrl": "HomeBox URL",
+      "importAction": "Import",
+      "importConfirm": "Import all entries from HomeBox into this inventory? Existing entries will not be changed.",
+      "importDescription": "Import a complete inventory tree from HomeBox. Imported entries are added to this inventory.",
+      "importError": "Could not import this inventory.",
+      "importSource": "Import source",
+      "importSuccess": "Imported {{count}} entries.",
+      "importTitle": "Import inventory data",
+      "importing": "Importing...",
       "inventoryId": "Inventory ID",
       "invitesDisabled": "Adding people is disabled for this instance.",
       "labelCodes": {
-        "title": "Label codes",
-        "menuDescription": "Set the default format for printed label codes.",
         "description": "Label codes are created when an entry is first printed with one and never change. Choose how they are grouped in the text on labels by default; each print can override it. Scanning is not affected.",
         "grouping": "Default grouping",
-        "saveError": "Could not save the grouping."
+        "menuDescription": "Set the default format for printed label codes.",
+        "saveError": "Could not save the grouping.",
+        "title": "Label codes"
       },
       "loadError": "Could not load inventory settings.",
       "loading": "Loading inventory settings...",
+      "manageInventoryData": "Manage inventory data",
       "managedBySso": "Members of this inventory are managed by single sign-on. They change when someone joins or leaves the group at the identity provider and logs in again. Members who do not log in through single sign-on can be removed here.",
+      "mcp": {
+        "description": "Configure Model Context Protocol access for this inventory.",
+        "enable": "Enable MCP",
+        "enableDescription": "Allow MCP integrations to work with this inventory.",
+        "title": "MCP"
+      },
       "members": "Shared with",
+      "membersMenuDescription": "Manage who can access this inventory.",
       "name": "Name",
       "noMembers": "No members found.",
       "providers": {
         "addKey": "Add key",
         "addProvider": "Add provider",
         "configurationLabel": "Provider configuration",
-        "menuDescription": "Configure external services for this inventory.",
         "description": "Configure external services for this inventory. Required credentials are stored securely.",
         "keyLabel": "API key",
         "keyPlaceholder": "API key",
         "keySaved": "API key saved",
+        "menuDescription": "Configure external services for this inventory.",
         "modelLabel": "Model",
         "modelPlaceholder": "Model, e.g. llava",
         "nameLabel": "Provider name",
@@ -901,7 +927,24 @@
       "removeMember": "Remove person",
       "removeMemberConfirm": "Remove {{name}} from this inventory?",
       "saveError": "Could not update inventory members.",
+      "sectionNotFound": "This settings page could not be found.",
       "selectPerson": "Select a person",
+      "settingsOverview": "Inventory settings",
+      "tags": {
+        "colorLabel": "Tag color",
+        "create": "Create tag",
+        "delete": "Delete",
+        "deleteConfirm": "Delete this tag? Entries will keep all their other tags.",
+        "description": "Create and manage tags for this inventory.",
+        "edit": "Edit",
+        "empty": "No tags yet. Create one to get started.",
+        "menuDescription": "Create colored tags and organize inventory entries.",
+        "nameLabel": "Tag name",
+        "namePlaceholder": "Tag name",
+        "randomColor": "Random color",
+        "save": "Save tag",
+        "title": "Manage tags"
+      },
       "title": "Inventory Settings"
     },
     "language": {
@@ -912,8 +955,8 @@
     "mobileZoomTitle": "Mobile zoom",
     "personalAccount": "Personal account",
     "personalAccountDescription": "Update your username, display name, or password.",
-    "userSettingsDescription": "Manage your account, API access, and interface preferences.",
-    "uiSettingsDescription": "Choose your language, theme, and accessibility preferences.",
+    "qrCodesIncludeUrl": "URLs in QR codes",
+    "qrCodesIncludeUrlDescription": "QR codes contain a link to the entry, so any camera app can open it. They use SCAN_BASE_URL if set, otherwise APP_URL. Without either, they contain only the code chosen when printing (label code or identifier). Barcodes never contain a link, only that code.",
     "settingsOverview": "Settings overview",
     "tabsLabel": "Settings sections",
     "themeDark": "Dark",
@@ -922,9 +965,12 @@
     "themePlaceholder": "Select theme",
     "themeSystem": "System",
     "title": "Settings",
+    "uiSettingsDescription": "Choose your language, theme, and accessibility preferences.",
+    "userSettingsDescription": "Manage your account, API access, and interface preferences.",
     "userTab": "User settings"
   },
   "sidebar": {
+    "aiChat": "AI Chat",
     "areas": "Areas",
     "article": "Article",
     "categoriesAndFields": "Categories and Fields",
@@ -939,13 +985,5 @@
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
     "settings": "Settings"
-  },
-  "inventorySwitcher": {
-    "create": "Create inventory",
-    "createTitle": "Create a new inventory",
-    "createDescription": "Give your inventory a name. You can invite members later in inventory settings.",
-    "name": "Inventory name",
-    "creating": "Creating…",
-    "createError": "Could not create inventory."
   }
 }

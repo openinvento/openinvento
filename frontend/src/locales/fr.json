@@ -574,6 +574,8 @@
     "downloadLabels": "Télécharger les étiquettes"
   },
   "modules": {
+    "ai_assistant": { "name": "Assistant IA", "description": "Fournit un chat d’inventaire alimenté par un LLM configuré." },
+    "mcp": { "name": "MCP", "description": "Active les intégrations Model Context Protocol pour cet inventaire." },
     "loans": {
       "name": "Prêts",
       "description": "Enregistre les articles et les boîtes prêtés et la date à laquelle ils doivent revenir."
@@ -743,6 +745,7 @@
         "uses": {
           "entry-card": "Affiche une carte sur les pages des entrées.",
           "page": "Ajoute sa propre page à la barre latérale.",
+          "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
@@ -854,6 +857,8 @@
         "empty": "Aucune étiquette. Créez-en une pour commencer."
       },
       "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
+      "ai": { "title": "Assistant IA", "description": "Configurez un chat LLM pour cet inventaire.", "menuDescription": "Activer et configurer le chat IA.", "enable": "Activer le chat IA", "enableDescription": "Afficher le chat IA dans la barre latérale.", "provider": "Fournisseur LLM", "chooseProvider": "Choisir un LLM configuré", "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat." },
+      "mcp": { "title": "MCP", "description": "Configurez l’accès Model Context Protocol pour cet inventaire.", "enable": "Activer MCP", "enableDescription": "Autoriser les intégrations MCP à accéder à cet inventaire." },
       "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
       "sectionNotFound": "Cette page de paramètres est introuvable.",
       "general": "Général",
@@ -924,7 +929,9 @@
     "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
     "settingsOverview": "Aperçu des paramètres"
   },
+  "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
   "sidebar": {
+    "aiChat": "Chat IA",
     "areas": "Zones",
     "article": "Article",
     "categoriesAndFields": "Catégories et champs",

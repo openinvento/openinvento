@@ -3,7 +3,7 @@ import { fetchData } from "./base"
 const MODULES_CHANGED_EVENT = "openinvento:modules-changed"
 
 /** The extension points a module lists under "uses" in its module.json (backend/modules/manifest.py). */
-export type ModuleUse = "entry-card" | "page" | "public-page"
+export type ModuleUse = "entry-card" | "page" | "setting-page" | "public-page"
 
 type EnabledModules = { modules: string[]; uses: Record<string, ModuleUse[]> }
 
