@@ -11,25 +11,42 @@ import { aiAssistantApi, type AIAssistantEntry, type LLMChatMessage, type AIAssi
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 
 type ChatMessage = LLMChatMessage & { entries?: AIAssistantEntry[] }
+type AssistantSettingsState = {
+  inventoryUuid: string
+  settings: AIAssistantSettingsData | null
+}
 
 export default function AIChatPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { selectedInventory } = useSelectedInventory()
-  const [assistantSettings, setAssistantSettings] = useState<AIAssistantSettingsData | null>(null)
+  const [assistantSettingsState, setAssistantSettingsState] = useState<AssistantSettingsState | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
   const [error, setError] = useState("")
+  const selectedInventoryUuid = selectedInventory?.uuid
 
   useEffect(() => {
-    setAssistantSettings(null)
-    if (selectedInventory) {
-      void aiAssistantApi.getSettings(selectedInventory.uuid)
-        .then(setAssistantSettings)
-        .catch(() => setAssistantSettings(null))
+    if (!selectedInventoryUuid) return
+
+    let active = true
+    void aiAssistantApi.getSettings(selectedInventoryUuid)
+      .then((settings) => {
+        if (active) setAssistantSettingsState({ inventoryUuid: selectedInventoryUuid, settings })
+      })
+      .catch(() => {
+        if (active) setAssistantSettingsState({ inventoryUuid: selectedInventoryUuid, settings: null })
+      })
+
+    return () => {
+      active = false
     }
-  }, [selectedInventory?.uuid])
+  }, [selectedInventoryUuid])
+
+  const assistantSettings = assistantSettingsState?.inventoryUuid === selectedInventoryUuid
+    ? assistantSettingsState?.settings
+    : null
 
   async function sendMessage() {
     const text = draft.trim()
