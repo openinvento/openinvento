@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings=0",
     "i18n:check": "node scripts/check-translations.js",
+    "test": "node --test scripts/*.test.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
     "sso-login:test": "node --test scripts/sso-login.test.js",
     "preview": "vite preview",
