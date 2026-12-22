@@ -47,6 +47,11 @@ own permission class goes next to one of them). Views that override
 `get_permissions()` and plain Django views count as anonymous, because the
 check can't follow them.
 
+Views that may be opened without signing in must not send stored photos as they
+are, because a photo can hold the coordinates of where it was taken. Use
+`public_image_response()` from `inventory/public_images.py`, which sends a copy
+without metadata.
+
 ## Django app
 
 Each enabled module must provide one `AppConfig` subclass in `apps.py`.
