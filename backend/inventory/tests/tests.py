@@ -189,8 +189,7 @@ class ArticleImageTests(TestCase):
 		image_data = io.BytesIO()
 		Image.new("RGB", (2, 2)).save(image_data, format="PNG")
 
-		with patch("inventory.models.MAX_IMAGE_PIXELS", 1):
-			with self.assertRaises(ValidationError):
+		with patch("inventory.models.MAX_IMAGE_PIXELS", 1), self.assertRaises(ValidationError):
 				Article.objects.create(
 					name="Oversized image",
 					inventory=self.inventory,
