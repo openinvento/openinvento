@@ -122,7 +122,10 @@ class PublicPageViewTests(PublicPageTestCase):
                 with Image.open(io.BytesIO(response.content)) as image:
                     self.assertEqual(dict(image.getexif()), {})
         with self.backpack.image.open("rb") as stored:
-            self.assertEqual(stored.read(), photo.getvalue())
+            self.assertNotIn(b"SECRET", stored.read())
+        with self.backpack.image.open("rb") as stored:
+            with Image.open(stored) as image:
+                self.assertEqual(dict(image.getexif()), {})
 
     def test_unknown_and_not_opted_in_entries_get_the_same_404(self):
         foreign = Inventory.objects.create(name="Foreign", identifier="OTHER")

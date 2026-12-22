@@ -95,12 +95,13 @@ class ArticleImageTests(TestCase):
 			{
 				"type": "article",
 				"name": "Uploaded article",
+				"identifier": "UPLOADED1",
 				"inventory": str(self.inventory.uuid),
 				"image": SimpleUploadedFile("../unsafe.png", ONE_PIXEL_PNG, content_type="image/png"),
 			},
 		)
 
-		self.assertEqual(response.status_code, 201)
+		self.assertEqual(response.status_code, 201, response.content)
 		article = Article.objects.get(name="Uploaded article")
 		self.assertTrue(article.image.name.startswith("articles/"))
 		self.assertNotIn("unsafe", article.image.name)

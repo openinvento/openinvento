@@ -52,6 +52,9 @@ def validate_file_size(value):
         )
 
 def validate_pure_image(image_file):
+    reopened = getattr(image_file, "closed", False) or getattr(getattr(image_file, "file", None), "closed", False)
+    if reopened:
+        image_file.open("rb")
     image_file.seek(0)
     try:
         with Image.open(image_file) as img:
@@ -62,6 +65,8 @@ def validate_pure_image(image_file):
         raise ValidationError("Invalid image file.")
     finally:
         image_file.seek(0)
+        if reopened:
+            image_file.close()
 
 def validate_attachment_content(value):
     ext = os.path.splitext(value.name)[1].lower()
@@ -80,6 +85,7 @@ def strip_image_metadata(image_file):
             image = image.convert("RGB")
         elif image_format == "PNG":
             image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
+        image.info = {}
         output = BytesIO()
         image.save(output, format=image_format)
     image_file.seek(0)
@@ -220,7 +226,8 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
-        if self.image and (self._state.adding or self.image.name != type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first()):
+        stored_image = type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first() if self.pk else None
+        if self.image and self.image.name != stored_image:
             self.image = strip_image_metadata(self.image)
         # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another
         # category keeps the identifier, because it may already be printed on labels.
