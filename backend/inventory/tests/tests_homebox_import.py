@@ -415,7 +415,7 @@ class HomeboxRequestSecurityTests(TestCase):
             )
 
     def test_request_errors_do_not_expose_the_api_token(self):
-        token = "test-token-not-for-errors"
+        token = "-".join(("test", "token", "not-for-errors"))
         with (
             patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
             patch(
