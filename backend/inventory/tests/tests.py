@@ -1,4 +1,5 @@
 import base64
+import io
 import tempfile
 from datetime import timedelta
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.test.client import MULTIPART_CONTENT, encode_multipart
 from django.utils import timezone
+from PIL import Image
 from reportlab.graphics.barcode import createBarcodeDrawing
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from rest_framework.test import APIClient
@@ -57,6 +59,16 @@ ONE_PIXEL_PNG = base64.b64decode(
 )
 
 
+def jpeg_with_gps_metadata():
+	image = Image.new("RGB", (12, 8), "red")
+	exif = Image.Exif()
+	exif[0x010E] = "PRIVATE description"
+	exif.get_ifd(0x8825).update({1: "N", 2: (12.0, 34.0, 56.0), 3: "E", 4: (65.0, 43.0, 21.0)})
+	output = io.BytesIO()
+	image.save(output, format="JPEG", exif=exif, comment=b"PRIVATE comment")
+	return output.getvalue()
+
+
 class ArticleImageTests(TestCase):
 	def setUp(self):
 		self.media_directory = tempfile.TemporaryDirectory()
@@ -92,6 +104,10 @@ class ArticleImageTests(TestCase):
 		article = Article.objects.get(name="Uploaded article")
 		self.assertTrue(article.image.name.startswith("articles/"))
 		self.assertNotIn("unsafe", article.image.name)
+		with article.image.open("rb") as stored:
+			clean_image = Image.open(stored)
+			self.assertEqual(dict(clean_image.getexif()), {})
+			self.assertNotIn(b"PRIVATE", stored.read())
 
 		media_response = self.client.get(f"/media/{article.image.name}")
 		self.assertEqual(media_response.status_code, 200)
@@ -130,6 +146,35 @@ class ArticleImageTests(TestCase):
 		article.refresh_from_db()
 		self.assertTrue(article.image.name.startswith("articles/"))
 		self.assertEqual(response.json()["image"], f"/media/{article.image.name}")
+
+	def test_existing_image_is_not_reencoded_on_unrelated_save(self):
+		article = Article.objects.create(
+			name="Image stays unchanged",
+			inventory=self.inventory,
+			image=SimpleUploadedFile("photo.jpg", jpeg_with_gps_metadata(), content_type="image/jpeg"),
+		)
+		article.image.open("rb")
+		before = article.image.read()
+		article.image.close()
+
+		article.name = "Updated name"
+		article.save()
+
+		with article.image.storage.open(article.image.name, "rb") as stored:
+			self.assertEqual(stored.read(), before)
+
+	def test_image_attachment_metadata_is_removed(self):
+		article = Article.objects.create(name="Attachment owner", inventory=self.inventory)
+		attachment = ArticleAttachment.objects.create(
+			entry=article,
+			original_name="photo.jpg",
+			file=SimpleUploadedFile("photo.jpg", jpeg_with_gps_metadata(), content_type="image/jpeg"),
+		)
+
+		with attachment.file.open("rb") as stored:
+			content = stored.read()
+		self.assertNotIn(b"PRIVATE", content)
+		self.assertEqual(dict(Image.open(io.BytesIO(content)).getexif()), {})
 
 
 class InventoryIsolationTests(TestCase):

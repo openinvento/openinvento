@@ -220,7 +220,7 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
-        if self.image and self.image._file is not None:
+        if self.image and (self._state.adding or self.image.name != type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first()):
             self.image = strip_image_metadata(self.image)
         # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another
         # category keeps the identifier, because it may already be printed on labels.
@@ -299,7 +299,8 @@ class ArticleAttachment(models.Model):
         return self.original_name
 
     def save(self, *args, **kwargs):
-        if self.file and self.file._file is not None and os.path.splitext(self.file.name)[1].lower() in {".jpg", ".jpeg", ".png"}:
+        stored_name = type(self).objects.filter(pk=self.pk).values_list("file", flat=True).first() if self.pk else None
+        if self.file and self.file.name != stored_name and os.path.splitext(self.file.name)[1].lower() in {".jpg", ".jpeg", ".png"}:
             self.file = strip_image_metadata(self.file)
         super().save(*args, **kwargs)
 
