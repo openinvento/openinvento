@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
+    api_key_scope = "write"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def create(self, request):
@@ -114,6 +115,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
 
 
 class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "admin"
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):

@@ -9,8 +9,8 @@ The scopes are ordered. A higher scope includes the lower ones.
 | Scope | Allows |
 | --- | --- |
 | `read` | Safe requests (`GET`, `HEAD`, `OPTIONS`) on the views that accept keys. It also covers the `POST` requests that only look something up or render a document: code lookup, PDF rendering, label printer images and barcode lookup. |
-| `write` | Everything in `read`, creating an inventory, and creating, changing and deleting entries, categories, category fields, tags, attachments, public page settings and provider settings, lending and returning entries, and marking notifications as read. It also covers the inventory import and the image import. |
-| `admin` | Everything in `write`, and listing, adding and removing members of an inventory, and reading, renaming and deleting an inventory. |
+| `write` | Everything in `read`, creating an inventory, and creating, changing and deleting entries, categories, category fields, tags, attachments, public page settings and provider settings, lending and returning entries, and marking notifications as read. It also covers the inventory import, the image import and the AI chat, which can change entries. |
+| `admin` | Everything in `write`, listing, adding and removing members of an inventory, reading, renaming and deleting an inventory, and managing the AI assistant settings, the MCP settings and the MCP access tokens of an inventory. |
 
 Key management, user management, instance settings, the instance backup and the version check never accept keys. They need a session, whatever the scope.
 
@@ -20,6 +20,7 @@ A scope only applies to requests with a key. Sessions are not restricted. A key 
 
 - **Three fixed levels.** A user chooses between look, work and manage. A free list of rights would be harder to explain and to test.
 - **Members need `admin`.** A key that can add a member gives an attacker access that survives the revocation of the key. The member list also shows the e-mail addresses of all users on the instance, so even reading it needs `admin`.
+- **MCP access tokens need `admin`.** A token is a credential of its own, so one created with a leaked key would keep working after the key is revoked.
 - **Existing keys became `write`.** That is exactly what they could do before, so no script breaks. The provider settings stay in `write`, although they hold secrets. This is a known risk and a candidate for a later change with a notice.
 - **A key created without a scope gets `write`.** This keeps scripts that create keys working. The settings page selects `read` first.
 - **A view without a declaration needs `admin`.** A forgotten declaration closes a function instead of opening it.
