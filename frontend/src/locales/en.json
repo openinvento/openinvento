@@ -19,6 +19,17 @@
     "title": "AI Chat",
     "welcome": "How can I help?"
   },
+  "aiQuickCreation": {
+    "error": "Could not generate an article draft.",
+    "generate": "Fill article form",
+    "generating": "Generating...",
+    "open": "Quick creation with AI",
+    "promptLabel": "Describe the article",
+    "promptPlaceholder": "For example: a cordless drill with two batteries and a carrying case",
+    "speechError": "Could not access speech recognition. Check your microphone permissions and try again.",
+    "startListening": "Start voice input",
+    "stopListening": "Stop voice input"
+  },
   "areas": {
     "areaName": "Area name",
     "confirmDelete": "Delete {{name}}? Its inventory contents may be deleted too.",
@@ -575,7 +586,7 @@
   },
   "modules": {
     "ai_assistant": {
-      "description": "Provides an inventory assistant chat powered by a configured LLM.",
+      "description": "Provides AI Chat and AI Quick Creation for inventory articles, powered by a configured LLM.",
       "name": "AI assistant"
     },
     "loans": {
@@ -840,14 +851,21 @@
     "inventory": {
       "addMember": "Add person",
       "ai": {
-        "addProvider": "Add an LLM provider in Third-party providers to enable chat.",
+        "addProvider": "Add an LLM provider in Third-party providers to enable AI Chat or AI Quick Creation.",
         "chooseProvider": "Choose a configured LLM",
-        "description": "Configure an LLM for an inventory assistant chat.",
+        "description": "Configure AI Chat and AI Quick Creation for this inventory.",
         "enable": "Enable AI Chat",
         "enableDescription": "Show AI Chat in the inventory sidebar.",
-        "menuDescription": "Enable and configure AI chat.",
+        "menuDescription": "Enable and configure AI Chat and AI Quick Creation.",
         "provider": "LLM provider",
-        "title": "AI assistant"
+        "providerRequired": "Choose a provider here to complete AI Chat setup.",
+        "quickCreationDescription": "Generate article details from a text description.",
+        "quickCreationEnable": "Enable AI Quick Creation",
+        "quickCreationEnableDescription": "Show an AI prompt on the article creation page.",
+        "quickCreationProvider": "AI Quick Creation LLM provider",
+        "quickCreationProviderRequired": "Choose a provider here to complete AI Quick Creation setup.",
+        "quickCreationTitle": "AI Quick Creation",
+        "title": "AI Chat and AI Quick Creation"
       },
       "copyInventoryId": "Copy inventory ID",
       "dangerMenuDescription": "Delete this inventory and its contents.",
