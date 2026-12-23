@@ -134,7 +134,7 @@ class LLMChatProviderTests(TestCase):
                 function_calls=[SimpleNamespace(name="list_categories", args={})],
                 candidates=[SimpleNamespace(content=SimpleNamespace())],
             )
-            for _ in range(6)
+            for _ in range(11)
         ]
         tool_responses.append(SimpleNamespace(function_calls=None, text="Here are the categories."))
         genai.Client.return_value.models.generate_content.side_effect = tool_responses
@@ -148,11 +148,46 @@ class LLMChatProviderTests(TestCase):
 
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json(), {"reply": "Here are the categories.", "entries": []})
-        self.assertEqual(genai.Client.return_value.models.generate_content.call_count, 7)
+        self.assertEqual(genai.Client.return_value.models.generate_content.call_count, 12)
         self.assertEqual(
             sum("provider=gemini name=list_categories" in message for message in tool_logs.output),
-            6,
+            11,
         )
+
+    def test_openai_chat_allows_more_than_five_tool_rounds(self):
+        provider = self.create_provider("openai", api_key="test-key")
+
+        def tool_response(call_id):
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {"choices": [{"message": {
+                    "role": "assistant",
+                    "tool_calls": [{
+                        "id": call_id,
+                        "type": "function",
+                        "function": {"name": "list_categories", "arguments": "{}"},
+                    }],
+                }}]},
+                raise_for_status=Mock(),
+            )
+
+        final_response = SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {"content": "Here are the categories."}}]},
+            raise_for_status=Mock(),
+        )
+        with (
+            patch("requests.post", side_effect=[
+                *(tool_response(f"call-{index}") for index in range(6)),
+                final_response,
+            ]) as post,
+            patch("modules.ai_assistant.inventory_tools.execute_inventory_tool", return_value=[]),
+        ):
+            response = self.chat(provider)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["reply"], "Here are the categories.")
+        self.assertEqual(post.call_count, 7)
 
     def test_openai_chat_includes_search_results_for_entry_cards(self):
         provider = self.create_provider("openai", api_key="test-key")
