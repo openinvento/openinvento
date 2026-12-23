@@ -1,7 +1,7 @@
 from google import genai
 from google.genai import types
 
-MAX_TOOL_CALL_ROUNDS = 10
+MAX_TOOL_CALL_ROUNDS = 15
 
 
 def generate_reply(model: str, api_key: str, messages: list[dict[str, str]], tools=None, tool_executor=None) -> str | None:

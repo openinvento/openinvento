@@ -20,6 +20,8 @@ from .serializers import AIAssistantSettingsSerializer
 
 logger = logging.getLogger(__name__)
 
+MAX_TOOL_CALL_ROUNDS = 10
+
 
 class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
     permission_classes = (IsAuthenticated, IsInventoryMember)
@@ -43,7 +45,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         messages = [
             {
                 "role": "system",
-                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
+                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. To create several related entries, use create_entries in one call: put the parent before its children, give each entry a unique ref, and use parent_ref to link a child to an earlier entry. Search once for any existing parent location, then use its UUID as the first entry's parent. Do not repeat a successful create_entries call; use its result to report what was created. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
             }
         ]
         for item in history:
@@ -60,6 +62,21 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
             from .inventory_tools import execute_inventory_tool, inventory_tool_specs
             tools = inventory_tool_specs()
             searched_entries = {}
+            created_entries = {}
+
+            def remember_entries(target, output):
+                """Remember entries from a tool output, which may be a single entry or a list of entries. Only remember valid entries that have a UUID and are not already remembered."""
+                result_entries = output if isinstance(output, list) else [output]
+                for entry in result_entries:
+                    if not isinstance(entry, dict) or entry.get("type") not in ("area", "shelf", "box", "article"):
+                        continue
+                    identifier = entry.get("uuid")
+                    if not isinstance(identifier, str) or identifier in target:
+                        continue
+                    target[identifier] = {
+                        key: entry.get(key)
+                        for key in ("uuid", "identifier", "name", "type", "parent", "image", "icon", "quantity")
+                    }
 
             def execute_tool(name, arguments):
                 logger.info(
@@ -69,20 +86,13 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                 )
                 output = execute_inventory_tool(inventory, request.user, name, arguments)
                 if name == "search_entries" and isinstance(output, list):
-                    for entry in output:
-                        if not isinstance(entry, dict) or entry.get("type") not in ("area", "shelf", "box", "article"):
-                            continue
-                        identifier = entry.get("uuid")
-                        if not isinstance(identifier, str) or identifier in searched_entries:
-                            continue
-                        searched_entries[identifier] = {
-                            key: entry.get(key)
-                            for key in ("uuid", "identifier", "name", "type", "parent", "image", "icon", "quantity")
-                        }
+                    remember_entries(searched_entries, output)
+                elif name in ("create_entry", "create_entries"):
+                    remember_entries(created_entries, output)
                 return output
 
             if provider.provider in ("openai", "ollama"):
-                for _ in range(5):
+                for _ in range(MAX_TOOL_CALL_ROUNDS):
                     result = generate_reply(provider.provider, provider.model_name, provider.api_key, messages, tools=tools, tool_executor=execute_tool)
                     if not isinstance(result, dict) or not result.get("tool_calls"):
                         reply = result.get("content") if isinstance(result, dict) else result
@@ -113,7 +123,8 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
             ) from exc
         if not isinstance(reply, str) or not reply.strip():
             raise APIException("The configured LLM provider returned an empty reply.")
-        return Response({"reply": reply.strip(), "entries": list(searched_entries.values())})
+        entries = created_entries if created_entries else searched_entries
+        return Response({"reply": reply.strip(), "entries": list(entries.values())})
 
 
 class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
