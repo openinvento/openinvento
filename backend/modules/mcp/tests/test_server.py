@@ -54,7 +54,7 @@ class MCPServerTests(TestCase):
         self.assertEqual(response.json()["result"]["serverInfo"]["name"], "OpenInvento")
 
     async def test_request_needs_a_valid_token(self):
-        response = await self.request("tools/list", {}, secret="oi_mcp_wrong")
+        response = await self.request("tools/list", {}, secret=self.secret + "x")
 
         self.assertEqual(response.status_code, 401)
 
