@@ -1,8 +1,25 @@
 """MCP protocol adapters for shared inventory operations."""
 
+from typing import Literal
+
 from mcp.server.fastmcp import FastMCP
+from pydantic import BaseModel, Field
 
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
+
+
+class EntryBatchItem(BaseModel):
+    ref: str
+    name: str
+    entry_type: Literal["area", "shelf", "box", "article"]
+    parent: str | None = Field(default=None, description="UUID or printed identifier of an existing parent.")
+    parent_ref: str | None = Field(default=None, description="Ref of an earlier entry in this batch.")
+    description: str = ""
+    quantity: int = 1
+    stock_tracking: bool = False
+    category: str = ""
+    tags: list[str] = Field(default_factory=list)
+    icon: str = ""
 
 
 def create_server(inventory):
@@ -46,6 +63,16 @@ def create_server(inventory):
             "quantity": quantity, "stock_tracking": stock_tracking, "category": category,
             "tags": tags or [], "icon": icon,
         })
+
+    @server.tool()
+    def create_entries(entries: list[EntryBatchItem]) -> list[dict]:
+        """Create related entries in one operation. Each entry needs a unique ref; use parent for an existing location and parent_ref to link to an earlier entry's ref."""
+        return execute_inventory_tool(
+            inventory,
+            user,
+            "create_entries",
+            {"entries": [entry.model_dump(exclude_unset=True, exclude_none=True) for entry in entries]},
+        )
 
     @server.tool()
     def update_entry(identifier: str, name: str | None = None, parent: str | None = None,

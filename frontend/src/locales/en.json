@@ -4,6 +4,7 @@
   },
   "actions": {
     "cancel": "Cancel",
+    "closeActions": "Close actions",
     "delete": "Delete",
     "rename": "Rename"
   },
@@ -18,6 +19,17 @@
     "thinking": "Thinking...",
     "title": "AI Chat",
     "welcome": "How can I help?"
+  },
+  "aiQuickCreation": {
+    "error": "Could not generate an article draft.",
+    "generate": "Fill article form",
+    "generating": "Generating...",
+    "open": "Quick creation with AI",
+    "promptLabel": "Describe the article",
+    "promptPlaceholder": "For example: a cordless drill with two batteries and a carrying case",
+    "speechError": "Could not access speech recognition. Check your microphone permissions and try again.",
+    "startListening": "Start voice input",
+    "stopListening": "Stop voice input"
   },
   "areas": {
     "areaName": "Area name",
@@ -108,11 +120,18 @@
     "title": "Areas"
   },
   "articleBarcodeImport": {
+    "add": "Add {{name}}",
+    "added": "Added",
     "alreadyStored": "Already in this inventory:",
     "category": "Category",
     "categoryHint": "Applies to every article you add in this scan session.",
     "description": "Scan a product barcode to look it up and add it here",
     "enterName": "Enter a name to add it anyway.",
+    "errors": {
+      "addArticle": "Could not add article.",
+      "loadInventory": "Could not load inventory.",
+      "selectInventory": "Select an inventory before scanning."
+    },
     "existingCheckFailed": "Could not check whether this barcode is already stored.",
     "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
     "manualTitle": "Barcode scanner or keyboard",
@@ -132,6 +151,11 @@
       "title": "Options"
     },
     "scannedArticles": "Scanned Articles"
+  },
+  "articleIconPicker": {
+    "choose": "Choose icon",
+    "hide": "Hide icons",
+    "search": "Search icons"
   },
   "articles": {
     "page": {
@@ -237,6 +261,24 @@
       "password": "password",
       "username": "username"
     },
+    "labels": {
+      "confirmPassword": "Confirm password",
+      "email": "Email",
+      "name": "Name",
+      "password": "Password",
+      "username": "Username"
+    },
+    "login": {
+      "descriptionEmail": "Sign in with your email address or username.",
+      "descriptionUsername": "Sign in with your username.",
+      "identifier": "Username",
+      "identifierEmail": "Email or username",
+      "noAccount": "Need an account?",
+      "signUp": "Sign up",
+      "submit": "Login",
+      "submitting": "Signing in...",
+      "welcome": "Welcome to OpenInvento"
+    },
     "reset": {
       "confirmPassword": "Confirm new password",
       "newPassword": "New password",
@@ -244,6 +286,14 @@
       "submit": "Update credentials",
       "title": "Update your credentials",
       "warning": "For security, you must choose a new username and password before continuing."
+    },
+    "signup": {
+      "description": "Sign up to start managing your inventory.",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in",
+      "submit": "Sign up",
+      "submitting": "Creating account...",
+      "title": "Create your OpenInvento account"
     },
     "signupDisabled": "Public account signup is currently disabled for this instance.",
     "sso": {
@@ -377,6 +427,11 @@
     "back": "Back to the start page",
     "message": "Something went wrong.",
     "title": "Error"
+  },
+  "imagePreview": {
+    "close": "Close the full-screen preview",
+    "open": "Open {{alt}} in full screen",
+    "title": "{{alt}} in full screen"
   },
   "inventory": {
     "categories": {
@@ -534,6 +589,8 @@
     "labelPreviewEmpty": "Select an item to see a preview.",
     "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
     "layout": "Layout",
+    "layoutHorizontal": "Horizontal",
+    "layoutVertical": "Vertical",
     "loading": "Loading inventory items...",
     "matches": {
       "close": "Close",
@@ -575,7 +632,7 @@
   },
   "modules": {
     "ai_assistant": {
-      "description": "Provides an inventory assistant chat powered by a configured LLM.",
+      "description": "Provides AI Chat and AI Quick Creation for inventory articles, powered by a configured LLM.",
       "name": "AI assistant"
     },
     "loans": {
@@ -856,14 +913,21 @@
     "inventory": {
       "addMember": "Add person",
       "ai": {
-        "addProvider": "Add an LLM provider in Third-party providers to enable chat.",
+        "addProvider": "Add an LLM provider in Third-party providers to enable AI Chat or AI Quick Creation.",
         "chooseProvider": "Choose a configured LLM",
-        "description": "Configure an LLM for an inventory assistant chat.",
+        "description": "Configure AI Chat and AI Quick Creation for this inventory.",
         "enable": "Enable AI Chat",
         "enableDescription": "Show AI Chat in the inventory sidebar.",
-        "menuDescription": "Enable and configure AI chat.",
+        "menuDescription": "Enable and configure AI Chat and AI Quick Creation.",
         "provider": "LLM provider",
-        "title": "AI assistant"
+        "providerRequired": "Choose a provider here to complete AI Chat setup.",
+        "quickCreationDescription": "Generate article details from a text description.",
+        "quickCreationEnable": "Enable AI Quick Creation",
+        "quickCreationEnableDescription": "Show an AI prompt on the article creation page.",
+        "quickCreationProvider": "AI Quick Creation LLM provider",
+        "quickCreationProviderRequired": "Choose a provider here to complete AI Quick Creation setup.",
+        "quickCreationTitle": "AI Quick Creation",
+        "title": "AI Chat and AI Quick Creation"
       },
       "copyInventoryId": "Copy inventory ID",
       "dangerMenuDescription": "Delete this inventory and its contents.",
@@ -988,6 +1052,7 @@
   "sidebar": {
     "aiChat": "AI Chat",
     "areas": "Areas",
+    "areasRecent": "Areas - Recent",
     "article": "Article",
     "categoriesAndFields": "Categories and Fields",
     "codeManagement": "Code Management",
@@ -996,6 +1061,7 @@
     "home": "Home",
     "inventorySettings": "Inventory Settings",
     "loans": "Loans",
+    "more": "More",
     "noAreas": "No areas yet.",
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",

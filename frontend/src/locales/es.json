@@ -13,7 +13,8 @@
   "actions": {
     "delete": "Eliminar",
     "rename": "Renombrar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "closeActions": "Cerrar acciones"
   },
   "areas": {
     "areaName": "Nombre del área",
@@ -127,7 +128,14 @@
       "storedInBrowser": "Estas opciones se guardan en este navegador."
     },
     "description": "Escanee el código de barras de un producto para buscarlo y agregarlo aquí",
-    "scannedArticles": "Artículos escaneados"
+    "scannedArticles": "Artículos escaneados",
+    "added": "Añadido",
+    "add": "Añadir {{name}}",
+    "errors": {
+      "loadInventory": "No se pudo cargar el inventario.",
+      "selectInventory": "Selecciona un inventario antes de escanear.",
+      "addArticle": "No se pudo añadir el artículo."
+    }
   },
   "barcodeInput": {
     "error": "No se pudo buscar este código.",
@@ -256,6 +264,32 @@
       "redirecting": "Redirigiendo al inicio de sesión único...",
       "configError": "No se pudieron cargar las opciones de inicio de sesión.",
       "retry": "Reintentar"
+    },
+    "login": {
+      "welcome": "Te damos la bienvenida a OpenInvento",
+      "descriptionEmail": "Inicia sesión con tu correo electrónico o tu nombre de usuario.",
+      "descriptionUsername": "Inicia sesión con tu nombre de usuario.",
+      "identifierEmail": "Correo electrónico o nombre de usuario",
+      "identifier": "Nombre de usuario",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión...",
+      "noAccount": "¿No tienes cuenta?",
+      "signUp": "Registrarse"
+    },
+    "labels": {
+      "name": "Nombre",
+      "username": "Nombre de usuario",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar contraseña"
+    },
+    "signup": {
+      "title": "Crea tu cuenta de OpenInvento",
+      "description": "Regístrate para empezar a gestionar tu inventario.",
+      "submit": "Registrarse",
+      "submitting": "Creando la cuenta...",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "logIn": "Iniciar sesión"
     }
   },
   "boxes": {
@@ -571,10 +605,12 @@
     "nameWarningContinue": "Continuar",
     "nameWarningCancel": "Cancelar",
     "labelHint": "La imagen tiene los {{dpi}} ppp de la impresora. Imprímela al 100 % en cinta de {{width}} mm, por ejemplo con el software de la impresora.",
-    "downloadLabels": "Descargar etiquetas"
+    "downloadLabels": "Descargar etiquetas",
+    "layoutVertical": "Vertical",
+    "layoutHorizontal": "Horizontal"
   },
   "modules": {
-    "ai_assistant": { "name": "Asistente de IA", "description": "Ofrece un chat de inventario con un LLM configurado." },
+    "ai_assistant": { "name": "Asistente de IA", "description": "Ofrece chat de IA y creación rápida de artículos con un LLM configurado." },
     "mcp": { "name": "MCP", "description": "Activa integraciones de Model Context Protocol para este inventario." },
     "loans": {
       "name": "Préstamos",
@@ -873,7 +909,7 @@
         "empty": "Todavía no hay etiquetas. Crea una para empezar."
       },
       "membersMenuDescription": "Gestiona quién puede acceder a este inventario.",
-      "ai": { "title": "Asistente de IA", "description": "Configura un chat LLM para este inventario.", "menuDescription": "Activa y configura el chat de IA.", "enable": "Activar chat de IA", "enableDescription": "Mostrar el chat de IA en la barra lateral.", "provider": "Proveedor LLM", "chooseProvider": "Elige un LLM configurado", "addProvider": "Añade un LLM en proveedores externos para activar el chat." },
+      "ai": { "title": "Chat de IA y creación rápida con IA", "description": "Configura el chat de IA y la creación rápida con IA para este inventario.", "menuDescription": "Activa y configura el chat de IA y la creación rápida con IA.", "enable": "Activar chat de IA", "enableDescription": "Mostrar el chat de IA en la barra lateral.", "provider": "Proveedor LLM", "providerRequired": "Elige un proveedor aquí para completar la configuración del chat de IA.", "chooseProvider": "Elige un LLM configurado", "addProvider": "Añade un LLM en proveedores externos para activar el chat de IA o la creación rápida.", "quickCreationDescription": "Genera los detalles de un artículo a partir de una descripción.", "quickCreationEnable": "Activar creación rápida con IA", "quickCreationEnableDescription": "Mostrar un campo de IA en la página de creación de artículos.", "quickCreationProvider": "Proveedor LLM para la creación rápida con IA", "quickCreationProviderRequired": "Elige un proveedor aquí para completar la configuración de creación rápida con IA.", "quickCreationTitle": "Creación rápida con IA" },
       "mcp": { "title": "MCP", "description": "Configura el acceso de Model Context Protocol para este inventario.", "enable": "Activar MCP", "enableDescription": "Permitir que las integraciones MCP accedan a este inventario." },
       "dangerMenuDescription": "Elimina este inventario y su contenido.",
       "sectionNotFound": "No se encontró esta página de configuración.",
@@ -946,6 +982,7 @@
     "settingsOverview": "Resumen de configuración"
   },
   "aiChat": { "title": "Chat de IA", "description": "Pregunta sobre tu inventario y encuentra artículos.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios." },
+  "aiQuickCreation": { "error": "No se pudo generar el borrador del artículo.", "generate": "Completar formulario", "generating": "Generando...", "open": "Creación rápida con IA", "promptLabel": "Describe el artículo", "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín", "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.", "startListening": "Iniciar dictado", "stopListening": "Detener dictado" },
   "sidebar": {
     "aiChat": "Chat de IA",
     "areas": "áreas",
@@ -961,7 +998,9 @@
     "noFavorites": "Todavía no hay favoritos.",
     "removeFavorite": "Quitar de favoritos",
     "search": "Buscar",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "areasRecent": "Áreas - Recientes",
+    "more": "Más"
   },
   "inventorySwitcher": {
     "create": "Crear inventario",
@@ -970,5 +1009,15 @@
     "name": "Nombre del inventario",
     "creating": "Creando…",
     "createError": "No se pudo crear el inventario."
+  },
+  "articleIconPicker": {
+    "choose": "Elegir icono",
+    "search": "Buscar iconos",
+    "hide": "Ocultar iconos"
+  },
+  "imagePreview": {
+    "open": "Abrir {{alt}} en pantalla completa",
+    "close": "Cerrar la vista a pantalla completa",
+    "title": "{{alt}} en pantalla completa"
   }
 }

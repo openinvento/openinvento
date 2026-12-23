@@ -105,7 +105,7 @@ export function ShelfSection({
 
           {isOpen && (
             <div className="border-t p-4">
-              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+              <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
                 {sectionBoxes.map((box) => (
                   <InventoryDraggable
                     key={box.uuid}

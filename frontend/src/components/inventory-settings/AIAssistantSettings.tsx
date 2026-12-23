@@ -69,61 +69,131 @@ export default function AIAssistantSettings({ inventoryUuid }: { inventoryUuid: 
 
   return (
     <section className="grid max-w-2xl gap-5">
-      <div>
-        <h3 className="text-xl font-semibold">{t("settings.inventory.ai.title")}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("settings.inventory.ai.description")}
-        </p>
-      </div>
-
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
 
-      <label className="flex items-center justify-between gap-4 rounded-lg border p-4">
+      <label className={`flex items-center justify-between gap-4 rounded-lg border p-4${!llmProviders.length ? " border-destructive/70 bg-destructive/5" : ""}`}>
         <span>
           <span className="block font-medium">{t("settings.inventory.ai.enable")}</span>
           <span className="text-sm text-muted-foreground">
             {t("settings.inventory.ai.enableDescription")}
           </span>
+          {!llmProviders.length && (
+            <span id="ai-chat-provider-required" className="block text-xs text-destructive">
+              {t("settings.inventory.ai.addProvider")}
+            </span>
+          )}
         </span>
         <Switch
           checked={settings.enabled}
-          disabled={saving || !llmProviders.length || !settings.provider}
-          onCheckedChange={(checked) => void save({ enabled: checked })}
+          disabled={saving || (!settings.enabled && !llmProviders.length)}
+          aria-describedby={!llmProviders.length ? "ai-chat-provider-required" : undefined}
+          onCheckedChange={(checked) => {
+            const provider = llmProviders.find((item) => item.uuid === settings.provider)?.uuid
+              ?? llmProviders[0]?.uuid
+              ?? null
+            void save({ enabled: checked, ...(checked ? { provider } : {}) })
+          }}
         />
       </label>
 
-      <label className="grid gap-2 text-sm font-medium">
-        {t("settings.inventory.ai.provider")}
-        <select
-          className="h-9 rounded-md border bg-background px-3 font-normal"
-          value={settings.provider ?? ""}
-          disabled={saving}
-          onChange={(event) => {
-            const provider = event.target.value || null
+      {settings.enabled && (
+        <label className="grid gap-2 text-sm font-medium">
+          {t("settings.inventory.ai.provider")}
+          <select
+            className={`h-9 rounded-md border bg-background px-3 font-normal${!settings.provider ? " border-destructive" : ""}`}
+            value={settings.provider ?? ""}
+            disabled={saving}
+            onChange={(event) => {
+              const provider = event.target.value || null
+              void save({
+                provider,
+                enabled: provider ? settings.enabled : false,
+              })
+            }}
+          >
+            <option value="">{t("settings.inventory.ai.chooseProvider")}</option>
+            {llmProviders.map((provider) => (
+              <option key={provider.uuid} value={provider.uuid}>
+                {provider.name} · {provider.model_name}
+              </option>
+            ))}
+          </select>
+          {llmProviders.length > 0 && !settings.provider && (
+            <span className="text-xs text-destructive">{t("settings.inventory.ai.providerRequired")}</span>
+          )}
+        </label>
+      )}
+
+      <div className="mt-3 border-t pt-5">
+        <h4 className="font-semibold">{t("settings.inventory.ai.quickCreationTitle")}</h4>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("settings.inventory.ai.quickCreationDescription")}
+        </p>
+      </div>
+
+      <label className={`flex items-center justify-between gap-4 rounded-lg border p-4${!llmProviders.length ? " border-destructive/70 bg-destructive/5" : ""}`}>
+        <span>
+          <span className="block font-medium">{t("settings.inventory.ai.quickCreationEnable")}</span>
+          <span className="text-sm text-muted-foreground">
+            {t("settings.inventory.ai.quickCreationEnableDescription")}
+          </span>
+          {!llmProviders.length && (
+            <span id="ai-quick-creation-provider-required" className="block text-xs text-destructive">
+              {t("settings.inventory.ai.addProvider")}
+            </span>
+          )}
+        </span>
+        <Switch
+          checked={settings.quick_creation_enabled}
+          disabled={saving || (!settings.quick_creation_enabled && !llmProviders.length)}
+          aria-describedby={!llmProviders.length ? "ai-quick-creation-provider-required" : undefined}
+          onCheckedChange={(checked) => {
+            const provider = llmProviders.find((item) => item.uuid === settings.quick_creation_provider)?.uuid
+              ?? llmProviders[0]?.uuid
+              ?? null
             void save({
-              provider,
-              enabled: provider ? settings.enabled : false,
+              quick_creation_enabled: checked,
+              ...(checked ? { quick_creation_provider: provider } : {}),
             })
           }}
-        >
-          <option value="">{t("settings.inventory.ai.chooseProvider")}</option>
-          {llmProviders.map((provider) => (
-            <option key={provider.uuid} value={provider.uuid}>
-              {provider.name} · {provider.model_name}
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
-      {!llmProviders.length && (
-        <p className="text-sm text-muted-foreground">
-          {t("settings.inventory.ai.addProvider")}
-        </p>
+      {settings.quick_creation_enabled && (
+        <label className="grid gap-2 text-sm font-medium">
+          {t("settings.inventory.ai.quickCreationProvider")}
+          <select
+            className={`h-9 rounded-md border bg-background px-3 font-normal${!settings.quick_creation_provider ? " border-destructive" : ""}`}
+            value={settings.quick_creation_provider ?? ""}
+            disabled={saving}
+            onChange={(event) => {
+              const quickCreationProvider = event.target.value || null
+              void save({
+                quick_creation_provider: quickCreationProvider,
+                quick_creation_enabled: quickCreationProvider ? settings.quick_creation_enabled : false,
+              })
+            }}
+          >
+            <option value="">{t("settings.inventory.ai.chooseProvider")}</option>
+            {llmProviders.map((provider) => (
+              <option key={provider.uuid} value={provider.uuid}>
+                {provider.name} · {provider.model_name}
+              </option>
+            ))}
+          </select>
+          {llmProviders.length > 0 && !settings.quick_creation_provider && (
+            <span className="text-xs text-destructive">
+              {t("settings.inventory.ai.quickCreationProviderRequired")}
+            </span>
+          )}
+        </label>
       )}
+
+      {!llmProviders.length && <p className="text-sm text-muted-foreground">{t("settings.inventory.ai.addProvider")}</p>}
     </section>
   )
 }

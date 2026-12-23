@@ -96,8 +96,8 @@ export default function AIChatPage() {
           {t("aiChat.notConfigured")}
         </p>
       ) : (
-        <div className="flex h-[min(72vh,850px)] w-full flex-col overflow-hidden rounded-xl bg-background">
-          <div className="flex-1 space-y-5 overflow-y-auto p-4 md:p-6" aria-live="polite">
+        <div className="flex h-[calc(100dvh-13rem)] max-h-[850px] min-h-[420px] w-full flex-col overflow-hidden rounded-xl bg-background">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 md:p-6" aria-live="polite">
             {messages.length === 0 && (
               <div className="flex h-full min-h-64 flex-col items-center justify-center gap-3 text-center">
                 <Sparkles className="size-8 text-primary" />
@@ -166,7 +166,7 @@ export default function AIChatPage() {
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
           <form
-            className="border-t p-3 md:p-4"
+            className="mt-auto shrink-0 border-t p-3 md:p-4"
             onSubmit={(event) => {
               event.preventDefault()
               void sendMessage()
