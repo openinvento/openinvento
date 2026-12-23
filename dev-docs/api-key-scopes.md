@@ -9,7 +9,7 @@ The scopes are ordered. A higher scope includes the lower ones.
 | Scope | Allows |
 | --- | --- |
 | `read` | Safe requests (`GET`, `HEAD`, `OPTIONS`) on the views that accept keys. It also covers the `POST` requests that only look something up or render a document: code lookup, PDF rendering, label printer images and barcode lookup. |
-| `write` | Everything in `read`, creating an inventory, and creating, changing and deleting entries, categories, category fields, tags, attachments, public page settings and provider settings, lending and returning entries, and marking notifications as read. It also covers the inventory import, the image import and the AI chat, which can change entries. |
+| `write` | Everything in `read`, creating an inventory, and creating, changing and deleting entries, categories, category fields, tags, attachments, public page settings and provider settings, lending and returning entries, and marking notifications as read. It also covers the inventory import, the image import, the AI quick creation, which only returns a draft, and the AI chat, which can change entries. |
 | `admin` | Everything in `write`, listing, adding and removing members of an inventory, reading, renaming and deleting an inventory, and managing the AI assistant settings, the MCP settings and the MCP access tokens of an inventory. |
 
 Key management, user management, instance settings, the instance backup and the version check never accept keys. They need a session, whatever the scope.

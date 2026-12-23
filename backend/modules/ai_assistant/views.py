@@ -150,6 +150,7 @@ class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class AIQuickCreationView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "write"
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):

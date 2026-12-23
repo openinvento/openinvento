@@ -28,6 +28,12 @@ class AIAssistantApiKeyScopeTests(TestCase):
         # The write key passes the scope check and gets to the missing provider.
         self.assertEqual(self.status("write", "post", "/api/ai_assistant/chat/", body), 400)
 
+    def test_quick_creation_needs_write(self):
+        body = {"inventory": str(self.inventory.uuid), "prompt": "A cordless drill"}
+        self.assertEqual(self.status("read", "post", "/api/ai_assistant/quick-creation/", body), 403)
+        # The write key passes the scope check; quick creation is not enabled for the inventory.
+        self.assertEqual(self.status("write", "post", "/api/ai_assistant/quick-creation/", body), 400)
+
     def test_the_settings_need_admin(self):
         path = f"/api/ai_assistant/inventories/{self.inventory.uuid}/settings/"
         self.assertEqual(self.status("write", "patch", path, {"enabled": False}), 403)
