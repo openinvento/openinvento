@@ -1,9 +1,10 @@
+import json
 from importlib import import_module
 from unittest.mock import Mock, patch
 
 import requests
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from ..importers import import_inventory
 from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry, Tag
@@ -280,12 +281,11 @@ class HomeboxMissingItemTests(TestCase):
         self.assertIsNone(self._entry("B").parent)
 
 
-def _response(payload, status=200):
-    response = Mock(status_code=status)
-    response.json.return_value = payload
-    response.raise_for_status.side_effect = (
-        requests.HTTPError(response=response) if status >= 400 else None
-    )
+def _response(payload, status=200, content_type="application/json"):
+    response = Mock(status_code=status, headers={"Content-Type": content_type})
+    content = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+    response.iter_content.return_value = [content]
+    response.close.return_value = None
     return response
 
 
@@ -298,26 +298,158 @@ class HomeboxItemListTests(TestCase):
             _response({"items": [_item(f"a{n}", "A") for n in range(100)], "total": 150}),
             _response({"items": [_item(f"b{n}", "B") for n in range(50)], "total": 150}),
         ]
-        with patch(f"{HOMEBOX}.requests.get", side_effect=pages) as get:
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", side_effect=pages) as get,
+        ):
             items = self.get_items("https://homebox.example", "token")
 
         self.assertEqual(len(items), 150)
         self.assertEqual([c.kwargs["params"]["page"] for c in get.call_args_list], [1, 2])
 
     def test_an_empty_page_ends_the_list(self):
-        with patch(f"{HOMEBOX}.requests.get", return_value=_response({"items": [], "total": 5})):
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=_response({"items": [], "total": 5})),
+        ):
             self.assertEqual(self.get_items("https://homebox.example", "token"), [])
 
     def test_a_failed_request_is_reported(self):
         with (
-            patch(f"{HOMEBOX}.requests.get", return_value=_response({}, status=500)),
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=_response({}, status=500)),
             self.assertRaisesMessage(ValueError, "Could not retrieve the HomeBox item list."),
         ):
             self.get_items("https://homebox.example", "token")
 
     def test_an_unexpected_format_is_reported(self):
         with (
-            patch(f"{HOMEBOX}.requests.get", return_value=_response([])),
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=_response([])),
             self.assertRaisesMessage(ValueError, "HomeBox returned an unsupported item list format."),
         ):
             self.get_items("https://homebox.example", "token")
+
+
+class HomeboxRequestSecurityTests(TestCase):
+    def setUp(self):
+        self.inventory = Inventory.objects.create(name="Home")
+
+    def test_redirect_responses_are_rejected_without_following_them(self):
+        response = _response({}, status=302)
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response) as get,
+            self.assertRaisesMessage(ValueError, "Could not retrieve entities from HomeBox."),
+        ):
+            import_module(HOMEBOX)._get_entity_tree("https://homebox.example", "token")
+
+        self.assertFalse(get.call_args.kwargs["allow_redirects"])
+        response.close.assert_called_once()
+
+    def test_private_link_local_destination_is_blocked_before_request(self):
+        with (
+            patch(
+                f"{HOMEBOX}.socket.getaddrinfo",
+                return_value=[(2, 1, 6, "", ("169.254.169.254", 443))],
+            ),
+            patch(f"{HOMEBOX}.requests.Session.get") as get,
+            self.assertRaisesMessage(ValueError, "disallowed network address"),
+        ):
+            import_module(HOMEBOX)._get_items("https://homebox.example", "token")
+
+        get.assert_not_called()
+
+    def test_local_homebox_over_http_remains_supported(self):
+        addresses = [(2, 1, 6, "", ("192.168.1.20", 80))]
+        with patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=addresses):
+            self.assertEqual(
+                import_module(HOMEBOX)._resolve_destination("http://homebox.local"),
+                ["192.168.1.20"],
+            )
+
+    def test_non_local_homebox_requires_https(self):
+        addresses = [(2, 1, 6, "", ("93.184.216.34", 80))]
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=addresses),
+            self.assertRaisesMessage(ValueError, "Use HTTPS"),
+        ):
+            import_module(HOMEBOX)._resolve_destination("http://homebox.example")
+
+    def test_resolved_address_is_pinned_for_the_request(self):
+        response = _response({"items": [], "total": 0})
+
+        def verify_pin(url, **kwargs):
+            self.assertEqual(import_module(HOMEBOX)._DNS_PINS.hosts, {"homebox.example": ["93.184.216.34"]})
+            return response
+
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", side_effect=verify_pin),
+        ):
+            self.assertEqual(import_module(HOMEBOX)._get_items("https://homebox.example", "token"), [])
+
+    def test_oversized_response_is_stopped_while_streaming(self):
+        response = _response(b"12345", content_type="application/json")
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response),
+            self.assertRaisesMessage(ValueError, "response exceeded the size limit"),
+        ):
+            import_module(HOMEBOX)._request(
+                "https://homebox.example", "/v1/entities", "token", max_bytes=4,
+                content_types={"application/json"},
+            )
+
+        response.close.assert_called_once()
+
+    def test_unexpected_content_type_is_rejected(self):
+        response = _response({"items": []}, content_type="text/html")
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response),
+            self.assertRaisesMessage(ValueError, "unsupported content type"),
+        ):
+            import_module(HOMEBOX)._request(
+                "https://homebox.example", "/v1/entities", "token", content_types={"application/json"},
+            )
+
+    def test_request_errors_do_not_expose_the_api_token(self):
+        token = "test-token-not-for-errors"  # nosec B105
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(
+                f"{HOMEBOX}.requests.Session.get",
+                side_effect=requests.exceptions.InvalidHeader(f"invalid header contains {token}"),
+            ),
+            self.assertRaises(ValueError) as raised,
+        ):
+            import_module(HOMEBOX)._get_entity_tree("https://homebox.example", token)
+
+        self.assertNotIn(token, str(raised.exception))
+
+    def test_import_limit_rejects_an_excess_concurrent_request(self):
+        with (
+            patch.object(import_module(HOMEBOX)._IMPORT_SLOTS, "acquire", return_value=False),
+            self.assertRaisesMessage(ValueError, "Too many HomeBox imports"),
+        ):
+            import_module(HOMEBOX).import_inventory(self.inventory, CREDENTIALS)
+
+    @override_settings(MAX_FILE_SIZE=4)
+    def test_oversized_attachment_is_stopped_at_the_download_limit(self):
+        response = _response(b"12345", content_type="application/pdf")
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response),
+            self.assertRaisesMessage(ValueError, "response exceeded the size limit"),
+        ):
+            import_module(HOMEBOX)._download_attachment(
+                "https://homebox.example", "token", "entity-1", {"id": "attachment-1", "title": "file.pdf"},
+            )
+
+    def test_unsafe_attachment_filenames_are_reduced_to_safe_basenames(self):
+        safe = import_module(HOMEBOX)._safe_filename(r"..\..\..\folder/evil.pdf", "id", "application/pdf")
+
+        self.assertEqual(safe, "evil.pdf")
+        self.assertNotIn("/", safe)
+        self.assertNotIn("\\", safe)

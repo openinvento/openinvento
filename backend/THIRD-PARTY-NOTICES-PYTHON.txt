@@ -6,6 +6,14 @@ PyJWT
 MIT
 UNKNOWN
 
+Pygments
+BSD-2-Clause
+UNKNOWN
+
+annotated-doc
+MIT
+UNKNOWN
+
 annotated-types
 MIT
 UNKNOWN
@@ -16,6 +24,10 @@ UNKNOWN
 
 asgiref
 BSD-3-Clause
+UNKNOWN
+
+attrs
+MIT
 UNKNOWN
 
 certifi
@@ -66,8 +78,20 @@ h11
 MIT; MIT License
 UNKNOWN
 
+httpcore
+BSD-3-Clause
+UNKNOWN
+
 httpcore2
 BSD-3-Clause
+UNKNOWN
+
+httpx
+BSD-3-Clause
+UNKNOWN
+
+httpx-sse
+MIT
 UNKNOWN
 
 httpx2
@@ -76,6 +100,26 @@ UNKNOWN
 
 idna
 BSD-3-Clause
+UNKNOWN
+
+jsonschema
+MIT
+UNKNOWN
+
+jsonschema-specifications
+MIT
+UNKNOWN
+
+markdown-it-py
+MIT License
+UNKNOWN
+
+mcp
+MIT; MIT License
+UNKNOWN
+
+mdurl
+MIT License
 UNKNOWN
 
 mozilla-django-oidc
@@ -110,12 +154,24 @@ pydantic
 MIT
 UNKNOWN
 
+pydantic-settings
+MIT
+UNKNOWN
+
 pydantic_core
 MIT
 UNKNOWN
 
 python-dotenv
 BSD-3-Clause
+UNKNOWN
+
+python-multipart
+Apache-2.0
+UNKNOWN
+
+referencing
+MIT
 UNKNOWN
 
 reportlab
@@ -126,6 +182,18 @@ requests
 Apache Software License; Apache-2.0
 UNKNOWN
 
+rich
+MIT; MIT License
+UNKNOWN
+
+rpds-py
+MIT
+UNKNOWN
+
+shellingham
+ISC License; ISC License (ISCL)
+UNKNOWN
+
 sniffio
 Apache Software License; MIT License; MIT OR Apache-2.0
 UNKNOWN
@@ -134,11 +202,23 @@ sqlparse
 BSD License
 UNKNOWN
 
+sse-starlette
+BSD-3-Clause
+UNKNOWN
+
+starlette
+BSD-3-Clause
+UNKNOWN
+
 tenacity
 Apache 2.0; Apache Software License
 UNKNOWN
 
 truststore
+MIT
+UNKNOWN
+
+typer
 MIT
 UNKNOWN
 

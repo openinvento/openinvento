@@ -1,19 +1,23 @@
 import os
 import secrets
 import uuid
+from io import BytesIO
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 from django.utils.text import slugify
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from openinvento.api_errors import ApiError
 
 from .barcodes import BarcodeKind
+
+MAX_IMAGE_PIXELS = 40_000_000
 
 INVENTORY_ENTRY_TYPE_CONFIG = {
     "area": {
@@ -43,6 +47,11 @@ INVENTORY_ENTRY_TYPE_CONFIG = {
 }
 
 
+def validate_image_pixel_count(image):
+    if image.width * image.height > MAX_IMAGE_PIXELS:
+        raise ValidationError(f"Image must not exceed {MAX_IMAGE_PIXELS:,} pixels.")
+
+
 def validate_file_size(value):
     if value.size > settings.MAX_FILE_SIZE:
         raise ValidationError(
@@ -50,21 +59,51 @@ def validate_file_size(value):
         )
 
 def validate_pure_image(image_file):
+    reopened = getattr(image_file, "closed", False) or getattr(getattr(image_file, "file", None), "closed", False)
+    if reopened:
+        image_file.open("rb")
     image_file.seek(0)
     try:
         with Image.open(image_file) as img:
             if img.format not in ("JPEG", "PNG"):
                 raise ValidationError("Invalid image format. Only JPEG and PNG are allowed.")
+            validate_image_pixel_count(img)
             img.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError):
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError):
         raise ValidationError("Invalid image file.")
     finally:
         image_file.seek(0)
+        if reopened:
+            image_file.close()
 
 def validate_attachment_content(value):
     ext = os.path.splitext(value.name)[1].lower()
     if ext in [".jpg", ".jpeg", ".png"]:
         validate_pure_image(value)
+
+
+def strip_image_metadata(image_file):
+    """Re-encode JPEG/PNG uploads without carrying source metadata forward."""
+    image_file.seek(0)
+    try:
+        with Image.open(image_file) as image:
+            image_format = image.format
+            validate_image_pixel_count(image)
+            image = ImageOps.exif_transpose(image)
+            image.load()
+            if image_format == "JPEG":
+                image = image.convert("RGB")
+            elif image_format == "PNG":
+                has_transparency = "A" in image.getbands() or image.info.get("transparency") is not None
+                image = image.convert("RGBA" if has_transparency else "RGB")
+            image.info = {}
+            output = BytesIO()
+            options = {"quality": 85} if image_format == "JPEG" else {}
+            image.save(output, format=image_format, **options)
+    except Image.DecompressionBombError as exc:
+        raise ValidationError("Image exceeds the maximum supported dimensions.") from exc
+    image_file.seek(0)
+    return ContentFile(output.getvalue(), name=os.path.basename(image_file.name))
 
 
 def article_image_upload_path(instance, filename):
@@ -201,6 +240,9 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
+        stored_image = type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first() if self.pk else None
+        if self.image and self.image.name != stored_image:
+            self.image = strip_image_metadata(self.image)
         # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another
         # category keeps the identifier, because it may already be printed on labels.
         prefix = self.category.prefix if self.category_id and not self.identifier else ""
@@ -276,6 +318,12 @@ class ArticleAttachment(models.Model):
 
     def __str__(self):
         return self.original_name
+
+    def save(self, *args, **kwargs):
+        stored_name = type(self).objects.filter(pk=self.pk).values_list("file", flat=True).first() if self.pk else None
+        if self.file and self.file.name != stored_name and os.path.splitext(self.file.name)[1].lower() in {".jpg", ".jpeg", ".png"}:
+            self.file = strip_image_metadata(self.file)
+        super().save(*args, **kwargs)
 
 
 @receiver(pre_delete, sender=InventoryEntry)

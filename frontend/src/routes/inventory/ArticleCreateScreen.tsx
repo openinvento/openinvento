@@ -17,6 +17,8 @@ import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
 import { TagSelector } from "@/components/inventory/tag-selector"
+import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
+import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
 
 export default function ArticleCreateScreen() {
   const { areaId } = useParams()
@@ -32,11 +34,19 @@ export default function ArticleCreateScreen() {
   const [boxes, setBoxes] = useState<Box[]>([])
   const [categories, setCategories] = useState<ArticleCategory[]>([])
   const [fields, setFields] = useState<CategoryField[]>([])
+  const [catalogLoaded, setCatalogLoaded] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState("")
   const [selectedShelf, setSelectedShelf] = useState("")
   // A preselected box only comes with its area in the route, so the form never holds a box without an area.
   const [selectedBox, setSelectedBox] = useState(() => (areaId ? searchParams.get("box") ?? "" : ""))
   const [selectedIcon, setSelectedIcon] = useState("Package")
+  const [articleName, setArticleName] = useState("")
+  const [quantity, setQuantity] = useState("1")
+  const [description, setDescription] = useState("")
+  const [generatedFieldValues, setGeneratedFieldValues] = useState<
+    { field: string; key: string; value: string | number | boolean; notify_on_date: boolean }[]
+  >([])
+  const [fieldGeneration, setFieldGeneration] = useState(0)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [stockTracking, setStockTracking] = useState(false)
@@ -59,6 +69,7 @@ export default function ArticleCreateScreen() {
         setCategories(fetchedCategories)
         setFields(fetchedFields)
         setTags(fetchedTags)
+        setCatalogLoaded(true)
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : t("areas.detail.errors.load"))
       }
@@ -94,6 +105,30 @@ export default function ArticleCreateScreen() {
   }, [fields, selectedCategory])
   const stockFields = articleFields.filter((field) => field.key === "minimum_quantity" || field.key === "stock_level")
   const otherFields = articleFields.filter((field) => field.key !== "minimum_quantity" && field.key !== "stock_level")
+
+  function applyQuickCreation(result: AIQuickCreationResult) {
+    const applicableFields = [
+      ...fields.filter((field) => field.category === null),
+      ...fields.filter((field) => field.category === result.category_uuid && field.category !== null),
+    ]
+    const seenKeys = new Set<string>()
+    setArticleName(result.name)
+    setDescription(result.description)
+    setQuantity(String(result.quantity))
+    setSelectedCategory(result.category_uuid ?? "")
+    setGeneratedFieldValues(
+      applicableFields
+        .flatMap((field) => {
+          if (seenKeys.has(field.key)) return []
+          seenKeys.add(field.key)
+          const value = result.custom_fields[field.key]
+          return value === undefined
+            ? []
+            : [{ field: field.uuid, key: field.key, value, notify_on_date: false }]
+        }),
+    )
+    setFieldGeneration((generation) => generation + 1)
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -165,7 +200,12 @@ export default function ArticleCreateScreen() {
     <BaseScreen
       title={t("areas.detail.modal.new", { kind: t("areas.detail.actions.article") })}
       description={areas.find((item) => item.uuid === area)?.name ?? ""}
-      actions={<Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
+          <Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>
+        </div>
+      }
     >
       <Link to={areaId ? `/app/areas/${areaId}` : "/app/areas"} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
@@ -178,8 +218,8 @@ export default function ArticleCreateScreen() {
       >
         <section className="grid content-start gap-5 rounded-xl border bg-muted/15 p-5">
           <h2 className="text-sm font-semibold">{t("articles.page.headings.general")}</h2>
-          <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required /></Field>
-          <Field label={t("areas.detail.fields.quantity")}><Input name="quantity" type="number" min="0" defaultValue="1" /></Field>
+          <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required value={articleName} onChange={(event) => setArticleName(event.target.value)} /></Field>
+          <Field label={t("areas.detail.fields.quantity")}><Input name="quantity" type="number" min="0" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></Field>
           <label className="flex items-center gap-2 text-sm font-medium">
             <Switch name="stock_tracking" value="true" checked={stockTracking} onCheckedChange={setStockTracking} />
             {t("areas.detail.fields.stockTracking")}
@@ -264,7 +304,7 @@ export default function ArticleCreateScreen() {
           </Field>
         </section>
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
-          <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
+          <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
           <BarcodeListField value={barcodes} onChange={setBarcodes} />
           <TagSelector
             tags={tags}
@@ -277,8 +317,8 @@ export default function ArticleCreateScreen() {
                 </span>
               }
           />
-          <CategoryFields fields={otherFields} />
-          {stockTracking && <CategoryFields fields={stockFields} className="border-t pt-5" />}
+          <CategoryFields key={`other-${fieldGeneration}-${selectedCategory}`} fields={otherFields} values={generatedFieldValues} />
+          {stockTracking && <CategoryFields key={`stock-${fieldGeneration}-${selectedCategory}`} fields={stockFields} values={generatedFieldValues} className="border-t pt-5" />}
         </section>
       </form>
     </BaseScreen>

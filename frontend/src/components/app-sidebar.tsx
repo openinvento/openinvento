@@ -21,6 +21,8 @@ import { getSidebarData, type SidebarData } from "@/utils/api/general"
 import { inventoryApi, setAvailableInventories, type Area } from "@/utils/api/inventory"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getPageRegistrations } from "@/slots/slot-manager"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { useAIAssistantEnabled } from "../../modules/ai_assistant/use-ai-assistant-enabled"
 
 // This is sample data.
 const data = {
@@ -180,6 +182,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [areas, setAreas] = React.useState<Area[]>([])
   // Enabled modules that list "page" in their module.json.
   const [enabledModules, setEnabledModules] = React.useState<string[]>([])
+  const { selectedInventory } = useSelectedInventory()
+  const aiChatEnabled = useAIAssistantEnabled(selectedInventory?.uuid)
 
   React.useEffect(() => {
     const loadModules = () => void getModulesUsing("page").then(setEnabledModules).catch(() => setEnabledModules([]))
@@ -223,7 +227,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       return { title: i18n.t(titleKey), url: `/app/${path}`, icon: <Icon />, isActive: false }
     })
   const areasIndex = data.navMain.findIndex((item) => item.url === "/app/areas")
-  const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages, ...data.navMain.slice(areasIndex + 1)]
+  const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages.filter((item) => item.url !== "/app/ai-chat" || aiChatEnabled), ...data.navMain.slice(areasIndex + 1)]
     .map((item) => ({
     ...item,
     isActive: location.pathname === item.url || (item.url === "/app" && location.pathname === "/app/dashboard")

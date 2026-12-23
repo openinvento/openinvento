@@ -38,6 +38,9 @@ export type ThirdPartyProvider = {
   updated_at: string
 }
 
+export type MCPSettingsData = { enabled: boolean }
+export type MCPToken = { id: number; name: string; prefix: string; created_at?: string; last_used_at?: string | null; token?: string }
+
 export type BarcodeProduct = {
   barcode: string
   name: string
@@ -429,6 +432,11 @@ export const inventoryApi = {
     api_key?: string
     model_name?: string
   }) => postData<ThirdPartyProvider>("/api/third-party-providers/", payload),
+  getMCPSettings: (inventory: string) => fetchData<MCPSettingsData>(`/api/mcp/inventories/${inventory}/settings/`),
+  updateMCPSettings: (inventory: string, changes: Partial<MCPSettingsData>) => patchData<MCPSettingsData>(`/api/mcp/inventories/${inventory}/settings/`, changes),
+  getMCPTokens: (inventory: string) => fetchData<MCPToken[]>(`/api/mcp/inventories/${inventory}/tokens/`),
+  createMCPToken: (inventory: string, name: string) => postData<MCPToken>(`/api/mcp/inventories/${inventory}/tokens/`, { name }),
+  deleteMCPToken: (inventory: string, token: number) => deleteData<void>(`/api/mcp/inventories/${inventory}/tokens/${token}/`),
   deleteInventory: (inventory: string) =>
     deleteData<void>(`/api/inventories/${inventory}/`),
   deleteThirdPartyProvider: (uuid: string) =>

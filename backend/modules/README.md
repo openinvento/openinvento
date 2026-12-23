@@ -3,7 +3,11 @@
 Modules are optional Django apps stored as packages in this directory. Instance
 administrators can enable or disable available modules under Instance Settings.
 `OPENINVENTO_MODULES` provides the initial enabled-module list when the instance
-settings row is first created, for example `OPENINVENTO_MODULES=loans`.
+settings row is first created. It defaults to `ai_assistant,mcp`; set it to a
+comma-separated list such as `OPENINVENTO_MODULES=loans` to choose another
+initial set. Each module also owns its upgrade migration and enables itself for
+existing instances when first installed; administrators can change that later
+in Instance Settings.
 
 Each module must provide a `module.json` and one `AppConfig` subclass in
 `apps.py`.
@@ -27,8 +31,9 @@ without running the module's code:
   translations from its locale files, `modules.<module-name>.name` and
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
-  `entry-details` slot), `page` (its own page with a sidebar entry) and
-  `public-page` (pages or API endpoints for people who aren't signed in). The
+  `entry-details` slot), `page` (its own page with a sidebar entry),
+  `setting-page` (a per-inventory settings page), and `public-page` (pages or
+  API endpoints for people who aren't signed in). The
   instance settings show a fixed sentence for each, and enabling a module with
   `public-page` asks for confirmation.
 
@@ -46,6 +51,11 @@ may be opened without signing in while its manifest doesn't list
 own permission class goes next to one of them). Views that override
 `get_permissions()` and plain Django views count as anonymous, because the
 check can't follow them.
+
+Views that may be opened without signing in must not send stored photos as they
+are, because a photo can hold the coordinates of where it was taken. Use
+`public_image_response()` from `inventory/public_images.py`, which sends a copy
+without metadata.
 
 ## Django app
 
@@ -101,6 +111,24 @@ lists `page` in its `module.json`; otherwise the route sends the user to the
 dashboard. A module page can't take over the path of a core page. `titleKey`
 is a translation key for the page title in the header and the sidebar label,
 so both follow the current language.
+
+A module can register a per-inventory settings page with `registerSettingPage`.
+Inventory settings renders it while the module is enabled and lists
+`setting-page` in its manifest:
+
+```ts
+registerSettingPage({
+  module: "<module-name>",
+  path: "<module-name>",
+  component: MySettingsPage,
+  titleKey: "modules.<module-name>.name",
+  descriptionKey: "modules.<module-name>.description",
+  icon: SettingsIcon,
+})
+```
+
+The component receives the active `inventoryUuid` and can use a module-owned
+settings API and model for its configuration.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

@@ -27,6 +27,8 @@ USES = (
     "entry-card",
     # Its own page in the app, with an entry in the sidebar.
     "page",
+    # A page in the per-inventory settings menu.
+    "setting-page",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
 )
