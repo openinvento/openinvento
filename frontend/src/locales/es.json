@@ -46,6 +46,7 @@
         "delete": "No se pudo eliminar el elemento.",
         "load": "No se pudo cargar esta área.",
         "move": "No se pudo mover este elemento.",
+        "moveIntoInnerBox": "Una caja no se puede mover a una caja que está dentro de ella.",
         "save": "No se pudo guardar el elemento."
       },
       "fields": {
@@ -293,9 +294,8 @@
     }
   },
   "boxes": {
-    "articleCount_one": "{{count}} artículo",
-    "articleCount_other": "{{count}} artículos",
     "backToArea": "Volver al área",
+    "backToBox": "Volver a {{name}}",
     "confirmDelete": "¿Eliminar {{name}}?",
     "editBox": "Editar caja",
     "editIdentifier": "Editar identificador",
@@ -308,7 +308,10 @@
       "load": "No se pudo cargar esta caja."
     },
     "identifierTitle": "Editar el identificador de la caja",
-    "loading": "Cargando caja..."
+    "innerBoxes": "Cajas",
+    "loading": "Cargando caja...",
+    "noParentBox": "No está en otra caja",
+    "parentBox": "Caja superior"
   },
   "categoriesAndFields": {
     "addCategory": "Añadir categoría",

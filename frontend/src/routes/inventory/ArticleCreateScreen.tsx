@@ -16,6 +16,7 @@ import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
+import { getBoxOptions } from "@/utils/boxes"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
@@ -96,7 +97,7 @@ export default function ArticleCreateScreen() {
   }, [area, t])
 
   const visibleShelves = area ? shelves : []
-  const visibleBoxes = area ? boxes : []
+  const boxOptions = getBoxOptions(area ? boxes : [])
 
   const articleFields = useMemo(() => {
     const globalFields = fields.filter((field) => field.category === null)
@@ -296,10 +297,10 @@ export default function ArticleCreateScreen() {
             <Select name="box" value={selectedBox} onValueChange={(value) => setSelectedBox(value ?? "")}>
               <SelectTrigger className="w-full">
               <SelectValue placeholder={t("areas.detail.noBox")}>
-                {selectedBox ? visibleBoxes.find((box) => box.uuid === selectedBox)?.name ?? selectedBox : t("areas.detail.noBox")}
+                {selectedBox ? boxOptions.find(({ box }) => box.uuid === selectedBox)?.label ?? selectedBox : t("areas.detail.noBox")}
               </SelectValue>
               </SelectTrigger>
-              <SelectContent><SelectItem value="">{t("areas.detail.noBox")}</SelectItem>{visibleBoxes.map((box) => <SelectItem key={box.uuid} value={box.uuid}>{box.name}</SelectItem>)}</SelectContent>
+              <SelectContent><SelectItem value="">{t("areas.detail.noBox")}</SelectItem>{boxOptions.map(({ box, label }) => <SelectItem key={box.uuid} value={box.uuid}>{label}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
         </section>

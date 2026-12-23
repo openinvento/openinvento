@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
+import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
@@ -19,6 +21,7 @@ import {
   type Shelf,
 } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { getBoxSummary } from "@/utils/boxes"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -52,8 +55,8 @@ export default function AreaDetailScreen() {
   const [area, setArea] = useState<Area | null>(null)
   const [allAreas, setAllAreas] = useState<Area[]>([])
   const [editAreaId, setEditAreaId] = useState("")
+  const [boxLocation, setBoxLocation] = useState<BoxLocation | null>(null)
   const [shelves, setShelves] = useState<Shelf[]>([])
-  const [allShelves, setAllShelves] = useState<Shelf[]>([])
   const [boxes, setBoxes] = useState<Box[]>([])
   const [articles, setArticles] = useState<Article[]>([])
   const [modal, setModal] = useState<{ kind: CreateKind; item?: Shelf | Box } | null>(null)
@@ -73,9 +76,7 @@ export default function AreaDetailScreen() {
       setError("")
       setArea(allAreas.find((item) => item.uuid === areaId) ?? null)
       setAllAreas(allAreas)
-      const scopedShelves = scopedEntries.filter((item) => item.type === "shelf") as Shelf[]
-      setShelves(scopedShelves)
-      setAllShelves(scopedShelves)
+      setShelves(scopedEntries.filter((item) => item.type === "shelf") as Shelf[])
       setBoxes(scopedEntries.filter((item) => item.type === "box") as Box[])
       setArticles(scopedEntries.filter((item) => item.type === "article") as Article[])
     }, (reason: unknown) => {
@@ -108,17 +109,9 @@ export default function AreaDetailScreen() {
     if (modal.kind === "shelf") {
       payload = { ...basePayload }
     } else if (modal.kind === "box") {
-      payload = {
-        ...basePayload,
-        shelf: optional("shelf"),
-      }
-      if (
-        modal.item?.type === "box" &&
-        selectedArea === modal.item.area &&
-        payload.shelf === modal.item.shelf
-      ) {
-        payload.parent_box = modal.item.parent_box
-      }
+      payload = modal.item
+        ? { ...basePayload, ...boxLocation }
+        : { ...basePayload, shelf: optional("shelf") }
     }
 
     setSaving(true)
@@ -152,6 +145,12 @@ export default function AreaDetailScreen() {
       setSaving(false)
     }
   }
+  function openBoxEditor(box: Box) {
+    setEditAreaId(box.area)
+    setBoxLocation({ area: box.area, shelf: box.shelf, parent_box: box.parent_box })
+    setModal({ kind: "box", item: box })
+  }
+
   async function remove(kind: "articles" | "boxes" | "shelves", uuid: string, name: string) {
     if (!window.confirm(t("areas.detail.confirmDelete", { name }))) return
     try {
@@ -160,25 +159,6 @@ export default function AreaDetailScreen() {
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("areas.detail.errors.delete"))
-    }
-  }
-
-  async function deleteBox(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!boxPendingDeletion) return
-    const form = new FormData(event.currentTarget)
-    const deleteContents = form.get("delete-contents") === "with"
-    setSaving(true)
-    setError("")
-    try {
-      await inventoryApi.remove("boxes", boxPendingDeletion.uuid, { delete_contents: deleteContents })
-      setBoxPendingDeletion(null)
-      await load()
-      window.dispatchEvent(new Event("openinvento:inventory-moved"))
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("areas.detail.errors.delete"))
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -269,10 +249,7 @@ export default function AreaDetailScreen() {
             void remove("shelves", shelf.uuid, shelf.name)
           }
           onOpenBox={(box) => navigate(`/app/boxes/${box.uuid}`)}
-          onEditBox={(box) => {
-            setEditAreaId(box.area)
-            setModal({ kind: "box", item: box })
-          }}
+          onEditBox={openBoxEditor}
           onDeleteBox={(box) =>
             setBoxPendingDeletion(box)
           }
@@ -285,12 +262,13 @@ export default function AreaDetailScreen() {
         />
       ))}
 
-      {boxes.filter((box) => box.shelf === null).length > 0 && (
+      {/* Only the outer boxes: an inner box is on the page of the box it is in. */}
+      {boxes.filter((box) => box.shelf === null && box.parent_box === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.otherItems")}</h2>
           <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
             {boxes
-              .filter((box) => box.shelf === null)
+              .filter((box) => box.shelf === null && box.parent_box === null)
               .map((box) => (
                 <InventoryDraggable
                   key={box.uuid}
@@ -302,16 +280,9 @@ export default function AreaDetailScreen() {
                     <BoxCard
                       viewMode={viewMode}
                       name={box.name}
-                      subtitle={t("areas.detail.articleCount", {
-                        count: articles.filter(
-                          (article) => article.box === box.uuid,
-                        ).length,
-                      })}
+                      subtitle={getBoxSummary(t, box.uuid, boxes, articles)}
                       onOpen={() => navigate(`/app/boxes/${box.uuid}`)}
-                      onRename={() => {
-                        setEditAreaId(box.area)
-                        setModal({ kind: "box", item: box })
-                      }}
+                      onRename={() => openBoxEditor(box)}
                       onDelete={() =>
                         setBoxPendingDeletion(box)
                       }
@@ -345,13 +316,15 @@ export default function AreaDetailScreen() {
 
       {modal?.kind === "shelf" && modal.item && <Slot name="entry-details" entryUuid={modal.item.uuid} entryType="shelf" />}
 
-      {modal?.item && <label className="grid gap-1.5 text-sm font-medium">
+      {modal?.item?.type === "box" && boxLocation && (
+        <BoxLocationFields box={modal.item} areas={allAreas} value={boxLocation} onChange={setBoxLocation} />
+      )}
+
+      {modal?.item?.type === "shelf" && <label className="grid gap-1.5 text-sm font-medium">
         {t("areas.detail.fields.area")}
         <select name="area" value={editAreaId} 
           onChange={(event) => {
-            const newArea = event.target.value
-            setEditAreaId(newArea);
-            void inventoryApi.listShelves({ within: newArea }).then(setAllShelves).catch(() => setAllShelves([]))
+            setEditAreaId(event.target.value)
           }} 
           className="h-10 rounded-lg border bg-background px-3 font-normal">
           
@@ -359,16 +332,15 @@ export default function AreaDetailScreen() {
         </select>
       </label>}
 
-      {modal?.kind !== "shelf" && (
+      {modal?.kind === "box" && !modal.item && (
         <label className="grid gap-1.5 text-sm font-medium">
           {t("areas.detail.fields.shelf")}
           <select
             name="shelf"
-            defaultValue={modal?.item && "shelf" in modal.item ? modal.item.shelf ?? "" : ""}
             className="h-10 rounded-lg border bg-background px-3 font-normal"
           >
             <option value="">{t("areas.detail.notOnShelf")}</option>
-            {allShelves.filter((shelf) => shelf.area === (modal?.item ? editAreaId : areaId)).map((shelf) => (
+            {shelves.map((shelf) => (
               <option key={shelf.uuid} value={shelf.uuid}>
                 {shelf.name}
               </option>
@@ -379,34 +351,7 @@ export default function AreaDetailScreen() {
 
     </InventoryModal>
 
-    <InventoryModal
-      title={boxPendingDeletion ? t("areas.detail.deleteBoxTitle", { name: boxPendingDeletion.name }) : ""}
-      open={boxPendingDeletion !== null}
-      submitting={saving}
-      submitLabel={t("areas.detail.deleteBox")}
-      submittingLabel={t("areas.detail.deleting")}
-      onClose={() => setBoxPendingDeletion(null)}
-      onSubmit={deleteBox}
-    >
-      <p className="text-sm text-muted-foreground">{t("areas.detail.deleteBoxDescription")}</p>
-      <fieldset className="grid gap-3">
-        <legend className="sr-only">{t("areas.detail.deleteBoxChoice")}</legend>
-        <label className="flex cursor-pointer gap-3 rounded-lg border p-3 has-checked:border-primary has-checked:bg-primary/5">
-          <input autoFocus type="radio" name="delete-contents" value="keep" defaultChecked className="mt-1" />
-          <span>
-            <span className="block font-medium">{t("areas.detail.deleteBoxKeepContents")}</span>
-            <span className="block text-sm text-muted-foreground">{t("areas.detail.deleteBoxKeepContentsDescription")}</span>
-          </span>
-        </label>
-        <label className="flex cursor-pointer gap-3 rounded-lg border p-3 has-checked:border-destructive has-checked:bg-destructive/5">
-          <input type="radio" name="delete-contents" value="with" className="mt-1" />
-          <span>
-            <span className="block font-medium">{t("areas.detail.deleteBoxWithContents")}</span>
-            <span className="block text-sm text-muted-foreground">{t("areas.detail.deleteBoxWithContentsDescription")}</span>
-          </span>
-        </label>
-      </fieldset>
-    </InventoryModal>
+    <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
