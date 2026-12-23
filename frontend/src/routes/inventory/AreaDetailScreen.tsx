@@ -222,7 +222,7 @@ export default function AreaDetailScreen() {
       {articles.filter((article) => article.shelf === null && article.box === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.articles")}</h2>
-          <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
             {articles.filter((article) => article.shelf === null && article.box === null).map((article) => (
               <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard
@@ -288,7 +288,7 @@ export default function AreaDetailScreen() {
       {boxes.filter((box) => box.shelf === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.otherItems")}</h2>
-          <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
             {boxes
               .filter((box) => box.shelf === null)
               .map((box) => (

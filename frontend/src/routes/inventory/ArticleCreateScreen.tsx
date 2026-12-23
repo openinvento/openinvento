@@ -213,7 +213,7 @@ export default function ArticleCreateScreen() {
       {error && <p className="mb-6 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <form
         id="article-create-form"
-        className="grid gap-6 lg:grid-cols-2"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-2"
         onSubmit={save}
       >
         <section className="grid content-start gap-5 rounded-xl border bg-muted/15 p-5">
