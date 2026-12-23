@@ -225,6 +225,7 @@ export default function ArticlePage() {
     setImage(null)
     setImagePreview(null)
     setImageChanged(true)
+    setUnsavedChanges(true)
   }
 
   async function uploadAttachment(event: ChangeEvent<HTMLInputElement>) {
