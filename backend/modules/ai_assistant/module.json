@@ -1,5 +1,5 @@
 {
   "name": "AI assistant",
-  "description": "Provides an inventory assistant chat powered by a configured LLM.",
+  "description": "Provides AI Chat and AI Quick Creation for inventory articles, powered by a configured LLM.",
   "uses": ["page", "setting-page"]
 }

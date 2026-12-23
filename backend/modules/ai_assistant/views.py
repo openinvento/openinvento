@@ -1,4 +1,7 @@
+import json
 import logging
+import math
+from datetime import date
 
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
@@ -8,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from inventory.models import Inventory
+from inventory.models import ArticleCategory, CategoryField, Inventory
 from inventory.permissions import IsInventoryMember
 from third_party_providers.models import ThirdPartyProvider
 
@@ -131,3 +134,149 @@ class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class AIQuickCreationView(StandardOrAPIKeyAuthMixin, APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        inventory_uuid = serializers.UUIDField().run_validation(request.data.get("inventory"))
+        inventory = request.user.inventories.filter(uuid=inventory_uuid).first()
+        if inventory is None:
+            raise NotFound("Inventory not found.")
+
+        settings_obj = getattr(inventory, "ai_assistant_settings", None)
+        provider = settings_obj.quick_creation_provider if settings_obj else None
+        if not settings_obj or not settings_obj.quick_creation_enabled or provider is None:
+            raise serializers.ValidationError({"detail": "AI Quick Creation is not enabled for this inventory."})
+        if provider.inventory_id != inventory.pk or provider.type != "llm":
+            raise serializers.ValidationError({"detail": "The configured AI Quick Creation provider is unavailable."})
+        if provider.provider not in ("gemini", "openai", "ollama"):
+            raise serializers.ValidationError({"provider": "This provider does not support AI Quick Creation."})
+
+        prompt = serializers.CharField(max_length=4000, allow_blank=False).run_validation(request.data.get("prompt"))
+        categories = list(
+            ArticleCategory.objects.filter(inventory=inventory).values("uuid", "name").order_by("name")
+        )
+        fields = list(
+            CategoryField.objects.filter(inventory=inventory)
+            .values("key", "label", "field_type", "options", "category_id")
+            .order_by("label")
+        )
+        field_catalog = [
+            {
+                "key": item["key"],
+                "label": item["label"],
+                "type": item["field_type"],
+                "options": item["options"] if item["field_type"] == "select" else [],
+                "category": str(item["category_id"]) if item["category_id"] else None,
+            }
+            for item in fields
+        ]
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "Create a draft article for an inventory app from the user's description. "
+                    "Return only a JSON object with exactly these properties: name (string), description (string), "
+                    "quantity (non-negative integer), category_uuid (a category UUID from the supplied list or null), "
+                    "custom_fields (object keyed by the supplied field keys). Use only fields that apply globally or "
+                    "to the chosen category. Use supplied select options exactly, booleans as true/false, numbers as "
+                    "numbers, and dates as YYYY-MM-DD. Do not invent details; leave unknown optional field values out. "
+                    "Do not include location, tags, barcodes, or image."
+                ),
+            },
+            {
+                "role": "user",
+                "content": json.dumps(
+                    {
+                        "request": prompt,
+                        "categories": [{"uuid": str(item["uuid"]), "name": item["name"]} for item in categories],
+                        "fields": field_catalog,
+                    },
+                    ensure_ascii=False,
+                ),
+            },
+        ]
+
+        try:
+            from ai_features.llm.main import generate_reply
+
+            reply = generate_reply(provider.provider, provider.model_name, provider.api_key, messages)
+            if not isinstance(reply, str) or not reply.strip():
+                raise APIException("The configured LLM provider returned an empty reply.")
+            start = reply.find("{")
+            end = reply.rfind("}")
+            if start < 0 or end < start:
+                raise ValueError("The provider did not return a JSON object.")
+            result = json.loads(reply[start:end + 1])
+            if not isinstance(result, dict):
+                raise ValueError("The provider did not return a JSON object.")
+            name = result.get("name")
+            description = result.get("description", "")
+            quantity = result.get("quantity", 1)
+            category_uuid = result.get("category_uuid")
+            custom_fields = result.get("custom_fields", {})
+            if not isinstance(name, str) or not name.strip() or not isinstance(description, str):
+                raise ValueError("The provider returned invalid article details.")
+            if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 0:
+                raise ValueError("The provider returned an invalid quantity.")
+            category_ids = {str(item["uuid"]) for item in categories}
+            if category_uuid is not None and str(category_uuid) not in category_ids:
+                category_uuid = None
+            else:
+                category_uuid = str(category_uuid) if category_uuid is not None else None
+            if not isinstance(custom_fields, dict):
+                custom_fields = {}
+            applicable_fields = [
+                item for item in field_catalog if item["category"] is None
+            ] + [
+                item for item in field_catalog if item["category"] == category_uuid and category_uuid is not None
+            ]
+            valid_fields = {}
+            for item in applicable_fields:
+                valid_fields.setdefault(item["key"], item)
+            custom_fields = {
+                key: value for key, value in custom_fields.items()
+                if key in valid_fields and _valid_quick_creation_field_value(valid_fields[key], value)
+            }
+        except serializers.ValidationError:
+            raise
+        except APIException:
+            raise
+        except Exception as exc:
+            logger.exception("AI Quick Creation provider %s request failed", provider.provider)
+            error_message = str(exc)
+            if provider.api_key:
+                error_message = error_message.replace(provider.api_key, "[redacted]")
+            raise APIException(
+                f"The configured LLM provider could not complete AI Quick Creation: {error_message}"
+            ) from exc
+
+        return Response({
+            "name": name.strip()[:255],
+            "description": description.strip()[:750],
+            "quantity": quantity,
+            "category_uuid": category_uuid,
+            "custom_fields": custom_fields,
+        })
+
+
+def _valid_quick_creation_field_value(field, value):
+    field_type = field["type"]
+    if field_type == "boolean":
+        return isinstance(value, bool)
+    if field_type == "number":
+        if isinstance(value, int) and not isinstance(value, bool):
+            return True
+        return isinstance(value, float) and math.isfinite(value)
+    if field_type == "select":
+        return isinstance(value, str) and value in field["options"]
+    if field_type == "date":
+        if not isinstance(value, str):
+            return False
+        try:
+            return date.fromisoformat(value).isoformat() == value
+        except ValueError:
+            return False
+    return isinstance(value, str)

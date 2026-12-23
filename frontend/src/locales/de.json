@@ -19,6 +19,17 @@
     "title": "KI-Chat",
     "welcome": "Wie kann ich helfen?"
   },
+  "aiQuickCreation": {
+    "error": "Der Artikelentwurf konnte nicht erstellt werden.",
+    "generate": "Artikelformular ausfüllen",
+    "generating": "Wird erstellt...",
+    "open": "Schnellerstellung mit KI",
+    "promptLabel": "Artikel beschreiben",
+    "promptPlaceholder": "Zum Beispiel: ein Akkuschrauber mit zwei Akkus und einem Transportkoffer",
+    "speechError": "Spracherkennung konnte nicht gestartet werden. Prüfe die Mikrofonberechtigung und versuche es erneut.",
+    "startListening": "Spracheingabe starten",
+    "stopListening": "Spracheingabe stoppen"
+  },
   "areas": {
     "areaName": "Bereichsname",
     "confirmDelete": "{{name}} löschen? Der Inventarinhalt könnte ebenfalls gelöscht werden.",
@@ -575,7 +586,7 @@
   },
   "modules": {
     "ai_assistant": {
-      "description": "Stellt einen Inventar-Chat mit einem konfigurierten LLM bereit.",
+      "description": "Bietet KI-Chat und KI-Schnellerstellung für Inventarartikel mit einem konfigurierten LLM.",
       "name": "KI-Assistent"
     },
     "loans": {
@@ -840,14 +851,21 @@
     "inventory": {
       "addMember": "Person hinzufügen",
       "ai": {
-        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um den Chat zu aktivieren.",
+        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um KI-Chat oder KI-Schnellerstellung zu aktivieren.",
         "chooseProvider": "Konfigurierten LLM auswählen",
-        "description": "Konfiguriere einen LLM-Chat für dieses Inventar.",
+        "description": "Konfiguriere KI-Chat und KI-Schnellerstellung für dieses Inventar.",
         "enable": "KI-Chat aktivieren",
         "enableDescription": "KI-Chat in der Inventar-Seitenleiste anzeigen.",
-        "menuDescription": "KI-Chat aktivieren und konfigurieren.",
+        "menuDescription": "KI-Chat und KI-Schnellerstellung aktivieren und konfigurieren.",
         "provider": "LLM-Anbieter",
-        "title": "KI-Assistent"
+        "providerRequired": "Wähle hier einen Anbieter aus, um die Einrichtung des KI-Chats abzuschließen.",
+        "quickCreationDescription": "Artikeldetails aus einer Textbeschreibung erstellen.",
+        "quickCreationEnable": "KI-Schnellerstellung aktivieren",
+        "quickCreationEnableDescription": "Eine KI-Eingabe auf der Artikelerstellungsseite anzeigen.",
+        "quickCreationProvider": "LLM-Anbieter für KI-Schnellerstellung",
+        "quickCreationProviderRequired": "Wähle hier einen Anbieter aus, um die Einrichtung der KI-Schnellerstellung abzuschließen.",
+        "quickCreationTitle": "KI-Schnellerstellung",
+        "title": "KI-Chat und KI-Schnellerstellung"
       },
       "copyInventoryId": "Inventar-ID kopieren",
       "dangerMenuDescription": "Lösche dieses Inventar und seine Inhalte.",

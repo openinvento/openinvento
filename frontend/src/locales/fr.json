@@ -574,7 +574,7 @@
     "downloadLabels": "Télécharger les étiquettes"
   },
   "modules": {
-    "ai_assistant": { "name": "Assistant IA", "description": "Fournit un chat d’inventaire alimenté par un LLM configuré." },
+    "ai_assistant": { "name": "Assistant IA", "description": "Fournit un chat IA et la création rapide d’articles avec un LLM configuré." },
     "mcp": { "name": "MCP", "description": "Active les intégrations Model Context Protocol pour cet inventaire." },
     "loans": {
       "name": "Prêts",
@@ -857,7 +857,7 @@
         "empty": "Aucune étiquette. Créez-en une pour commencer."
       },
       "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
-      "ai": { "title": "Assistant IA", "description": "Configurez un chat LLM pour cet inventaire.", "menuDescription": "Activer et configurer le chat IA.", "enable": "Activer le chat IA", "enableDescription": "Afficher le chat IA dans la barre latérale.", "provider": "Fournisseur LLM", "chooseProvider": "Choisir un LLM configuré", "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat." },
+      "ai": { "title": "Chat IA et création rapide par IA", "description": "Configurez le chat IA et la création rapide par IA pour cet inventaire.", "menuDescription": "Activer et configurer le chat IA et la création rapide par IA.", "enable": "Activer le chat IA", "enableDescription": "Afficher le chat IA dans la barre latérale.", "provider": "Fournisseur LLM", "providerRequired": "Choisissez un fournisseur ici pour terminer la configuration du chat IA.", "chooseProvider": "Choisir un LLM configuré", "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat IA ou la création rapide.", "quickCreationDescription": "Générez les détails d’un article à partir d’une description textuelle.", "quickCreationEnable": "Activer la création rapide par IA", "quickCreationEnableDescription": "Afficher un champ IA sur la page de création d’article.", "quickCreationProvider": "Fournisseur LLM pour la création rapide par IA", "quickCreationProviderRequired": "Choisissez un fournisseur ici pour terminer la configuration de la création rapide par IA.", "quickCreationTitle": "Création rapide par IA" },
       "mcp": { "title": "MCP", "description": "Configurez l’accès Model Context Protocol pour cet inventaire.", "enable": "Activer MCP", "enableDescription": "Autoriser les intégrations MCP à accéder à cet inventaire." },
       "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
       "sectionNotFound": "Cette page de paramètres est introuvable.",
@@ -930,6 +930,7 @@
     "settingsOverview": "Aperçu des paramètres"
   },
   "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
+  "aiQuickCreation": { "error": "Impossible de générer le brouillon de l’article.", "generate": "Remplir le formulaire", "generating": "Génération...", "open": "Création rapide avec l’IA", "promptLabel": "Décrivez l’article", "promptPlaceholder": "Par exemple : une perceuse sans fil avec deux batteries et une mallette", "speechError": "Impossible de démarrer la reconnaissance vocale. Vérifiez l’autorisation du microphone et réessayez.", "startListening": "Démarrer la dictée", "stopListening": "Arrêter la dictée" },
   "sidebar": {
     "aiChat": "Chat IA",
     "areas": "Zones",
