@@ -13,7 +13,8 @@
   "actions": {
     "delete": "Supprimer",
     "rename": "Renommer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "closeActions": "Fermer les actions"
   },
   "areas": {
     "areaName": "Nom de la zone",
@@ -127,7 +128,14 @@
       "storedInBrowser": "Ces options sont enregistrées dans ce navigateur."
     },
     "description": "Scannez le code-barres d'un produit pour le rechercher et ajoutez-le ici",
-    "scannedArticles": "Articles scannés"
+    "scannedArticles": "Articles scannés",
+    "added": "Ajouté",
+    "add": "Ajouter {{name}}",
+    "errors": {
+      "loadInventory": "Impossible de charger l’inventaire.",
+      "selectInventory": "Sélectionnez un inventaire avant de scanner.",
+      "addArticle": "Impossible d’ajouter l’article."
+    }
   },
   "barcodeInput": {
     "error": "Impossible de rechercher ce code.",
@@ -256,6 +264,32 @@
       "redirecting": "Redirection vers l'authentification unique...",
       "configError": "Les options de connexion n'ont pas pu être chargées.",
       "retry": "Réessayer"
+    },
+    "login": {
+      "welcome": "Bienvenue dans OpenInvento",
+      "descriptionEmail": "Connectez-vous avec votre adresse e-mail ou votre nom d’utilisateur.",
+      "descriptionUsername": "Connectez-vous avec votre nom d’utilisateur.",
+      "identifierEmail": "E-mail ou nom d’utilisateur",
+      "identifier": "Nom d’utilisateur",
+      "submit": "Se connecter",
+      "submitting": "Connexion en cours...",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "S’inscrire"
+    },
+    "labels": {
+      "name": "Nom",
+      "username": "Nom d’utilisateur",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe"
+    },
+    "signup": {
+      "title": "Créez votre compte OpenInvento",
+      "description": "Inscrivez-vous pour commencer à gérer votre inventaire.",
+      "submit": "S’inscrire",
+      "submitting": "Création du compte...",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "logIn": "Se connecter"
     }
   },
   "boxes": {
@@ -571,7 +605,9 @@
     "nameWarningContinue": "Continuer",
     "nameWarningCancel": "Annuler",
     "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
-    "downloadLabels": "Télécharger les étiquettes"
+    "downloadLabels": "Télécharger les étiquettes",
+    "layoutVertical": "Portrait",
+    "layoutHorizontal": "Paysage"
   },
   "modules": {
     "ai_assistant": { "name": "Assistant IA", "description": "Fournit un chat IA et la création rapide d’articles avec un LLM configuré." },
@@ -946,7 +982,9 @@
     "noFavorites": "Aucun favori pour le moment.",
     "removeFavorite": "Retirer des favoris",
     "search": "Rechercher",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "areasRecent": "Zones - Récentes",
+    "more": "Plus"
   },
   "inventorySwitcher": {
     "create": "Créer un inventaire",
@@ -955,5 +993,15 @@
     "name": "Nom de l’inventaire",
     "creating": "Création…",
     "createError": "Impossible de créer l’inventaire."
+  },
+  "articleIconPicker": {
+    "choose": "Choisir une icône",
+    "search": "Rechercher des icônes",
+    "hide": "Masquer les icônes"
+  },
+  "imagePreview": {
+    "open": "Ouvrir {{alt}} en plein écran",
+    "close": "Fermer l’aperçu en plein écran",
+    "title": "{{alt}} en plein écran"
   }
 }

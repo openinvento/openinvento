@@ -4,6 +4,7 @@
   },
   "actions": {
     "cancel": "Cancel",
+    "closeActions": "Close actions",
     "delete": "Delete",
     "rename": "Rename"
   },
@@ -119,11 +120,18 @@
     "title": "Areas"
   },
   "articleBarcodeImport": {
+    "add": "Add {{name}}",
+    "added": "Added",
     "alreadyStored": "Already in this inventory:",
     "category": "Category",
     "categoryHint": "Applies to every article you add in this scan session.",
     "description": "Scan a product barcode to look it up and add it here",
     "enterName": "Enter a name to add it anyway.",
+    "errors": {
+      "addArticle": "Could not add article.",
+      "loadInventory": "Could not load inventory.",
+      "selectInventory": "Select an inventory before scanning."
+    },
     "existingCheckFailed": "Could not check whether this barcode is already stored.",
     "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
     "manualTitle": "Barcode scanner or keyboard",
@@ -143,6 +151,11 @@
       "title": "Options"
     },
     "scannedArticles": "Scanned Articles"
+  },
+  "articleIconPicker": {
+    "choose": "Choose icon",
+    "hide": "Hide icons",
+    "search": "Search icons"
   },
   "articles": {
     "page": {
@@ -248,6 +261,24 @@
       "password": "password",
       "username": "username"
     },
+    "labels": {
+      "confirmPassword": "Confirm password",
+      "email": "Email",
+      "name": "Name",
+      "password": "Password",
+      "username": "Username"
+    },
+    "login": {
+      "descriptionEmail": "Sign in with your email address or username.",
+      "descriptionUsername": "Sign in with your username.",
+      "identifier": "Username",
+      "identifierEmail": "Email or username",
+      "noAccount": "Need an account?",
+      "signUp": "Sign up",
+      "submit": "Login",
+      "submitting": "Signing in...",
+      "welcome": "Welcome to OpenInvento"
+    },
     "reset": {
       "confirmPassword": "Confirm new password",
       "newPassword": "New password",
@@ -255,6 +286,14 @@
       "submit": "Update credentials",
       "title": "Update your credentials",
       "warning": "For security, you must choose a new username and password before continuing."
+    },
+    "signup": {
+      "description": "Sign up to start managing your inventory.",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in",
+      "submit": "Sign up",
+      "submitting": "Creating account...",
+      "title": "Create your OpenInvento account"
     },
     "signupDisabled": "Public account signup is currently disabled for this instance.",
     "sso": {
@@ -388,6 +427,11 @@
     "back": "Back to the start page",
     "message": "Something went wrong.",
     "title": "Error"
+  },
+  "imagePreview": {
+    "close": "Close the full-screen preview",
+    "open": "Open {{alt}} in full screen",
+    "title": "{{alt}} in full screen"
   },
   "inventory": {
     "categories": {
@@ -545,6 +589,8 @@
     "labelPreviewEmpty": "Select an item to see a preview.",
     "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
     "layout": "Layout",
+    "layoutHorizontal": "Horizontal",
+    "layoutVertical": "Vertical",
     "loading": "Loading inventory items...",
     "matches": {
       "close": "Close",
@@ -990,6 +1036,7 @@
   "sidebar": {
     "aiChat": "AI Chat",
     "areas": "Areas",
+    "areasRecent": "Areas - Recent",
     "article": "Article",
     "categoriesAndFields": "Categories and Fields",
     "codeManagement": "Code Management",
@@ -998,6 +1045,7 @@
     "home": "Home",
     "inventorySettings": "Inventory Settings",
     "loans": "Loans",
+    "more": "More",
     "noAreas": "No areas yet.",
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",

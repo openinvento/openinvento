@@ -77,14 +77,14 @@ export function SignupForm({
               </div>
               <span className="sr-only">OpenInvento</span>
             </a>
-            <h1 className="text-xl font-bold">Create your OpenInvento account</h1>
+            <h1 className="text-xl font-bold">{t("auth.signup.title")}</h1>
             <FieldDescription>
-              Sign up to start managing your inventory.
+              {t("auth.signup.description")}
             </FieldDescription>
           </div>
 
           <Field>
-            <FieldLabel htmlFor="name">Name</FieldLabel>
+            <FieldLabel htmlFor="name">{t("auth.labels.name")}</FieldLabel>
             <Input
               id="name"
               name="name"
@@ -97,7 +97,7 @@ export function SignupForm({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="username">Username</FieldLabel>
+            <FieldLabel htmlFor="username">{t("auth.labels.username")}</FieldLabel>
             <Input
               id="username"
               name="username"
@@ -111,7 +111,7 @@ export function SignupForm({
 
           {allowEmailLogin && (
             <Field>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <FieldLabel htmlFor="email">{t("auth.labels.email")}</FieldLabel>
               <Input
                 id="email"
                 name="email"
@@ -125,7 +125,7 @@ export function SignupForm({
           )}
 
           <Field>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <FieldLabel htmlFor="password">{t("auth.labels.password")}</FieldLabel>
             <Input
               id="password"
               name="password"
@@ -138,7 +138,7 @@ export function SignupForm({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="confirm-password">Confirm password</FieldLabel>
+            <FieldLabel htmlFor="confirm-password">{t("auth.labels.confirmPassword")}</FieldLabel>
             <Input
               id="confirm-password"
               name="confirm-password"
@@ -153,14 +153,14 @@ export function SignupForm({
           <Field>
             <FieldError>{error}</FieldError>
             <Button type="submit" disabled={loading}>
-              {loading ? "Creating account..." : "Sign up"}
+              {loading ? t("auth.signup.submitting") : t("auth.signup.submit")}
             </Button>
           </Field>
         </FieldGroup>
       </form>
       )}
       <FieldDescription className="px-6 text-center">
-        Already have an account? <a href="/auth/login">Log in</a>.
+        {t("auth.signup.haveAccount")} <a href="/auth/login">{t("auth.signup.logIn")}</a>
       </FieldDescription>
     </div>
   )

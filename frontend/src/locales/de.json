@@ -4,6 +4,7 @@
   },
   "actions": {
     "cancel": "Abbrechen",
+    "closeActions": "Aktionen schließen",
     "delete": "Löschen",
     "rename": "Umbenennen"
   },
@@ -119,11 +120,18 @@
     "title": "Bereiche"
   },
   "articleBarcodeImport": {
+    "add": "{{name}} hinzufügen",
+    "added": "Hinzugefügt",
     "alreadyStored": "Schon in diesem Inventar:",
     "category": "Kategorie",
     "categoryHint": "Gilt für jeden Artikel, den du in dieser Scan-Runde hinzufügst.",
     "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
     "enterName": "Gib einen Namen ein, um ihn trotzdem hinzuzufügen.",
+    "errors": {
+      "addArticle": "Der Artikel konnte nicht hinzugefügt werden.",
+      "loadInventory": "Das Inventar konnte nicht geladen werden.",
+      "selectInventory": "Wähle vor dem Scannen ein Inventar aus."
+    },
     "existingCheckFailed": "Konnte nicht prüfen, ob dieser Barcode schon gespeichert ist.",
     "manualHint": "Ein Barcode-Scanner im Tastaturmodus tippt in dieses Feld; du kannst auch einen Code eingeben und Enter drücken.",
     "manualTitle": "Barcode-Scanner oder Tastatur",
@@ -143,6 +151,11 @@
       "title": "Optionen"
     },
     "scannedArticles": "Gescannte Artikel"
+  },
+  "articleIconPicker": {
+    "choose": "Symbol auswählen",
+    "hide": "Symbole ausblenden",
+    "search": "Symbole suchen"
   },
   "articles": {
     "page": {
@@ -248,6 +261,24 @@
       "password": "Passwort",
       "username": "Benutzername"
     },
+    "labels": {
+      "confirmPassword": "Passwort bestätigen",
+      "email": "E-Mail",
+      "name": "Name",
+      "password": "Passwort",
+      "username": "Benutzername"
+    },
+    "login": {
+      "descriptionEmail": "Melde dich mit deiner E-Mail-Adresse oder deinem Benutzernamen an.",
+      "descriptionUsername": "Melde dich mit deinem Benutzernamen an.",
+      "identifier": "Benutzername",
+      "identifierEmail": "E-Mail oder Benutzername",
+      "noAccount": "Noch kein Konto?",
+      "signUp": "Registrieren",
+      "submit": "Anmelden",
+      "submitting": "Anmeldung läuft...",
+      "welcome": "Willkommen bei OpenInvento"
+    },
     "reset": {
       "confirmPassword": "Neues Passwort bestätigen",
       "newPassword": "Neues Passwort",
@@ -255,6 +286,14 @@
       "submit": "Zugangsdaten aktualisieren",
       "title": "Zugangsdaten aktualisieren",
       "warning": "Aus Sicherheitsgründen musst du einen neuen Benutzernamen und ein neues Passwort festlegen."
+    },
+    "signup": {
+      "description": "Registriere dich, um dein Inventar zu verwalten.",
+      "haveAccount": "Du hast schon ein Konto?",
+      "logIn": "Anmelden",
+      "submit": "Registrieren",
+      "submitting": "Konto wird erstellt...",
+      "title": "Erstelle dein OpenInvento-Konto"
     },
     "signupDisabled": "Die öffentliche Kontoerstellung ist für diese Instanz derzeit deaktiviert.",
     "sso": {
@@ -388,6 +427,11 @@
     "back": "Zurück zur Startseite",
     "message": "Etwas ist schiefgelaufen.",
     "title": "Fehler"
+  },
+  "imagePreview": {
+    "close": "Vollbildansicht schließen",
+    "open": "{{alt}} im Vollbild öffnen",
+    "title": "{{alt}} in der Vollbildansicht"
   },
   "inventory": {
     "categories": {
@@ -545,6 +589,8 @@
     "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
     "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
     "layout": "Anordnung",
+    "layoutHorizontal": "Querformat",
+    "layoutVertical": "Hochformat",
     "loading": "Inventarelemente werden geladen...",
     "matches": {
       "close": "Schließen",
@@ -990,6 +1036,7 @@
   "sidebar": {
     "aiChat": "KI-Chat",
     "areas": "Bereiche",
+    "areasRecent": "Bereiche - Zuletzt",
     "article": "Artikel",
     "categoriesAndFields": "Kategorien und Felder",
     "codeManagement": "Codeverwaltung",
@@ -998,6 +1045,7 @@
     "home": "Startseite",
     "inventorySettings": "Inventareinstellungen",
     "loans": "Ausleihen",
+    "more": "Mehr",
     "noAreas": "Noch keine Bereiche.",
     "noFavorites": "Noch keine Favoriten.",
     "removeFavorite": "Aus Favoriten entfernen",
