@@ -241,6 +241,80 @@ class LLMChatProviderTests(TestCase):
             }],
         })
 
+    def test_created_entries_replace_search_results_in_chat_cards(self):
+        provider = self.create_provider("openai", api_key="test-key")
+
+        def tool_response(call_id, name, arguments):
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {"choices": [{"message": {
+                    "role": "assistant",
+                    "tool_calls": [{
+                        "id": call_id,
+                        "type": "function",
+                        "function": {"name": name, "arguments": arguments},
+                    }],
+                }}]},
+                raise_for_status=Mock(),
+            )
+
+        reply_response = SimpleNamespace(
+            status_code=200,
+            json=lambda: {"choices": [{"message": {"content": "Created the box and its contents."}}]},
+            raise_for_status=Mock(),
+        )
+        found_shelf = {
+            "uuid": "shelf-uuid",
+            "identifier": "SHELF1",
+            "name": "Basement shelf",
+            "type": "shelf",
+            "parent": "basement-uuid",
+            "image": None,
+            "icon": None,
+            "quantity": 1,
+        }
+        created_box = {
+            "uuid": "box-uuid",
+            "identifier": "BOX1",
+            "name": "Christmas decorations",
+            "type": "box",
+            "parent": "shelf-uuid",
+            "image": None,
+            "icon": None,
+            "quantity": 1,
+        }
+        created_article = {
+            "uuid": "article-uuid",
+            "identifier": "ARTICLE1",
+            "name": "LED snowman",
+            "type": "article",
+            "parent": "box-uuid",
+            "image": None,
+            "icon": None,
+            "quantity": 1,
+        }
+        with (
+            patch(
+                "requests.post",
+                side_effect=[
+                    tool_response("search-1", "search_entries", "{\"query\":\"basement shelf\"}"),
+                    tool_response("create-1", "create_entries", "{\"entries\":[]}"),
+                    reply_response,
+                ],
+            ),
+            patch(
+                "modules.ai_assistant.inventory_tools.execute_inventory_tool",
+                side_effect=[[found_shelf], [created_box, created_article]],
+            ),
+        ):
+            response = self.chat(provider)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [entry["uuid"] for entry in response.json()["entries"]],
+            ["box-uuid", "article-uuid"],
+        )
+
     def test_chat_includes_nested_location_contents_for_entry_cards(self):
         provider = self.create_provider("openai", api_key="test-key")
         def tool_response(call_id, name, arguments):
