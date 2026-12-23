@@ -20,6 +20,8 @@ from .serializers import AIAssistantSettingsSerializer
 
 logger = logging.getLogger(__name__)
 
+MAX_TOOL_CALL_ROUNDS = 10
+
 
 class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
     permission_classes = (IsAuthenticated, IsInventoryMember)
@@ -43,7 +45,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         messages = [
             {
                 "role": "system",
-                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
+                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. To create several related entries, use create_entries in one call: put the parent before its children, give each entry a unique ref, and use parent_ref to link a child to an earlier entry. Search once for any existing parent location, then use its UUID as the first entry's parent. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
             }
         ]
         for item in history:
@@ -82,7 +84,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                 return output
 
             if provider.provider in ("openai", "ollama"):
-                for _ in range(5):
+                for _ in range(MAX_TOOL_CALL_ROUNDS):
                     result = generate_reply(provider.provider, provider.model_name, provider.api_key, messages, tools=tools, tool_executor=execute_tool)
                     if not isinstance(result, dict) or not result.get("tool_calls"):
                         reply = result.get("content") if isinstance(result, dict) else result

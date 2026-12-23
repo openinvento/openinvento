@@ -48,6 +48,11 @@ def create_server(inventory):
         })
 
     @server.tool()
+    def create_entries(entries: list[dict]) -> list[dict]:
+        """Create related entries in one operation. Each entry needs a unique ref; use parent for an existing location and parent_ref to link to an earlier entry's ref."""
+        return execute_inventory_tool(inventory, user, "create_entries", {"entries": entries})
+
+    @server.tool()
     def update_entry(identifier: str, name: str | None = None, parent: str | None = None,
                      description: str | None = None, quantity: int | None = None,
                      stock_tracking: bool | None = None, category: str | None = None,
