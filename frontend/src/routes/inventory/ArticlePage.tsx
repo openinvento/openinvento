@@ -110,6 +110,7 @@ export default function ArticlePage() {
       setSelectedCategory(fetchedArticle?.category ?? null)
       setSelectedShelf(fetchedArticle?.shelf ?? null)
       setSelectedBox(fetchedArticle?.box ?? null)
+      setSelectedIcon(fetchedArticle?.icon ?? null)
       setBarcodes(toBarcodeDrafts(fetchedArticle?.barcodes))
       setTags(fetchedTags)
       setSelectedTags(fetchedArticle?.tag_details?.map((tag) => tag.uuid) ?? [])
@@ -364,7 +365,10 @@ export default function ArticlePage() {
                 {t("articles.page.fields.stockTracking")}
               </label>
               <Field label={t("articles.page.fields.icon")}>
-                <ArticleIconPicker value={selectedIcon} onChange={setSelectedIcon} />
+                <ArticleIconPicker
+                  value={selectedIcon}
+                  onChange={(icon) => { setSelectedIcon(icon); setUnsavedChanges(true) }}
+                />
               </Field>
               <Field label={t("articles.page.fields.image")}>
                 <ImageUploadField
