@@ -241,6 +241,9 @@ export default function AreaDetailScreen() {
               [shelf.uuid]: openShelves[shelf.uuid] === false,
             }))
           }
+          onCreateArticle={() =>
+            navigate(`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`)
+          }
           onEditShelf={() => {
             setEditAreaId(shelf.area)
             setModal({ kind: "shelf", item: shelf })

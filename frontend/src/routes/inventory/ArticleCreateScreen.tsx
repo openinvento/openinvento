@@ -38,7 +38,7 @@ export default function ArticleCreateScreen() {
   const [fields, setFields] = useState<CategoryField[]>([])
   const [catalogLoaded, setCatalogLoaded] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState("")
-  const [selectedShelf, setSelectedShelf] = useState("")
+  const [selectedShelf, setSelectedShelf] = useState(() => (areaId ? searchParams.get("shelf") ?? "" : ""))
   // A preselected box only comes with its area in the route, so the form never holds a box without an area.
   const [selectedBox, setSelectedBox] = useState(() => (areaId ? searchParams.get("box") ?? "" : ""))
   const [selectedIcon, setSelectedIcon] = useState("Package")
