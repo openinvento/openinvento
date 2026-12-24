@@ -215,8 +215,14 @@
       "noArea": "Sin área",
       "noBox": "Sin caja",
       "noCategory": "Sin categoría",
+      "noBoxesFound": "No se encontraron cajas.",
+      "noCategoriesFound": "No se encontraron categorías.",
       "noShelf": "Sin estante",
+      "noShelvesFound": "No se encontraron estantes.",
       "saveChanges": "Guardar cambios",
+      "searchBoxesPlaceholder": "Buscar cajas...",
+      "searchCategoriesPlaceholder": "Buscar categorías...",
+      "searchShelvesPlaceholder": "Buscar estantes...",
       "saving": "Guardando...",
       "stockFields": "Umbrales de existencias"
     }
