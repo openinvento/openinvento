@@ -82,6 +82,7 @@ jobs:
           delete-branch: true
           commit-message: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
           author: "${{ steps.bot-token.outputs.app-slug }}[bot] <${{ steps.bot-user.outputs.id }}+${{ steps.bot-token.outputs.app-slug }}[bot]@users.noreply.github.com>"
+          committer: "${{ steps.bot-token.outputs.app-slug }}[bot] <${{ steps.bot-user.outputs.id }}+${{ steps.bot-token.outputs.app-slug }}[bot]@users.noreply.github.com>"
           title: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
           body: |
             Updates the Umbrel manifest version and pinned image tag to match the OpenInvento release `${{ inputs.release_tag || github.event.release.tag_name }}`.
