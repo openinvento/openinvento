@@ -7,6 +7,8 @@ import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
+import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
+import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,7 +18,6 @@ import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
-import { getBoxOptions } from "@/utils/boxes"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
@@ -97,7 +98,6 @@ export default function ArticleCreateScreen() {
   }, [area, t])
 
   const visibleShelves = area ? shelves : []
-  const boxOptions = getBoxOptions(area ? boxes : [])
 
   const articleFields = useMemo(() => {
     const globalFields = fields.filter((field) => field.category === null)
@@ -270,39 +270,28 @@ export default function ArticleCreateScreen() {
               </Select>
             </Field>
           )}
-          <Field label={t("areas.detail.fields.category")}>
-            <Select name="category" value={selectedCategory} onValueChange={(value) => setSelectedCategory(value ?? "")}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("areas.detail.noCategory")}>
-                    {selectedCategory ? getCategoryLabel(categories.find((category) => category.uuid === selectedCategory)?.name ?? selectedCategory) : t("areas.detail.noCategory")}
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="">{t("areas.detail.noCategory")}</SelectItem>
-                    {categories.map((category) => <SelectItem key={category.uuid} value={category.uuid}>{getCategoryLabel(category.name)}</SelectItem>)}
-                </SelectContent>
-            </Select>
-          </Field>
-          <Field label={t("areas.detail.fields.shelf")}>
-            <Select name="shelf" value={selectedShelf} onValueChange={(value) => setSelectedShelf(value ?? "")}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("areas.detail.notOnShelf")}>
-                  {selectedShelf ? visibleShelves.find((shelf) => shelf.uuid === selectedShelf)?.name ?? selectedShelf : t("areas.detail.notOnShelf")}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent><SelectItem value="">{t("areas.detail.notOnShelf")}</SelectItem>{visibleShelves.map((shelf) => <SelectItem key={shelf.uuid} value={shelf.uuid}>{shelf.name}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
-          <Field label={t("areas.detail.fields.box")}>
-            <Select name="box" value={selectedBox} onValueChange={(value) => setSelectedBox(value ?? "")}>
-              <SelectTrigger className="w-full">
-              <SelectValue placeholder={t("areas.detail.noBox")}>
-                {selectedBox ? boxOptions.find(({ box }) => box.uuid === selectedBox)?.label ?? selectedBox : t("areas.detail.noBox")}
-              </SelectValue>
-              </SelectTrigger>
-              <SelectContent><SelectItem value="">{t("areas.detail.noBox")}</SelectItem>{boxOptions.map(({ box, label }) => <SelectItem key={box.uuid} value={box.uuid}>{label}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
+          <SearchableOptionPicker
+            label={t("areas.detail.fields.category")}
+            options={[
+              { id: "", label: t("areas.detail.noCategory") },
+              ...categories.map((category) => ({
+                id: category.uuid,
+                label: getCategoryLabel(category.name),
+              })),
+            ]}
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+            placeholder={t("articles.page.searchCategoriesPlaceholder")}
+            emptyLabel={t("articles.page.noCategoriesFound")}
+          />
+          <ArticleLocationPicker
+            shelves={visibleShelves}
+            boxes={area ? boxes : []}
+            selectedShelf={selectedShelf}
+            selectedBox={selectedBox}
+            onShelfChange={setSelectedShelf}
+            onBoxChange={setSelectedBox}
+          />
         </section>
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
           <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
