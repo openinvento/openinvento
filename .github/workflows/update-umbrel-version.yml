@@ -3,6 +3,12 @@ name: Update Umbrel template version
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to use for the Umbrel version update
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -18,6 +24,8 @@ jobs:
         with:
           client-id: ${{ secrets.BOT_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Check out main
         uses: actions/checkout@v7
@@ -26,7 +34,7 @@ jobs:
 
       - name: Update Umbrel versions
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.event.release.tag_name }}
         run: |
           python - <<'PY'
           import os
@@ -65,10 +73,10 @@ jobs:
           token: ${{ steps.bot-token.outputs.token }}
           branch: automation/update-umbrel-version
           delete-branch: true
-          commit-message: "chore: update Umbrel template to ${{ github.event.release.tag_name }}"
-          title: "chore: update Umbrel template to ${{ github.event.release.tag_name }}"
+          commit-message: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
+          title: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
           body: |
-            Updates the Umbrel manifest version and pinned image tag to match the published OpenInvento release `${{ github.event.release.tag_name }}`.
+            Updates the Umbrel manifest version and pinned image tag to match the OpenInvento release `${{ inputs.release_tag || github.event.release.tag_name }}`.
 
             Merge this before copying the source templates into the Umbrel community store.
           add-paths: |
