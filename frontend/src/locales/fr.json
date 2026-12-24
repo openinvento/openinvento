@@ -216,8 +216,14 @@
       "noArea": "Sans zone",
       "noBox": "Sans boîte",
       "noCategory": "Sans catégorie",
+      "noBoxesFound": "Aucune boîte trouvée.",
+      "noCategoriesFound": "Aucune catégorie trouvée.",
       "noShelf": "Sans étagère",
+      "noShelvesFound": "Aucune étagère trouvée.",
       "saveChanges": "Enregistrer les modifications",
+      "searchBoxesPlaceholder": "Rechercher des boîtes…",
+      "searchCategoriesPlaceholder": "Rechercher des catégories…",
+      "searchShelvesPlaceholder": "Rechercher des étagères…",
       "saving": "Enregistrement…",
       "stockFields": "Seuils de stock"
     }
