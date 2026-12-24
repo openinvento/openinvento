@@ -129,3 +129,26 @@ class InventoryToolTests(TestCase):
             )
 
         self.assertFalse(InventoryEntry.objects.filter(name="First").exists())
+
+    def test_tools_accept_printed_identifiers(self):
+        area = InventoryEntry.objects.create(inventory=self.inventory, name="Workshop", type="area")
+
+        def run(tool, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool, arguments)
+
+        outer = run("create_entry", name="Toolbox", entry_type="box", parent=area.identifier)
+        inner = run("create_entry", name="Screws", entry_type="box", parent=area.identifier)
+        moved = run("update_entry", identifier=inner["identifier"], parent=outer["identifier"])
+        [created] = run("create_entries", entries=[
+            {"ref": "drills", "name": "Drills", "entry_type": "box", "parent": outer["identifier"]},
+        ])
+
+        self.assertEqual(outer["parent"], str(area.uuid))
+        self.assertEqual(moved["parent"], outer["uuid"])
+        self.assertEqual(created["parent"], outer["uuid"])
+        self.assertEqual(run("get_entry", identifier=outer["identifier"])["uuid"], outer["uuid"])
+        self.assertEqual(run("get_entry", identifier=outer["uuid"])["uuid"], outer["uuid"])
+
+    def test_unknown_identifier_is_reported(self):
+        with self.assertRaisesMessage(ValueError, "Entry not found in this inventory."):
+            execute_inventory_tool(self.inventory, self.user, "get_entry", {"identifier": "NOPE123"})

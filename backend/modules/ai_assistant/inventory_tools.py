@@ -1,6 +1,7 @@
 """Shared inventory tool definitions and execution for chat and MCP adapters."""
 
 import json
+import uuid
 from types import SimpleNamespace
 
 from django.db import transaction
@@ -130,7 +131,12 @@ def _create_entries(inventory, user, batch):
 
 
 def _find_entry(entries, identifier):
-    result = entries.filter(Q(uuid=identifier) | Q(identifier=identifier)).first()
+    matches = Q(identifier=identifier)
+    try:
+        matches |= Q(uuid=uuid.UUID(identifier))
+    except ValueError:
+        pass  # Not a UUID, so it can only be a printed identifier.
+    result = entries.filter(matches).first()
     if result is None:
         raise ValueError("Entry not found in this inventory.")
     return result
@@ -194,14 +200,16 @@ def _execute_inventory_tool(inventory, user, name, arguments):
     if name == "update_entry":
         item = find_entry(str(args.get("identifier", "")))
         data = {key: value for key, value in args.items() if key != "identifier" and value is not None}
-        if "parent" in data and not data["parent"]:
-            data["parent"] = None
+        if "parent" in data:
+            data["parent"] = find_entry(str(data["parent"])).uuid if data["parent"] else None
         serializer = InventoryEntrySerializer(item, data=data, partial=True, context=context)
         serializer.is_valid(raise_exception=True)
         return InventoryEntrySerializer(serializer.save(), context=context).data
     if name == "create_entry":
         data = {**args, "inventory": str(inventory.uuid)}
         data["type"] = data.pop("entry_type", "")
+        if data.get("parent"):
+            data["parent"] = find_entry(str(data["parent"])).uuid
         serializer = InventoryEntrySerializer(data=data, context=context)
         serializer.is_valid(raise_exception=True)
         return InventoryEntrySerializer(serializer.save(), context=context).data
