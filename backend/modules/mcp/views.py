@@ -11,6 +11,7 @@ from .serializers import MCPSettingsSerializer
 
 
 class MCPSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "admin"
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
@@ -30,6 +31,7 @@ class MCPSettingsView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class MCPTokenListCreateView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "admin"
     permission_classes = (IsAuthenticated,)
 
     def get_inventory(self, request, inventory_uuid):
@@ -54,6 +56,7 @@ class MCPTokenListCreateView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class MCPTokenDeleteView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "admin"
     permission_classes = (IsAuthenticated,)
 
     def delete(self, request, inventory_uuid, token_id):
