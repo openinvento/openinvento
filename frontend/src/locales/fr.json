@@ -27,6 +27,7 @@
         "box": "Boîte",
         "shelf": "Étagère"
       },
+      "addArticleToShelf": "Ajouter un article",
       "allAreas": "Toutes les zones",
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
