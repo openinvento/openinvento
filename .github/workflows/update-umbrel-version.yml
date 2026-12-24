@@ -18,6 +18,15 @@ jobs:
   update-version:
     runs-on: ubuntu-latest
     steps:
+      - name: Generate bot token
+        id: bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Check out main
         uses: actions/checkout@v7
         with:
@@ -58,13 +67,21 @@ jobs:
           compose.write_text(text)
           PY
 
+      - name: Get bot user ID
+        id: bot-user
+        env:
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
+          APP_SLUG: ${{ steps.bot-token.outputs.app-slug }}
+        run: echo "id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
+
       - name: Open version update pull request
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ github.token }}
+          token: ${{ steps.bot-token.outputs.token }}
           branch: automation/update-umbrel-version
           delete-branch: true
           commit-message: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
+          author: "${{ steps.bot-token.outputs.app-slug }}[bot] <${{ steps.bot-user.outputs.id }}+${{ steps.bot-token.outputs.app-slug }}[bot]@users.noreply.github.com>"
           title: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
           body: |
             Updates the Umbrel manifest version and pinned image tag to match the OpenInvento release `${{ inputs.release_tag || github.event.release.tag_name }}`.
