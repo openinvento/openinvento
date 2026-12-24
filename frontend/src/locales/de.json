@@ -61,6 +61,7 @@
         "delete": "Element konnte nicht gelöscht werden.",
         "load": "Dieser Bereich konnte nicht geladen werden.",
         "move": "Element konnte nicht verschoben werden.",
+        "moveIntoInnerBox": "Eine Kiste kann nicht in eine Kiste verschoben werden, die in ihr liegt.",
         "save": "Element konnte nicht gespeichert werden."
       },
       "fields": {
@@ -313,9 +314,8 @@
     "submit": "Suchen"
   },
   "boxes": {
-    "articleCount_one": "{{count}} Artikel",
-    "articleCount_other": "{{count}} Artikel",
     "backToArea": "Zurück zum Bereich",
+    "backToBox": "Zurück zu {{name}}",
     "confirmDelete": "{{name}} löschen?",
     "editBox": "Kiste bearbeiten",
     "editIdentifier": "Kennung bearbeiten",
@@ -328,7 +328,10 @@
       "load": "Diese Kiste konnte nicht geladen werden."
     },
     "identifierTitle": "Kistenkennung bearbeiten",
-    "loading": "Kiste wird geladen..."
+    "innerBoxes": "Kisten",
+    "loading": "Kiste wird geladen...",
+    "noParentBox": "In keiner anderen Kiste",
+    "parentBox": "Übergeordnete Kiste"
   },
   "categoriesAndFields": {
     "addCategory": "Kategorie hinzufügen",

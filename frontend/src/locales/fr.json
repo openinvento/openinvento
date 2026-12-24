@@ -46,6 +46,7 @@
         "delete": "Impossible de supprimer l’élément.",
         "load": "Impossible de charger cette zone.",
         "move": "Impossible de déplacer cet élément.",
+        "moveIntoInnerBox": "Une boîte ne peut pas être déplacée dans une boîte qu’elle contient.",
         "save": "Impossible d’enregistrer l’élément."
       },
       "fields": {
@@ -293,9 +294,8 @@
     }
   },
   "boxes": {
-    "articleCount_one": "{{count}} article",
-    "articleCount_other": "{{count}} articles",
     "backToArea": "Retour à la zone",
+    "backToBox": "Retour à {{name}}",
     "confirmDelete": "Supprimer {{name}} ?",
     "editBox": "Modifier la boîte",
     "editIdentifier": "Modifier identifiant",
@@ -308,7 +308,10 @@
       "load": "Impossible de charger cette boîte."
     },
     "identifierTitle": "Modifier l’identifiant de la boîte",
-    "loading": "Chargement de la boîte…"
+    "innerBoxes": "Boîtes",
+    "loading": "Chargement de la boîte…",
+    "noParentBox": "Pas dans une autre boîte",
+    "parentBox": "Boîte parente"
   },
   "categoriesAndFields": {
     "addCategory": "Ajouter une catégorie",

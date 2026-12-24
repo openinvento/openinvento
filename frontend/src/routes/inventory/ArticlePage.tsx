@@ -21,6 +21,7 @@ import { getMediaUrl } from "@/utils/api/base"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
+import { getBoxOptions } from "@/utils/boxes"
 
 export default function ArticlePage() {
   const { articleId } = useParams()
@@ -447,9 +448,9 @@ export default function ArticlePage() {
                   onChange={(event) => setSelectedBox(event.target.value || null)}
                 >
                   <option value="">{t("articles.page.noBox")}</option>
-                  {relevantBoxes.map((box) => (
+                  {getBoxOptions(relevantBoxes).map(({ box, label }) => (
                     <option key={box.uuid} value={box.uuid}>
-                      {box.name}
+                      {label}
                     </option>
                   ))}
                 </select>
