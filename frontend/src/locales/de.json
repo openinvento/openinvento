@@ -42,6 +42,7 @@
         "box": "Kiste",
         "shelf": "Regal"
       },
+      "addArticleToShelf": "Artikel hinzufügen",
       "allAreas": "Alle Bereiche",
       "articleCount_one": "{{count}} Artikel",
       "articleCount_other": "{{count}} Artikel",

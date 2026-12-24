@@ -27,6 +27,7 @@
         "box": "Caja",
         "shelf": "Estante"
       },
+      "addArticleToShelf": "Añadir artículo",
       "allAreas": "Todas las áreas",
       "articleCount_one": "{{count}} artículo",
       "articleCount_other": "{{count}} artículos",

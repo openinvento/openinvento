@@ -42,6 +42,7 @@
         "box": "Box",
         "shelf": "Shelf"
       },
+      "addArticleToShelf": "Add article",
       "allAreas": "All areas",
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
