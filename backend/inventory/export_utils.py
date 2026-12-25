@@ -6,6 +6,8 @@ import zipfile
 from pathlib import PurePosixPath
 from shutil import copyfileobj
 
+from openinvento.csv_cells import defused
+
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -19,6 +21,13 @@ from .serializers import (
     InventoryEntrySerializer,
     InventorySerializer,
 )
+
+
+def _cell(value):
+    """A value as the tables contain it: nested data as JSON, texts safe to open in a spreadsheet."""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, default=str)
+    return defused(value) if isinstance(value, str) else value
 
 
 def generate_inventory_csv_export(inventory):
@@ -51,14 +60,9 @@ def generate_inventory_csv_export(inventory):
         writer = csv.writer(output)
         writer.writerow(headers + extra_fields)
         for index, record in enumerate(records):
-            values = []
-            for field in headers:
-                value = record.get(field, "")
-                if isinstance(value, (dict, list)):
-                    value = json.dumps(value, ensure_ascii=False, default=str)
-                values.append(value)
+            values = [record.get(field, "") for field in headers]
             values.extend(extras[field](objects[index], record) for field in extra_fields)
-            writer.writerow(values)
+            writer.writerow([_cell(value) for value in values])
         archive.writestr(filename, output.getvalue().encode("utf-8-sig"))
 
     with zipfile.ZipFile(archive_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -66,7 +70,7 @@ def generate_inventory_csv_export(inventory):
         output = io.StringIO(newline="")
         writer = csv.DictWriter(output, fieldnames=list(inventory_data.keys()))
         writer.writeheader()
-        writer.writerow(inventory_data)
+        writer.writerow({field: _cell(value) for field, value in inventory_data.items()})
         archive.writestr("inventory.csv", output.getvalue().encode("utf-8-sig"))
 
         entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
