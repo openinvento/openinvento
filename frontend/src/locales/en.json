@@ -259,6 +259,7 @@
       "passwordRequired": "Password is required.",
       "passwordSimilar": "Password is too similar to your personal information.",
       "passwordTooShort": "Password is too short. It must contain at least 8 characters.",
+      "passwordUnchanged": "Choose a password other than the current one.",
       "usernameBreakGlass": "This account is a break-glass login, so its username cannot be changed.",
       "usernameRequired": "Username is required.",
       "usernameTaken": "This username is already taken."

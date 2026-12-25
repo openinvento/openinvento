@@ -33,6 +33,7 @@ function translateFieldError(field: string, message: string, t: Translate) {
     if (normalizedMessage.includes("common password")) return t("auth.errors.passwordCommon")
     if (normalizedMessage.includes("entirely numeric")) return t("auth.errors.passwordNumeric")
     if (normalizedMessage.includes("similar")) return t("auth.errors.passwordSimilar")
+    if (normalizedMessage.includes("current one")) return t("auth.errors.passwordUnchanged")
   }
 
   if (field === "username" && normalizedMessage.includes("break-glass")) {
