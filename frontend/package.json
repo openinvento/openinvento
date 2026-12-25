@@ -10,6 +10,7 @@
     "lint": "eslint . --max-warnings=0",
     "i18n:check": "node scripts/check-translations.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
+    "sso-login:test": "node --test scripts/sso-login.test.js",
     "preview": "vite preview",
     "license:check": "node scripts/check-licenses.js",
     "license:generate": "node scripts/generate-license-file.js"

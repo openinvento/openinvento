@@ -228,6 +228,13 @@
       "stockFields": "Seuils de stock"
     }
   },
+  "ssoLogin": {
+    "title": "Votre session a expiré",
+    "description": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer. Les saisies non enregistrées sur cette page seront perdues.",
+    "signIn": "Se reconnecter",
+    "stay": "Rester sur cette page",
+    "error": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer."
+  },
   "auth": {
     "errors": {
       "emailInvalid": "Saisissez une adresse e-mail valide.",

@@ -1,3 +1,5 @@
+import { fetchWithSsoLogin } from "./sso-login"
+
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
 type RequestOptions = Omit<RequestInit, "body" | "method"> & {
@@ -153,7 +155,7 @@ function getCsrfOriginErrorMessage(payload: unknown) {
 }
 
 async function ensureCsrfCookie() {
-  await fetch(buildUrl("/api/csrf/"), {
+  await fetchWithSsoLogin(buildUrl("/api/csrf/"), {
     credentials: "include",
   })
 }
@@ -185,7 +187,7 @@ async function request<T>(
     }
   }
 
-  const response = await fetch(buildUrl(path), {
+  const response = await fetchWithSsoLogin(buildUrl(path), {
     ...init,
     method,
     credentials: "include",
@@ -243,7 +245,7 @@ function getContentDispositionFilename(header: string | null) {
 
 // The server's filename wins over the fallback filename.
 export async function downloadFile(path: string, filename: string) {
-  const response = await fetch(buildUrl(path), { credentials: "include" })
+  const response = await fetchWithSsoLogin(buildUrl(path), { credentials: "include" })
   if (!response.ok) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
