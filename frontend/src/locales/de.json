@@ -242,6 +242,13 @@
       "stockFields": "Bestandsschwellenwerte"
     }
   },
+  "ssoLogin": {
+    "title": "Deine Sitzung ist abgelaufen",
+    "description": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren. Nicht gespeicherte Eingaben auf dieser Seite gehen dabei verloren.",
+    "signIn": "Erneut anmelden",
+    "stay": "Auf der Seite bleiben",
+    "error": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren."
+  },
   "auth": {
     "errors": {
       "emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
