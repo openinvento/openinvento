@@ -245,6 +245,7 @@
       "passwordRequired": "La contraseña es obligatoria.",
       "passwordSimilar": "La contraseña es demasiado similar a tu información personal.",
       "passwordTooShort": "La contraseña es demasiado corta. Debe contener al menos 8 caracteres.",
+      "passwordUnchanged": "Elige una contraseña distinta de la actual.",
       "usernameBreakGlass": "Esta cuenta es un acceso de emergencia, por lo que su nombre de usuario no se puede cambiar.",
       "usernameRequired": "El nombre de usuario es obligatorio.",
       "usernameTaken": "Este nombre de usuario ya está en uso."

@@ -150,6 +150,16 @@ class CredentialResetSerializer(serializers.Serializer):
         password_validation.validate_password(value, user)
         return value
 
+    def validate(self, attrs):
+        # Otherwise the initial password would stay, and with it the reason for the reset.
+        user = self.context['request'].user
+        if user.require_reset and user.has_usable_password():
+            if 'password' not in attrs:
+                raise serializers.ValidationError({'password': 'A new password is required.'})
+            if user.check_password(attrs['password']):
+                raise serializers.ValidationError({'password': 'The new password must not be the current one.'})
+        return attrs
+
     def save(self, **kwargs):
         user = self.context['request'].user
         user.username = self.validated_data['username']

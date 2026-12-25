@@ -156,12 +156,14 @@ class UserDetailView(APIView):
 
     def patch(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)
-        if user == request.user and request.data.get('is_superuser') is False:
-            raise api_error(ApiError.CANNOT_REMOVE_OWN_ADMIN)
-        if user.is_superuser and request.data.get('is_superuser') is False and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
-            raise api_error(ApiError.LAST_ADMIN_REQUIRED)
         serializer = AdminUserSerializer(user, data=request.data, partial=True)
         if serializer.is_valid():
+            # The checked value, because the request may also say "false" or 0.
+            if user.is_superuser and serializer.validated_data.get('is_superuser') is False:
+                if user == request.user:
+                    raise api_error(ApiError.CANNOT_REMOVE_OWN_ADMIN)
+                if not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
+                    raise api_error(ApiError.LAST_ADMIN_REQUIRED)
             return Response(AdminUserSerializer(serializer.save()).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
