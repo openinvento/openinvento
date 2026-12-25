@@ -51,6 +51,12 @@ _PRIVATE_NETWORKS = (
     ipaddress.ip_network("192.168.0.0/16"),
     ipaddress.ip_network("fc00::/7"),
 )
+# The one answer for every address that does not turn out to be HomeBox. Different texts for a
+# closed port, a web page, a 404 or other JSON would let members explore the server's network.
+HOMEBOX_UNREACHABLE = (
+    "Could not retrieve entities from HomeBox. Check the URL and connection. HomeBox v0.26 or newer "
+    "is required, and HTTPS unless it runs in the local network."
+)
 
 
 def _api_url(base_url):
@@ -236,7 +242,7 @@ def _request(base_url, path, token, *, params=None, max_bytes=MAX_RESPONSE_SIZE,
 def _json_response(content):
     try:
         return json.loads(content, parse_constant=_reject_json_constant)
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError):
         raise ValueError("HomeBox returned invalid JSON.") from None
 
 
@@ -253,20 +259,20 @@ def _validate_tree(nodes):
             raise ValueError("HomeBox entity tree exceeded the nesting limit.")
         for node in items:
             if not isinstance(node, dict):
-                raise ValueError("HomeBox returned an unsupported entity tree format.")
+                raise ValueError(HOMEBOX_UNREACHABLE)
             if not isinstance(node.get("name"), str) or not node["name"].strip():
-                raise ValueError("HomeBox returned an invalid entity.")
+                raise ValueError(HOMEBOX_UNREACHABLE)
             if (
                 not isinstance(node.get("id"), (str, int))
                 or isinstance(node.get("id"), bool)
                 or not str(node["id"]).strip()
             ):
-                raise ValueError("HomeBox returned an invalid entity ID.")
+                raise ValueError(HOMEBOX_UNREACHABLE)
             children = node.get("children", node.get("entities", []))
             if children is None:
                 children = []
             if not isinstance(children, list):
-                raise ValueError("HomeBox returned an invalid entity tree.")
+                raise ValueError(HOMEBOX_UNREACHABLE)
             count += 1
             if count > MAX_IMPORT_ITEMS:
                 raise ValueError("HomeBox import exceeds the item limit.")
@@ -276,6 +282,7 @@ def _validate_tree(nodes):
 
 
 def _get_entity_tree(base_url, token):
+    _api_url(base_url)  # Report a malformed URL as such; that depends on the input only.
     try:
         content, _ = _request(
             base_url, "/v1/entities/tree?withItems=true", token,
@@ -286,20 +293,17 @@ def _get_entity_tree(base_url, token):
         raise ValueError("HomeBox did not respond in time.") from None
     except requests.RequestException as exc:
         status = exc.response.status_code if exc.response is not None else None
-        if status in {401, 403}:
-            message = "HomeBox rejected the API token."
-        elif status == 404:
-            message = "HomeBox entity tree endpoint was not found. HomeBox v0.26 or newer is required."
-        else:
-            message = "Could not retrieve entities from HomeBox. Check the URL and connection."
+        message = "HomeBox rejected the API token." if status in {401, 403} else HOMEBOX_UNREACHABLE
         raise ValueError(message) from None
+    except ValueError:
+        raise ValueError(HOMEBOX_UNREACHABLE) from None
     if isinstance(payload, dict):
         for key in ("items", "entities", "children"):
             if key in payload:
                 payload = payload[key]
                 break
     if not isinstance(payload, list):
-        raise ValueError("HomeBox returned an unsupported entity tree format.")
+        raise ValueError(HOMEBOX_UNREACHABLE)
     _validate_tree(payload)
     return payload
 
@@ -312,6 +316,8 @@ def _get_items(base_url, token):
 
     The entity tree leaves out items without a location, everything inside them and items more
     than ten levels below a location, so the importer adds those from this list.
+
+    Another service can pass for an empty entity tree, so failures here get the same answer.
     """
     items = []
     page = 1
@@ -325,11 +331,11 @@ def _get_items(base_url, token):
             payload = _json_response(content)
         except requests.Timeout:
             raise ValueError("HomeBox did not respond in time.") from None
-        except requests.RequestException:
-            raise ValueError("Could not retrieve the HomeBox item list.") from None
+        except (requests.RequestException, ValueError):
+            raise ValueError(HOMEBOX_UNREACHABLE) from None
         batch = payload.get("items") if isinstance(payload, dict) else None
         if not isinstance(batch, list):
-            raise ValueError("HomeBox returned an unsupported item list format.")
+            raise ValueError(HOMEBOX_UNREACHABLE)
         if any(
             not isinstance(item, dict)
             or not isinstance(item.get("id"), (str, int))
@@ -347,19 +353,19 @@ def _get_items(base_url, token):
             )
             for item in batch
         ):
-            raise ValueError("HomeBox returned an invalid item list.")
+            raise ValueError(HOMEBOX_UNREACHABLE)
         if len(batch) > ITEM_PAGE_SIZE:
-            raise ValueError("HomeBox returned an invalid item page.")
+            raise ValueError(HOMEBOX_UNREACHABLE)
         items.extend(batch)
         if len(items) > MAX_IMPORT_ITEMS:
             raise ValueError("HomeBox import exceeds the item limit.")
         total = payload.get("total")
         if total is not None and (not isinstance(total, int) or isinstance(total, bool) or total < 0):
-            raise ValueError("HomeBox returned an invalid item count.")
+            raise ValueError(HOMEBOX_UNREACHABLE)
         if total is not None and total > MAX_IMPORT_ITEMS:
             raise ValueError("HomeBox import exceeds the item limit.")
         if total is not None and len(items) > total:
-            raise ValueError("HomeBox returned an inconsistent item count.")
+            raise ValueError(HOMEBOX_UNREACHABLE)
         if not batch or total is None or len(items) >= total:
             return items
         page += 1
