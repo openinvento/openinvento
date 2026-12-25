@@ -228,6 +228,13 @@
       "stockFields": "Umbrales de existencias"
     }
   },
+  "ssoLogin": {
+    "title": "Tu sesión ha caducado",
+    "description": "Tu sesión de inicio de sesión único ha caducado. Vuelve a iniciar sesión para continuar. Los datos sin guardar de esta página se perderán.",
+    "signIn": "Volver a iniciar sesión",
+    "stay": "Permanecer en esta página",
+    "error": "Tu sesión de inicio de sesión único ha caducado. Vuelve a iniciar sesión para continuar."
+  },
   "auth": {
     "errors": {
       "emailInvalid": "Introduce una dirección de correo válida.",

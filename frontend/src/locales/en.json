@@ -242,6 +242,13 @@
       "stockFields": "Stock thresholds"
     }
   },
+  "ssoLogin": {
+    "title": "Your session has expired",
+    "description": "Your single sign-on session has expired. Sign in again to continue. Unsaved input on this page will be lost.",
+    "signIn": "Sign in again",
+    "stay": "Stay on this page",
+    "error": "Your single sign-on session has expired. Sign in again to continue."
+  },
   "auth": {
     "errors": {
       "emailInvalid": "Enter a valid email address.",
