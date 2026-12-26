@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Navigate, Outlet, useLocation } from "react-router"
 
 import { getCurrentSession, getReturnPath } from "@/utils/api/auth"
+import { SsoLoginRequiredError } from "@/utils/api/sso-login"
 
 type SessionGuardMode = "protected" | "guest"
 
@@ -24,8 +25,9 @@ export function SessionGuard({ mode, redirectUnauthenticated = false }: SessionG
         if (active) {
           setSessionUser(session.authenticated ? session.user : null)
         }
-      } catch {
-        if (active) {
+      } catch (error) {
+        // While the user is asked to sign in at the proxy again, the page with its input stays.
+        if (active && !(error instanceof SsoLoginRequiredError)) {
           setSessionUser(null)
         }
       } finally {

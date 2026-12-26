@@ -11,7 +11,10 @@ const INTERACTION_EVENTS = ["pointerdown", "keydown", "input", "change", "drop"]
 /** Sent when the login needs the user's consent, because leaving the page could discard input. */
 export const SSO_LOGIN_REQUIRED_EVENT = "openinvento:sso-login-required"
 
-let leaving = false
+/** The login of the proxy is needed, and the user decides when. The session of the app may still be valid. */
+export class SsoLoginRequiredError extends Error {}
+
+let leaving: Promise<void> | null = null
 let touchedPath: string | null = null
 
 /** Call once at startup. */
@@ -22,24 +25,41 @@ export function initSsoLogin() {
   }
 }
 
-/**
- * Loads the current page from the server, so the proxy can show its login and return to this page. The service
- * worker is unregistered first: it would also answer the callback URL of the proxy, which can have any path.
- * The next page load registers it again.
- */
-export async function startSsoLogin() {
+// The service worker would also answer the callback URL of the proxy, which can have any path. The next page load
+// registers it again.
+async function unregisterServiceWorker() {
   try {
     const registration = await navigator.serviceWorker?.getRegistration()
     await registration?.unregister()
   } catch {
     // Reload anyway. If the service worker still answers, the user is asked again.
   }
+}
+
+/** Loads the current page from the server, so the proxy can show its login and return to this page. */
+export async function startSsoLogin() {
+  await unregisterServiceWorker()
   window.location.reload()
+}
+
+function isTouched() {
+  return touchedPath === window.location.pathname
+}
+
+// Only returns if somebody has started to type in the meantime, otherwise the page is replaced.
+async function leaveUntouchedPage() {
+  await unregisterServiceWorker()
+  if (isTouched()) {
+    leaving = null
+    return
+  }
+  window.location.reload()
+  await new Promise<never>(() => {})
 }
 
 // At most one attempt without asking, so a login that does not help can't send the user in circles.
 function claimAutomaticAttempt() {
-  if (touchedPath === window.location.pathname) return false
+  if (isTouched()) return false
   try {
     const lastAttempt = Number(window.sessionStorage.getItem(LAST_ATTEMPT_KEY))
     if (Date.now() - lastAttempt < ATTEMPT_INTERVAL_MS) return false
@@ -55,9 +75,9 @@ function isOwnOrigin(url: string) {
 }
 
 // fetch() does not tell a blocked redirect from a lost connection, a second request that does not follow it does.
-async function isRedirected(url: string) {
+async function isRedirected(url: string, signal?: AbortSignal | null) {
   try {
-    const response = await fetch(url, { credentials: "include", redirect: "manual", cache: "no-store" })
+    const response = await fetch(url, { credentials: "include", redirect: "manual", cache: "no-store", signal })
     return response.type === "opaqueredirect"
   } catch {
     return false
@@ -74,19 +94,18 @@ export async function fetchWithSsoLogin(url: string, init?: RequestInit): Promis
     const response = await fetch(url, init)
     if (!response.redirected || isOwnOrigin(response.url)) return response
   } catch (error) {
-    if (!(error instanceof TypeError) || !await isRedirected(url)) throw error
+    const redirected = error instanceof TypeError && await isRedirected(url, init?.signal)
+    init?.signal?.throwIfAborted()
+    if (!redirected) throw error
     cause = error
   }
 
   if (leaving || claimAutomaticAttempt()) {
-    if (!leaving) {
-      leaving = true
-      void startSsoLogin()
-    }
-    // The page is about to be replaced. A rejection would show an error or the app's own login until then.
-    return new Promise<Response>(() => {})
+    // Stays pending until the page is replaced. A rejection would show an error or the app's own login until then.
+    await (leaving ??= leaveUntouchedPage())
+    init?.signal?.throwIfAborted()
   }
 
   window.dispatchEvent(new Event(SSO_LOGIN_REQUIRED_EVENT))
-  throw new Error(i18n.t("ssoLogin.error"), { cause })
+  throw new SsoLoginRequiredError(i18n.t("ssoLogin.error"), { cause })
 }
