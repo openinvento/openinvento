@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
 import { loansApi, type Loan } from "./api"
+import { formatDueDate } from "./dates"
 import LoanItemSelector from "./LoanItemSelector"
 
 export default function LoansPage() {
@@ -147,7 +148,7 @@ export default function LoansPage() {
                       <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0">
                         <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
-                        <p className="text-sm text-muted-foreground">{t("loans.due")}: {formatDate(loan.due_at)}</p>
+                        <p className="text-sm text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDueDate(i18n.language, loan.due_at) : t("loans.noDueDate")}</p>
                         {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
                       </div>
                     </div>
