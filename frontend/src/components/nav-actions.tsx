@@ -30,6 +30,16 @@ export function NavActions() {
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState("")
 
+  // A dialog belongs to the page it was opened on. Going back would otherwise leave it open with the name or
+  // identifier of the page just left, and saving would write it to the page one is back on.
+  const [dialogPage, setDialogPage] = React.useState(location.pathname)
+  if (dialogPage !== location.pathname) {
+    setDialogPage(location.pathname)
+    setRenameOpen(false)
+    setIdentifierOpen(false)
+    setError("")
+  }
+
   const [notifications, setNotifications] = React.useState<Notification[]>([])
   const [notificationsOpen, setNotificationsOpen] = React.useState(false)
   const [dismissingNotification, setDismissingNotification] = React.useState<string | null>(null)
