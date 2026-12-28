@@ -38,11 +38,12 @@ export function InventoryImportSection({ inventoryUuid }: { inventoryUuid: strin
 
   useEffect(() => {
     let active = true
-    setAvailableSources(null)
-    setError("")
     inventoryApi.getInventoryImportSources(inventoryUuid)
       .then(({ sources }) => {
-        if (active) setAvailableSources(sources)
+        if (active) {
+          setAvailableSources(sources)
+          setError("")
+        }
       })
       .catch((reason) => {
         if (active) {
