@@ -333,11 +333,18 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
+    def get(self, request, inventory_uuid):
+        self.get_inventory(request, inventory_uuid)
+        sources = ["homebox"] if settings.ENABLE_HOMEBOX_IMPORT else []
+        return Response({"sources": sources})
+
     def post(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
         source = request.data.get("source")
         if source != "homebox":
             raise ValidationError({"source": "Unsupported import source."})
+        if not settings.ENABLE_HOMEBOX_IMPORT:
+            raise PermissionDenied("HomeBox import is disabled.")
         credentials = request.data.get("credentials", {})
         if not isinstance(credentials, dict):
             raise ValidationError({"credentials": "Expected an object of source-specific credentials."})

@@ -225,6 +225,9 @@ def _env_flag(name, default):
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
+# HomeBox import is available by default and can be disabled per instance.
+ENABLE_HOMEBOX_IMPORT = _env_flag("ENABLE_HOMEBOX_IMPORT", True)
+
 # OpenID Connect login (mozilla-django-oidc, authorization code flow with PKCE).
 # Endpoints are discovered from OIDC_ISSUER unless they are set explicitly.
 OIDC_ENABLED = _env_flag("OIDC_ENABLED", False)
