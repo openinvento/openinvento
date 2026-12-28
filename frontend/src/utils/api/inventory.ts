@@ -443,6 +443,8 @@ export const inventoryApi = {
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
   exportInventoryCsv: (inventory: string) =>
     downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
+  getInventoryImportSources: (inventory: string) =>
+    fetchData<{ sources: string[] }>(`/api/inventories/${inventory}/import/`),
   importInventory: (inventory: string, payload: InventoryImportPayload) =>
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
