@@ -35,8 +35,13 @@ function getLowStockBadge(article: Article, label: string) {
     : undefined
 }
 
+// The key gives every area a page of its own, so nothing of one stays when another one is opened.
 export default function AreaDetailScreen() {
   const { areaId } = useParams()
+  return <AreaContents key={areaId} areaId={areaId} />
+}
+
+function AreaContents({ areaId }: { areaId: string | undefined }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()

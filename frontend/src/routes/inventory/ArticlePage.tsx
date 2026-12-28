@@ -23,8 +23,13 @@ import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
 import { getBoxOptions } from "@/utils/boxes"
 
+// A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
   const { articleId } = useParams()
+  return <ArticleDetails key={articleId} articleId={articleId} />
+}
+
+function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const navigate = useNavigate()
   const {t} = useTranslation()
 
