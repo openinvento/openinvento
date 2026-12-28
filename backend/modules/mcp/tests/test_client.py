@@ -1,6 +1,6 @@
 import json
 
-import httpx
+import httpx2
 from django.test import TestCase
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -12,8 +12,8 @@ from openinvento.asgi import application
 
 
 def through_asgi(headers=None, timeout=None, auth=None):
-    return httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=application), headers=headers, timeout=timeout, auth=auth,
+    return httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=application), headers=headers, timeout=timeout, auth=auth,
     )
 
 
