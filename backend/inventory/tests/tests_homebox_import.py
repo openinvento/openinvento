@@ -472,6 +472,27 @@ class HomeboxErrorMessageTests(TestCase):
         self.client = APIClient()
         self.client.force_login(self.user)
 
+    def test_import_sources_follow_the_homebox_setting(self):
+        url = f"/api/inventories/{self.inventory.uuid}/import/"
+
+        with override_settings(ENABLE_HOMEBOX_IMPORT=True):
+            self.assertEqual(self.client.get(url).json(), {"sources": ["homebox"]})
+        with override_settings(ENABLE_HOMEBOX_IMPORT=False):
+            self.assertEqual(self.client.get(url).json(), {"sources": []})
+
+    @override_settings(ENABLE_HOMEBOX_IMPORT=False)
+    def test_disabled_homebox_import_is_rejected_without_contacting_homebox(self):
+        with patch(f"{HOMEBOX}.requests.Session.get") as get:
+            response = self.client.post(
+                f"/api/inventories/{self.inventory.uuid}/import/",
+                {"source": "homebox", "credentials": CREDENTIALS},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("HomeBox import is disabled.", response.json()["detail"])
+        get.assert_not_called()
+
     def _import(self, *answers, base_url="http://192.168.1.20:7745"):
         """Run the import against the given answers, one per request; the last one repeats."""
         remaining = list(answers)
