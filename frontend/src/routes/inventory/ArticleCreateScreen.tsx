@@ -192,7 +192,7 @@ export default function ArticleCreateScreen() {
       setImagePreview(URL.createObjectURL(compressed))
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
     }
   }
@@ -204,7 +204,7 @@ export default function ArticleCreateScreen() {
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
-          <Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>
+          <Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? t("saving") : t("articleCreate.save")}</Button>
         </div>
       }
     >
