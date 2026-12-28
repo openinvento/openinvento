@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider, Navigate, type RouteObject } from 'react-router' // 💡 Wichtig: aus 'react-router' importieren
 import './index.css'
+import StandaloneTopCover from './components/StandaloneTopCover.tsx'
 import LoginPage from './routes/auth/Login.tsx'
 import SignupPage from './routes/auth/Signup.tsx'
 import AppLayout from './layouts/AppLayout.tsx'
@@ -50,6 +51,20 @@ function updateTheme() {
 }
 
 updateTheme();
+
+/* Standalone mode handling -> Add 'is-standalone' class to the root element if the app is running in standalone mode */
+if (typeof window !== 'undefined') {
+  const isIOSOrIPad =
+    /iPad|iPhone|iPod/.test(window.navigator.userAgent) ||
+    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+
+  if (isIOSOrIPad && isStandalone) {
+    document.documentElement.classList.add('is-standalone')
+  }
+}
 
 // Instant reaction when localStorage changes (e.g., from SettingsPage)
 if (typeof window !== 'undefined') {
@@ -194,6 +209,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
   <TooltipProvider>
     <MobileZoomControl />
+    <StandaloneTopCover />
     <RouterProvider router={router} />
   </TooltipProvider>
   </StrictMode>,
