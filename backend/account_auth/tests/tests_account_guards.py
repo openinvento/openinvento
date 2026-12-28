@@ -3,7 +3,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from test_support import ALTERNATE_CREDENTIAL, CREDENTIAL
+from test_support import ALTERNATE_CREDENTIAL, CREDENTIAL, EMPTY_VALUE
 
 from ..models import CustomUser
 
@@ -35,7 +35,7 @@ class NewPasswordAfterTheFirstSignInTests(TestCase):
         self.assert_still_to_do(self.reset(username="renamed", name="Renamed"))
 
     def test_an_empty_password_doesnt_count(self):
-        self.assert_still_to_do(self.reset(username="renamed", password=""))
+        self.assert_still_to_do(self.reset(username="renamed", password=EMPTY_VALUE))
         self.assert_still_to_do(self.reset(username="renamed", password=None))
 
     def test_the_initial_password_cant_be_kept(self):

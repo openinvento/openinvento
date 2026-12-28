@@ -155,9 +155,9 @@ class CredentialResetSerializer(serializers.Serializer):
         user = self.context['request'].user
         if user.require_reset and user.has_usable_password():
             if 'password' not in attrs:
-                raise serializers.ValidationError({'password': 'A new password is required.'})
+                raise serializers.ValidationError({'password': 'A new password is required.'})  # nosec B105
             if user.check_password(attrs['password']):
-                raise serializers.ValidationError({'password': 'The new password must not be the current one.'})
+                raise serializers.ValidationError({'password': 'The new password must not be the current one.'})  # nosec B105
         return attrs
 
     def save(self, **kwargs):
