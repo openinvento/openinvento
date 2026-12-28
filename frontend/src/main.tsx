@@ -20,8 +20,8 @@ import ErrorPage from './routes/Error.tsx'
 import SearchPage from './routes/inventory/SearchPage.tsx'
 import MagicArticleImportPage from './routes/inventory/MagicArticleImportPage.tsx'
 import { SessionGuard } from './components/auth/session-guard.tsx'
-import SsoLoginDialog from './components/auth/sso-login-dialog.tsx'
-import { initSsoLogin } from './utils/api/sso-login.ts'
+import ProxyLoginDialog from './components/auth/proxy-login-dialog.tsx'
+import { initProxyAuth } from './utils/api/proxy-auth.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
@@ -140,7 +140,7 @@ const modulePageRoutes: RouteObject[] = getPageRegistrations()
 
 const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
 
-initSsoLogin()
+initProxyAuth()
 
 /* Routes configuration */
 const router = createBrowserRouter([
@@ -199,7 +199,7 @@ createRoot(document.getElementById('root')!).render(
   <TooltipProvider>
     <MobileZoomControl />
     <RouterProvider router={router} />
-    <SsoLoginDialog />
+    <ProxyLoginDialog />
   </TooltipProvider>
   </StrictMode>,
 )

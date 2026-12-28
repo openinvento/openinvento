@@ -242,7 +242,7 @@
       "stockFields": "Bestandsschwellenwerte"
     }
   },
-  "ssoLogin": {
+  "proxyLogin": {
     "title": "Deine Sitzung ist abgelaufen",
     "description": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren. Nicht gespeicherte Eingaben auf dieser Seite gehen dabei verloren.",
     "signIn": "Erneut anmelden",

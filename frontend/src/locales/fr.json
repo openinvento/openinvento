@@ -228,7 +228,7 @@
       "stockFields": "Seuils de stock"
     }
   },
-  "ssoLogin": {
+  "proxyLogin": {
     "title": "Votre session a expiré",
     "description": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer. Les saisies non enregistrées sur cette page seront perdues.",
     "signIn": "Se reconnecter",

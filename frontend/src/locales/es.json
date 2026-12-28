@@ -228,7 +228,7 @@
       "stockFields": "Umbrales de existencias"
     }
   },
-  "ssoLogin": {
+  "proxyLogin": {
     "title": "Tu sesión ha caducado",
     "description": "Tu sesión de inicio de sesión único ha caducado. Vuelve a iniciar sesión para continuar. Los datos sin guardar de esta página se perderán.",
     "signIn": "Volver a iniciar sesión",

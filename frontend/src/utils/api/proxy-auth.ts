@@ -4,21 +4,21 @@ import i18n from "i18next"
 // expired. The login is on another origin, so fetch() usually fails like without a network connection, or returns the
 // login page if that origin allows cross-origin requests. A plain reload does not help, because the service worker
 // answers it and the proxy never sees a page request it can redirect.
-const LAST_ATTEMPT_KEY = "openinvento:sso-login-attempt"
+const LAST_ATTEMPT_KEY = "openinvento:proxy-login-attempt"
 const ATTEMPT_INTERVAL_MS = 5 * 60 * 1000
 const INTERACTION_EVENTS = ["pointerdown", "keydown", "input", "change", "drop"]
 
 /** Sent when the login needs the user's consent, because leaving the page could discard input. */
-export const SSO_LOGIN_REQUIRED_EVENT = "openinvento:sso-login-required"
+export const PROXY_LOGIN_REQUIRED_EVENT = "openinvento:proxy-login-required"
 
 /** The login of the proxy is needed, and the user decides when. The session of the app may still be valid. */
-export class SsoLoginRequiredError extends Error {}
+export class ProxyLoginRequiredError extends Error {}
 
 let leaving: Promise<void> | null = null
 let touchedPath: string | null = null
 
 /** Call once at startup. */
-export function initSsoLogin() {
+export function initProxyAuth() {
   const markTouched = () => { touchedPath = window.location.pathname }
   for (const type of INTERACTION_EVENTS) {
     window.addEventListener(type, markTouched, { capture: true, passive: true })
@@ -37,7 +37,7 @@ async function unregisterServiceWorker() {
 }
 
 /** Loads the current page from the server, so the proxy can show its login and return to this page. */
-export async function startSsoLogin() {
+export async function startProxyLogin() {
   await unregisterServiceWorker()
   window.location.reload()
 }
@@ -85,7 +85,7 @@ async function isRedirected(url: string, signal?: AbortSignal | null) {
 }
 
 /** fetch() that sends the user through the login of a proxy in front of the app when its session has expired. */
-export async function fetchWithSsoLogin(url: string, init?: RequestInit): Promise<Response> {
+export async function withProxyAuth(url: string, init?: RequestInit): Promise<Response> {
   // Signing in on this origin does not help for an API on another one.
   if (!isOwnOrigin(url)) return fetch(url, init)
 
@@ -106,6 +106,6 @@ export async function fetchWithSsoLogin(url: string, init?: RequestInit): Promis
     init?.signal?.throwIfAborted()
   }
 
-  window.dispatchEvent(new Event(SSO_LOGIN_REQUIRED_EVENT))
-  throw new SsoLoginRequiredError(i18n.t("ssoLogin.error"), { cause })
+  window.dispatchEvent(new Event(PROXY_LOGIN_REQUIRED_EVENT))
+  throw new ProxyLoginRequiredError(i18n.t("proxyLogin.error"), { cause })
 }
