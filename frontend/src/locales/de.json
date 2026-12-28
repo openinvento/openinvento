@@ -880,6 +880,7 @@
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
+          "print-actions": "Fügt der Codeverwaltung Möglichkeiten zum Drucken von Etiketten hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
         }

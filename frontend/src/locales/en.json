@@ -880,6 +880,7 @@
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
           "page": "Adds its own page to the sidebar.",
+          "print-actions": "Adds ways to print labels to the code management page.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."
         }

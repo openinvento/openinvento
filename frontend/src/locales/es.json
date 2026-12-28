@@ -807,6 +807,7 @@
         "uses": {
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "page": "Añade su propia página a la barra lateral.",
+          "print-actions": "Añade formas de imprimir etiquetas a la gestión de códigos.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
         },
