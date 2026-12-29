@@ -650,6 +650,10 @@
     "publicpage": {
       "name": "Page publique",
       "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
+    },
+    "server_label_printers": {
+      "description": "Imprime des étiquettes depuis n’importe quel appareil : le serveur envoie chaque étiquette sous forme d’image à une adresse de webhook qu’un administrateur de l’instance configure, par exemple une automatisation Home Assistant ou un script à côté de l’imprimante.",
+      "name": "Imprimantes d’étiquettes côté serveur"
     }
   },
   "navActions": {
@@ -773,6 +777,59 @@
     "searchDescription": "Rechercher votre inventaire",
     "searchTitle": "Rechercher",
     "submit": "Rechercher"
+  },
+  "serverLabelPrinters": {
+    "add": "Ajouter une imprimante",
+    "adminOnly": "Seuls les administrateurs de l’instance peuvent configurer des imprimantes. Chaque membre de l’inventaire peut y imprimer depuis la page « Codes QR et codes-barres ».",
+    "cancel": "Annuler",
+    "change": "Modifier l’imprimante",
+    "delete": "Supprimer {{name}}",
+    "deleteConfirm": "Supprimer l’imprimante {{name}} ?",
+    "description": "Imprimantes auxquelles le serveur envoie des étiquettes",
+    "edit": "Modifier {{name}}",
+    "explanation": "Le serveur envoie chaque étiquette à l’adresse de webhook de l’imprimante sous forme de requête JSON. Elle contient l’étiquette en image PNG (une URI de données, un pixel par point de l’imprimante), si bien qu’une automatisation Home Assistant ou un script à côté de l’imprimante peut l’imprimer telle quelle.",
+    "loadError": "Impossible de charger les imprimantes.",
+    "media": "Taille d’étiquette dans l’imprimante",
+    "mediaHint": "Les étiquettes pour cette imprimante ont toujours cette taille, quel que soit le choix sur la page « Codes QR et codes-barres ».",
+    "name": "Nom",
+    "nameInvalid": "Saisissez un nom de 100 caractères au plus.",
+    "nameTaken": "Une autre imprimante de cet inventaire porte déjà ce nom.",
+    "noPrinters": "Aucune imprimante n’est configurée pour cet inventaire.",
+    "printError": "Impossible d’imprimer les étiquettes.",
+    "printOn": "Imprimer sur {{printer}}",
+    "printer": "Imprimante",
+    "problems": {
+      "address_refused": "Le serveur n’envoie rien à cette adresse.",
+      "https_required": "Une adresse hors du réseau local nécessite https://.",
+      "invalid_answer": "La réponse du destinataire n’a pas été comprise.",
+      "invalid_url": "L’adresse de webhook n’est pas valide.",
+      "redirect": "Le destinataire a répondu par une redirection (HTTP {{status}}), qui n’est jamais suivie. Saisissez l’adresse finale.",
+      "status": "Le destinataire a répondu par une erreur (HTTP {{status}}).",
+      "timeout": "Le destinataire n’a pas répondu à temps.",
+      "tls": "Le certificat du destinataire n’a pas pu être vérifié.",
+      "unknown": "L’étiquette n’a pas pu être envoyée.",
+      "unknown_host": "Le serveur ne trouve pas le destinataire sous ce nom.",
+      "unreachable": "Le destinataire est injoignable."
+    },
+    "removeSecret": "Retirer le secret",
+    "save": "Enregistrer",
+    "saveError": "Impossible d’enregistrer l’imprimante.",
+    "secret": "Secret (facultatif)",
+    "secretHint": "Avec un secret, chaque requête porte l’en-tête X-OpenInvento-Signature : sha256= et le HMAC-SHA256 du contenu. Un script peut ainsi vérifier d’où vient une étiquette.",
+    "secretKept": "Un secret est défini. Laissez vide pour le conserver.",
+    "sendRemaining": "Envoyer les étiquettes restantes ({{remaining}})",
+    "sent": "Étiquettes envoyées à {{printer}} : {{sent}}. Seule l’imprimante montre si elles ont été imprimées.",
+    "sentSome": "Étiquettes envoyées à {{printer}} : {{sent}} sur {{total}}.",
+    "sizeDiffers": "{{printer}} contient une autre taille d’étiquette : {{size}}.",
+    "test": "Envoyer une étiquette de test",
+    "testFailed": "L’étiquette de test n’a pas été envoyée.",
+    "testSent": "Le destinataire a accepté l’étiquette de test. Vérifiez sur l’imprimante qu’elle est sortie.",
+    "title": "Imprimantes d’étiquettes",
+    "tooMany": "Cet inventaire a déjà autant d’imprimantes qu’il peut en avoir.",
+    "url": "Adresse de webhook",
+    "urlHint": "http:// uniquement dans le réseau local, https:// partout ailleurs. Les membres ne voient jamais cette adresse.",
+    "urlUnreadable": "L’adresse n’est plus lisible. Saisissez-la de nouveau.",
+    "useSize": "Utiliser la taille d’étiquette de l’imprimante"
   },
   "settings": {
     "UISettings": "Paramètres de l'interface utilisateur",
