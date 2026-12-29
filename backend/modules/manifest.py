@@ -29,6 +29,8 @@ USES = (
     "page",
     # A page in the per-inventory settings menu.
     "setting-page",
+    # Ways to print labels, in the print-actions slot next to the label download on the code page.
+    "print-actions",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
 )

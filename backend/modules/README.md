@@ -32,7 +32,8 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), and `public-page` (pages or
+  `setting-page` (a per-inventory settings page), `print-actions` (ways to
+  print labels, in the `print-actions` slot), and `public-page` (pages or
   API endpoints for people who aren't signed in). The
   instance settings show a fixed sentence for each, and enabling a module with
   `public-page` asks for confirmation.
@@ -42,7 +43,8 @@ values or a missing `name` stop the start with a message that names the module
 and the problem.
 
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
-manifest lists the slot's value (`entry-card` for `entry-details`). And a
+manifest lists the slot's value (`entry-card` for `entry-details`,
+`print-actions` for `print-actions`). And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -87,6 +89,40 @@ and lists the slot's `uses` value in its `module.json`.
 The available slots and the props they pass are listed in
 `frontend/src/slots/slot-manager.ts`; `entry-details` is shown on the article,
 box and area pages and in the shelf edit dialog.
+
+The slot `print-actions` is for modules that print labels on a printer. It is
+shown above the label download on the code page. A component gets the
+selected entries (`entryUuids`), the `inventoryUuid` and the chosen `options`
+(`media`, `layout`, `name`, `content`, `grouping`), which are what the
+download sends to `/api/codes/label-printer/`. A printer has one label size
+in it: `onMediaChange(media)` chooses that size on the page, so the layouts
+and the preview are the ones of the label that comes out. After printing, the
+component calls `onPrinted()`, and the page loads label codes that were
+created.
+
+The labels come from core, so every printer prints the label that the
+download gives:
+
+```python
+from inventory.label_contents import label_error, make_labels, read_label_options, read_label_uuids
+from inventory.labels import LabelError, render_label
+
+options = read_label_options(request.data, media="tze-12-360")  # the label size in the printer
+entries, invalid_uuids = self.selected_entries(read_label_uuids(request.data))
+if invalid_uuids:  # print all of the selection or nothing
+    raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
+use_urls = InstanceSettings.get_solo().qr_codes_include_url
+try:
+    labels = make_labels(entries, options, use_urls)  # creates the label codes that are missing
+    images = [render_label(label, options.layout, options.media).image for label in labels]
+except LabelError as error:
+    raise label_error(error) from error
+```
+
+`make_labels()` doesn't check who may see the entries: `selected_entries()`
+of `inventory.views.SelectedEntriesMixin` does, for a view that is an
+`InventoryScopedAPIView`. An image is black and white, with one pixel for
+each dot of the printer.
 
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,
