@@ -531,6 +531,7 @@
       "load": "Impossible de charger les collections.",
       "loadOne": "Impossible de charger la collection.",
       "candidates": "Impossible de charger les articles et les boîtes de l'inventaire.",
+      "members": "Impossible de charger les membres de l’inventaire.",
       "create": "Impossible de créer la collection.",
       "save": "Impossible d’enregistrer la collection.",
       "addEntry": "Impossible d’ajouter l’entrée.",

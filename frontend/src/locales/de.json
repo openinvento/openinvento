@@ -424,6 +424,7 @@
       "delete": "Die Kollektion konnte nicht gelöscht werden.",
       "load": "Die Kollektionen konnten nicht geladen werden.",
       "loadOne": "Die Kollektion konnte nicht geladen werden.",
+      "members": "Die Mitglieder des Inventars konnten nicht geladen werden.",
       "removeEntry": "Der Eintrag konnte nicht entfernt werden.",
       "save": "Die Kollektion konnte nicht gespeichert werden.",
       "takeOver": "Die Kollektion konnte nicht übernommen werden.",

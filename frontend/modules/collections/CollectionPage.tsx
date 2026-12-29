@@ -42,6 +42,8 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [attempt, setAttempt] = useState(0)
   const [candidatesError, setCandidatesError] = useState<unknown>(null)
   const [candidatesAttempt, setCandidatesAttempt] = useState(0)
+  const [membersError, setMembersError] = useState<unknown>(null)
+  const [membersAttempt, setMembersAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -76,9 +78,9 @@ function CollectionView({ uuid }: { uuid: string }) {
     inventoryApi.getMembership(inventory).then((membership) => {
       // The owner is the user here; the others are who it can be passed on to.
       if (active) setMembers(membership.members.filter((member) => member.uuid !== ownerUuid))
-    }).catch(() => undefined)
+    }).catch((err: unknown) => { if (active) setMembersError(err) })
     return () => { active = false }
-  }, [inventory, isOwner, ownerUuid])
+  }, [inventory, isOwner, ownerUuid, membersAttempt])
 
   const run = useCallback(async (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => {
     setBusy(true)
@@ -267,13 +269,20 @@ function CollectionView({ uuid }: { uuid: string }) {
               </label>
               <div className="grid gap-1.5">
                 <label htmlFor={`collection-owner-${current.uuid}`}>{t("collections.transfer")}</label>
-                <div className="flex flex-wrap gap-2">
-                  <select id={`collection-owner-${current.uuid}`} className={selectClass} value={newOwner} disabled={busy || members.length === 0} onChange={(event) => setNewOwner(event.target.value)}>
-                    <option value="">{members.length ? t("collections.pickMember") : t("collections.noOtherMembers")}</option>
-                    {members.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
-                  </select>
-                  <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
-                </div>
+                {membersError !== null ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(membersError, t, "collections.errors.members")}</p>
+                    <Button type="button" variant="outline" onClick={() => { setMembersError(null); setMembersAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <select id={`collection-owner-${current.uuid}`} className={selectClass} value={newOwner} disabled={busy || members.length === 0} onChange={(event) => setNewOwner(event.target.value)}>
+                      <option value="">{members.length ? t("collections.pickMember") : t("collections.noOtherMembers")}</option>
+                      {members.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
+                    </select>
+                    <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
+                  </div>
+                )}
               </div>
               <Button type="button" variant="destructive" className="justify-self-start" disabled={busy} onClick={() => void remove()}>
                 <Trash2Icon />{t("collections.delete")}

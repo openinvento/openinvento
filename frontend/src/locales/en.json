@@ -424,6 +424,7 @@
       "delete": "The collection could not be deleted.",
       "load": "The collections could not be loaded.",
       "loadOne": "The collection could not be loaded.",
+      "members": "The members of the inventory could not be loaded.",
       "removeEntry": "The entry could not be removed.",
       "save": "The collection could not be saved.",
       "takeOver": "The collection could not be taken over.",
