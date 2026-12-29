@@ -20,10 +20,7 @@ export function MobileTabBar() {
   const [box, setBox] = useState<Box | null>(null)
 
   useEffect(() => {
-    if (!boxId) {
-      setBox(null)
-      return
-    }
+    if (!boxId) return
 
     let active = true
     void inventoryApi.getEntry<Box>(boxId).then((entry) => {
@@ -36,7 +33,7 @@ export function MobileTabBar() {
     return () => { active = false }
   }, [boxId])
 
-  const areaId = pathAreaId ?? box?.area
+  const areaId = pathAreaId ?? (boxId ? box?.area : undefined)
   const articleTo = areaId
     ? `/app/areas/${areaId}/articles/new${boxId ? `?box=${encodeURIComponent(boxId)}` : ""}`
     : "/app/articles/new"
