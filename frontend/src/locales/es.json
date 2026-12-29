@@ -11,13 +11,18 @@
     "logoutBtn": "Cerrar sesión"
   },
   "actions": {
+    "apply": "Aplicar",
     "delete": "Eliminar",
     "rename": "Renombrar",
     "cancel": "Cancelar",
     "closeActions": "Cerrar acciones",
     "close": "Cerrar",
     "more": "Más",
+    "edit": "Editar",
     "actionsFor": "Acciones para {{label}}"
+  },
+  "markdown": {
+    "empty": "Todavía no hay texto. Haz clic aquí para añadir una descripción."
   },
   "areas": {
     "areaName": "Nombre del área",
