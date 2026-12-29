@@ -279,6 +279,17 @@ class CollectionCoverTests(CollectionTestCase):
         self.assertIsNone(response.data["cover"])
         self.assertEqual(client.get(self.url(collection, "cover/")).status_code, 404)
 
+    def test_head_request_leaves_the_cover(self):
+        collection = self.make_collection()
+        client = self.as_user(self.member)
+        client.put(self.url(collection, "cover/"), {"cover": png_file()}, format="multipart")
+        self.assertEqual(client.head(self.url(collection, "cover/")).status_code, 200)
+        collection.refresh_from_db()
+        self.assertTrue(collection.cover)
+        self.assertTrue(collection.cover.storage.exists(collection.cover.name))
+        client.delete(self.url(collection, "cover/"))
+        self.assertEqual(client.head(self.url(collection, "cover/")).status_code, 404)
+
     def test_non_image_is_refused(self):
         collection = self.make_collection()
         bad = SimpleUploadedFile("cover.png", b"not an image", content_type="image/png")

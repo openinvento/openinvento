@@ -7,7 +7,7 @@ from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
@@ -190,7 +190,8 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=("get", "put", "delete"))
     def cover(self, request, pk=None):
         collection = self.get_object()
-        if request.method == "GET":
+        # HEAD arrives here like GET and must not reach the branch that removes the cover.
+        if request.method in SAFE_METHODS:
             if not collection.cover:
                 raise Http404
             try:
