@@ -9,6 +9,7 @@ import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { getArticleIcon } from "@/utils/article-icons"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
@@ -45,6 +46,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
+  const [description, setDescription] = useState("")
 
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -111,6 +113,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           ])
         : [[], []]
       setArticle(fetchedArticle)
+      setDescription(fetchedArticle?.description ?? "")
       setStockTracking(fetchedArticle?.stock_tracking ?? false)
       setSelectedArea(fetchedArticle?.area ?? null)
       setSelectedCategory(fetchedArticle?.category ?? null)
@@ -488,12 +491,22 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
           </div>
 
+          <div className="grid gap-5 rounded-xl border bg-muted/15 p-4 sm:p-5">
+            <div className="grid gap-1.5 text-sm font-medium">
+              <label htmlFor="article-description">{t("articles.page.fields.description")}</label>
+              <MarkdownEditor
+                id="article-description"
+                name="description"
+                label={t("articles.page.fields.description")}
+                rows={5}
+                value={description}
+                onChange={setDescription}
+              />
+            </div>
+          </div>
+
           {/* Additional Details */}
           <div className="grid gap-5 rounded-xl border p-4 sm:p-5">
-            <Field label={t("articles.page.fields.description")}>
-              <textarea name="description" rows={5} defaultValue={article.description ?? ""} />
-            </Field>
-
             <BarcodeListField
               value={barcodes}
               onChange={(next) => { setBarcodes(next); setUnsavedChanges(true) }}
