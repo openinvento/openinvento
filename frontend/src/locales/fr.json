@@ -11,13 +11,18 @@
     "logoutBtn": "Déconnexion"
   },
   "actions": {
+    "apply": "Appliquer",
     "delete": "Supprimer",
     "rename": "Renommer",
     "cancel": "Annuler",
     "closeActions": "Fermer les actions",
     "close": "Fermer",
     "more": "Plus",
+    "edit": "Modifier",
     "actionsFor": "Actions pour {{label}}"
+  },
+  "markdown": {
+    "empty": "Aucun texte pour le moment. Cliquez ici pour ajouter une description."
   },
   "areas": {
     "areaName": "Nom de la zone",

@@ -7,6 +7,8 @@ import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { Button } from "@/components/ui/button"
+import { MarkdownContent } from "@/components/ui/markdown-content"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
@@ -46,6 +48,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   // The box itself or one directly in it
   const [editedBox, setEditedBox] = useState<Box | null>(null)
   const [location, setLocation] = useState<BoxLocation | null>(null)
+  const [editedDescription, setEditedDescription] = useState("")
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState<Tag[]>([])
@@ -62,8 +65,9 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
       inventoryApi.listTags(),
     ]).then(([entries, allAreas, allTags]) => {
       const allBoxes = entries.filter((entry) => entry.type === "box") as Box[]
+      const currentBox = allBoxes.find((item) => item.uuid === boxId) ?? null
       setError("")
-      setBox(allBoxes.find((item) => item.uuid === boxId) ?? null)
+      setBox(currentBox)
       setBoxes(allBoxes)
       setArticles(entries.filter((entry) => entry.type === "article") as Article[])
       setAreas(allAreas)
@@ -76,6 +80,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   function openEditor(item: Box) {
     setSelectedTags(item.tags?.map((tag) => tag.uuid) ?? [])
     setLocation({ area: item.area, shelf: item.shelf, parent_box: item.parent_box })
+    setEditedDescription(item.description ?? "")
     setError("")
     setEditedBox(item)
   }
@@ -83,12 +88,14 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   async function updateBox(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!editedBox || !location) return
-    const name = new FormData(event.currentTarget).get("name")?.toString().trim()
+    const form = new FormData(event.currentTarget)
+    const name = form.get("name")?.toString().trim()
     if (!name) return
+    const description = form.get("description")?.toString() ?? ""
     setSaving(true)
     setError("")
     try {
-      await inventoryApi.update<Box>("boxes", editedBox.uuid, { name, ...location, tags: selectedTags })
+      await inventoryApi.update<Box>("boxes", editedBox.uuid, { name, description, ...location, tags: selectedTags })
       setEditedBox(null)
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
@@ -172,6 +179,11 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">{box.name}</h1>
             <p className="mt-2 text-muted-foreground">{getBoxSummary(t, box.uuid, boxes, articles)}</p>
+            {box.description?.trim() && (
+              <div className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                <MarkdownContent source={box.description} />
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
@@ -302,6 +314,16 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
               className="h-10 rounded-lg border bg-background px-3 font-normal"
             />
           </label>
+          <div className="grid gap-1.5 text-sm font-medium">
+            <p>{t("articles.page.fields.description")}</p>
+            <MarkdownEditor
+              name="description"
+              label={t("articles.page.fields.description")}
+              value={editedDescription}
+              onChange={setEditedDescription}
+              showApplyButton={false}
+            />
+          </div>
           <BoxLocationFields box={editedBox} areas={areas} value={location} onChange={setLocation} />
           <TagSelector
             tags={tags}
