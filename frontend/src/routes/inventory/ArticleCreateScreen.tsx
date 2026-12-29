@@ -175,7 +175,7 @@ export default function ArticleCreateScreen() {
       if (image) payload.append("image", image)
 
       const article = await inventoryApi.create<{ area: string }>("articles", payload)
-      navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
+      navigate(selectedBox ? `/app/boxes/${selectedBox}` : article.area ? `/app/areas/${article.area}` : "/app/areas")
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("areas.detail.errors.save"))
     } finally {
