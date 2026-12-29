@@ -1,9 +1,12 @@
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, Notification, UserAPIKey
 from test_support import CREDENTIAL
 
+from ..export_utils import generate_inventory_csv_export
 from ..jobs.low_stock_sync import sync_low_stock_notifications
 from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry
 
@@ -107,3 +110,21 @@ class LowStockApiTests(TestCase):
         flagged = {name for name, entry in cases.items() if self.low_stock(entry)}
         self.assertEqual(notified, flagged)
         self.assertEqual(flagged, {"At minimum"})
+
+    def test_the_flag_costs_the_export_no_queries(self):
+        for number in range(3):
+            self.article(f"Screws {number}", quantity=1, minimum=5, stock_tracking=False)
+
+        def export_queries():
+            with CaptureQueriesContext(connection) as queries:
+                generate_inventory_csv_export(self.inventory).close()
+            return [query["sql"] for query in queries]
+
+        untracked = export_queries()
+        InventoryEntry.objects.filter(inventory=self.inventory).update(stock_tracking=True)
+        tracked = export_queries()
+
+        # The export loads the field values of all entries at once, so reading the minimum adds nothing.
+        self.assertEqual(len(tracked), len(untracked))
+        field_value_reads = [sql for sql in tracked if f'FROM "{ArticleFieldValue._meta.db_table}"' in sql]
+        self.assertEqual(len(field_value_reads), 1, field_value_reads)
