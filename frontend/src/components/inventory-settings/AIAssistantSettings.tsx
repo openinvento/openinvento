@@ -68,7 +68,7 @@ export default function AIAssistantSettings({ inventoryUuid }: { inventoryUuid: 
   }
 
   return (
-    <section className="grid max-w-2xl gap-5">
+    <section className="grid gap-5">
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
