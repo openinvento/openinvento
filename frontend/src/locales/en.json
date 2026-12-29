@@ -3,10 +3,18 @@
     "logoutBtn": "Logout"
   },
   "actions": {
+    "apply": "Apply",
+    "actionsFor": "Actions for {{label}}",
     "cancel": "Cancel",
+    "close": "Close",
     "closeActions": "Close actions",
     "delete": "Delete",
+    "edit": "Edit",
+    "more": "More",
     "rename": "Rename"
+  },
+  "markdown": {
+    "empty": "Nothing written yet. Click here to add a description."
   },
   "aiChat": {
     "clear": "Clear chat",
@@ -30,6 +38,10 @@
     "speechError": "Could not access speech recognition. Check your microphone permissions and try again.",
     "startListening": "Start voice input",
     "stopListening": "Stop voice input"
+  },
+  "apiErrors": {
+    "tooManyRequests": "Too many requests. Please try again later.",
+    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds."
   },
   "areas": {
     "areaName": "Area name",
@@ -152,7 +164,11 @@
       "storedInBrowser": "These options are saved in this browser.",
       "title": "Options"
     },
+    "remove": "Remove {{name}}",
     "scannedArticles": "Scanned Articles"
+  },
+  "articleCreate": {
+    "save": "Save article"
   },
   "articleIconPicker": {
     "choose": "Choose icon",
@@ -240,6 +256,20 @@
       "saveChanges": "Save changes",
       "saving": "Saving...",
       "stockFields": "Stock thresholds"
+    }
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb"
+  },
+  "imageUpload": {
+    "formatError": "Please choose a JPG or PNG image.",
+    "processError": "Could not process the selected image."
+  },
+  "inventoryMove": {
+    "errors": {
+      "box": "The box could not be found.",
+      "destinationBox": "The destination box could not be found.",
+      "destinationShelf": "The destination shelf could not be found."
     }
   },
   "proxyLogin": {
@@ -671,6 +701,7 @@
     }
   },
   "navActions": {
+    "addFavorite": "Add {{name}} to favorites",
     "area": "area",
     "box": "box",
     "confirmDelete": "Delete {{name}}? Its contents may be deleted too.",
@@ -682,6 +713,7 @@
       "identifier": "Could not update the identifier.",
       "rename": "Could not rename this item."
     },
+    "favorite": "Favorite",
     "identifier": "Identifier",
     "identifierTitle": "Edit {{kind}} identifier",
     "lowStock": "Low stock: {{name}}",
@@ -690,6 +722,7 @@
     "noActions": "No actions available.",
     "noNotifications": "No notifications.",
     "notifications": "Notifications",
+    "removeFavorite": "Remove {{name}} from favorites",
     "rename": "Rename",
     "renameTitle": "Rename {{kind}}",
     "stockLevel": "{{quantity}} left (minimum {{minimum}})"
@@ -848,9 +881,11 @@
         "noAvailableModules": "No optional modules are installed.",
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",
         "title": "Modules",
+        "updateError": "Could not update the enabled modules.",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
           "page": "Adds its own page to the sidebar.",
+          "print-actions": "Adds ways to print labels to the code management page.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."
         }
@@ -1058,8 +1093,11 @@
     "article": "Article",
     "categoriesAndFields": "Categories and Fields",
     "codeManagement": "Code Management",
+    "currentInventory": "Current Inventory",
     "dashboard": "Dashboard",
+    "description": "Displays the mobile sidebar.",
     "favorites": "Favorites",
+    "help": "Help",
     "home": "Home",
     "inventorySettings": "Inventory Settings",
     "loans": "Loans",
@@ -1068,6 +1106,8 @@
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
-    "settings": "Settings"
+    "settings": "Settings",
+    "title": "Sidebar",
+    "toggle": "Toggle Sidebar"
   }
 }

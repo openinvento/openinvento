@@ -11,10 +11,18 @@
     "logoutBtn": "Cerrar sesión"
   },
   "actions": {
+    "apply": "Aplicar",
     "delete": "Eliminar",
     "rename": "Renombrar",
     "cancel": "Cancelar",
-    "closeActions": "Cerrar acciones"
+    "closeActions": "Cerrar acciones",
+    "close": "Cerrar",
+    "more": "Más",
+    "edit": "Editar",
+    "actionsFor": "Acciones para {{label}}"
+  },
+  "markdown": {
+    "empty": "Todavía no hay texto. Haz clic aquí para añadir una descripción."
   },
   "areas": {
     "areaName": "Nombre del área",
@@ -51,7 +59,7 @@
         "save": "No se pudo guardar el elemento."
       },
       "fields": {
-        "area": "área",
+        "area": "Área",
         "box": "Caja",
         "category": "Categoría",
         "description": "Descripción",
@@ -104,7 +112,7 @@
     "namePlaceholder": "p. ej., cocina",
     "newArea": "Nueva área",
     "renameArea": "Renombrar área",
-    "title": "áreas"
+    "title": "Áreas"
   },
   "articleBarcodeImport": {
     "existingCheckFailed": "No se pudo comprobar si este código de barras ya está guardado.",
@@ -137,7 +145,8 @@
       "loadInventory": "No se pudo cargar el inventario.",
       "selectInventory": "Selecciona un inventario antes de escanear.",
       "addArticle": "No se pudo añadir el artículo."
-    }
+    },
+    "remove": "Quitar {{name}}"
   },
   "barcodeInput": {
     "error": "No se pudo buscar este código.",
@@ -147,7 +156,7 @@
   },
   "articles": {
     "page": {
-      "areas": "áreas",
+      "areas": "Áreas",
       "barcodes": {
         "title": "Códigos de barras",
         "description": "EAN, UPC, ISBN o PZN del envase del producto. Permite encontrar el artículo escaneándolo.",
@@ -186,7 +195,7 @@
         "unsavedChanges": "Tienes cambios sin guardar. Guárdalos antes de salir de esta página."
       },
       "fields": {
-        "area": "área",
+        "area": "Área",
         "box": "Caja",
         "category": "Categoría",
         "chooseImage": "Elegir imagen",
@@ -388,7 +397,7 @@
     "addArticle": "Añadir un artículo",
     "addArticleDescription": "Guarda algo nuevo en tu inventario.",
     "addedLast7Days": "Añadidos en los últimos 7 días",
-    "areas": "áreas",
+    "areas": "Áreas",
     "articles": "Artículos",
     "categories": "Categorías",
     "createArea": "Crear un área",
@@ -412,7 +421,7 @@
     "searchPlaceholder": "Buscar tus elementos...",
     "title": "Inicio",
     "types": {
-      "area": "área",
+      "area": "Área",
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
@@ -446,7 +455,7 @@
       "read_status": "Estado de lectura",
       "serial_number": "Número de serie",
       "size": "Tamaño",
-      "stock_level": "nivel de inventario",
+      "stock_level": "Nivel de inventario",
       "warranty_months": "Periodo de garantía en meses",
       "manufacturer": "Fabricante"
     },
@@ -580,7 +589,7 @@
     "selectedCount": "{{selected}} de {{total}} seleccionados",
     "title": "Códigos QR y códigos de barras",
     "types": {
-      "area": "área",
+      "area": "Área",
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
@@ -665,7 +674,10 @@
     "notifications": "Notificaciones",
     "rename": "Renombrar",
     "renameTitle": "Cambiar el nombre de {{kind}}",
-    "stockLevel": "{{quantity}} restantes (mínimo {{minimum}})"
+    "stockLevel": "{{quantity}} restantes (mínimo {{minimum}})",
+    "favorite": "Favorito",
+    "addFavorite": "Añadir {{name}} a favoritos",
+    "removeFavorite": "Quitar {{name}} de favoritos"
   },
   "providerSelection": {
     "addProvider": "Agregar proveedor",
@@ -795,10 +807,12 @@
       "modules": {
         "description": "Elige qué módulos opcionales están disponibles en esta instancia",
         "noAvailableModules": "No hay módulos opcionales instalados.",
+        "updateError": "No se pudieron actualizar los módulos activados.",
         "title": "Módulos",
         "uses": {
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "page": "Añade su propia página a la barra lateral.",
+          "print-actions": "Añade formas de imprimir etiquetas a la gestión de códigos.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
         },
@@ -987,7 +1001,7 @@
   "aiQuickCreation": { "error": "No se pudo generar el borrador del artículo.", "generate": "Completar formulario", "generating": "Generando...", "open": "Creación rápida con IA", "promptLabel": "Describe el artículo", "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín", "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.", "startListening": "Iniciar dictado", "stopListening": "Detener dictado" },
   "sidebar": {
     "aiChat": "Chat de IA",
-    "areas": "áreas",
+    "areas": "Áreas",
     "article": "Artículo",
     "categoriesAndFields": "Categorías y campos",
     "codeManagement": "Gestión de códigos",
@@ -1002,7 +1016,12 @@
     "search": "Buscar",
     "settings": "Configuración",
     "areasRecent": "Áreas - Recientes",
-    "more": "Más"
+    "more": "Más",
+    "currentInventory": "Inventario actual",
+    "title": "Barra lateral",
+    "description": "Muestra la barra lateral para móviles.",
+    "toggle": "Mostrar u ocultar la barra lateral",
+    "help": "Ayuda"
   },
   "inventorySwitcher": {
     "create": "Crear inventario",
@@ -1021,5 +1040,26 @@
     "open": "Abrir {{alt}} en pantalla completa",
     "close": "Cerrar la vista a pantalla completa",
     "title": "{{alt}} en pantalla completa"
+  },
+  "articleCreate": {
+    "save": "Guardar artículo"
+  },
+  "imageUpload": {
+    "processError": "No se pudo procesar la imagen seleccionada.",
+    "formatError": "Elige una imagen JPG o PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+    "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "No se encontró el estante de destino.",
+      "destinationBox": "No se encontró la caja de destino.",
+      "box": "No se encontró la caja."
+    }
+  },
+  "breadcrumb": {
+    "label": "Ruta de navegación"
   }
 }

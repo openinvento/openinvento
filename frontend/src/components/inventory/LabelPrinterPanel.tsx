@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 import { ChevronDown, Download } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import Slot from "@/slots/Slot"
 import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { codeErrorMessage } from "@/utils/code-errors"
 import { LABEL_CODE_GROUPINGS, groupingPattern } from "@/utils/label-code"
@@ -28,6 +29,7 @@ type Props = {
 	onSettingsChange: (settings: LabelSettings) => void
 	labelOptions: LabelOptions
 	selectedIds: Set<string>
+	inventoryUuid: string | null
 	// The first selected entry, whose real label the preview shows.
 	previewItem: PreviewItem | undefined
 	content: CodePdfOptions["content"]
@@ -45,7 +47,7 @@ type Props = {
 }
 
 // The options and the download of labels for dedicated label printers (P-touch tape and similar).
-export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
+export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, inventoryUuid, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
 	const { t } = useTranslation()
 	const { mediaId: labelMediaId, layout: labelLayout, printName } = settings
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
@@ -93,6 +95,14 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 			setLabelPreview((current) => (current?.labels === revoked ? null : current))
 		}
 	}, [previewKey, previewUuid, labelMedia, printName, previewContent, selectedGrouping])
+
+	// What modules that print get from the print-actions slot: the same as the download sends.
+	const entryUuids = useMemo(() => [...selectedIds], [selectedIds])
+	const mediaId = labelMedia?.id
+	const printOptions = useMemo(
+		() => (mediaId ? { media: mediaId, layout: activeLayout, name: printName, content, grouping: selectedGrouping } : null),
+		[mediaId, activeLayout, printName, content, selectedGrouping],
+	)
 
 	async function downloadLabels() {
 		if (selectedIds.size === 0) {
@@ -215,6 +225,17 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				</Collapsible>
 			)}
 			<div className="grid gap-2 pt-2">
+				{inventoryUuid && printOptions && (
+					<Slot
+						name="print-actions"
+						className="gap-2"
+						entryUuids={entryUuids}
+						inventoryUuid={inventoryUuid}
+						options={printOptions}
+						onMediaChange={(media) => onSettingsChange({ ...settings, mediaId: media })}
+						onPrinted={onCodesCreated}
+					/>
+				)}
 				<Button variant="outline" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0 || !labelMedia}>
 					<Download /> {t("manageCodes.downloadLabels")}
 				</Button>

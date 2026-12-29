@@ -9,6 +9,7 @@ import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { getArticleIcon } from "@/utils/article-icons"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
@@ -45,6 +46,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
+  const [description, setDescription] = useState("")
 
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -111,6 +113,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           ])
         : [[], []]
       setArticle(fetchedArticle)
+      setDescription(fetchedArticle?.description ?? "")
       setStockTracking(fetchedArticle?.stock_tracking ?? false)
       setSelectedArea(fetchedArticle?.area ?? null)
       setSelectedCategory(fetchedArticle?.category ?? null)
@@ -222,7 +225,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
       setImageChanged(true)
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
     }
   }
@@ -488,12 +491,22 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
           </div>
 
+          <div className="grid gap-5 rounded-xl border bg-muted/15 p-4 sm:p-5">
+            <div className="grid gap-1.5 text-sm font-medium">
+              <MarkdownEditor
+                id="article-description"
+                name="description"
+                label={t("articles.page.fields.description")}
+                actionPlacement="header"
+                rows={5}
+                value={description}
+                onChange={setDescription}
+              />
+            </div>
+          </div>
+
           {/* Additional Details */}
           <div className="grid gap-5 rounded-xl border p-4 sm:p-5">
-            <Field label={t("articles.page.fields.description")}>
-              <textarea name="description" rows={5} defaultValue={article.description ?? ""} />
-            </Field>
-
             <BarcodeListField
               value={barcodes}
               onChange={(next) => { setBarcodes(next); setUnsavedChanges(true) }}
@@ -571,10 +584,12 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         <section className="mt-8 grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby="article-attachments-heading">
           <div className="flex items-center justify-between gap-3 border-t pt-4">
             <h2 id="article-attachments-heading" className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
-            <label htmlFor={attachmentInputId} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80">
-              <Upload className="size-4" />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
-            </label>
-            <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" render={<label htmlFor={attachmentInputId} />}>
+                <Upload />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
+              </Button>
+              <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
+            </div>
           </div>
           {fileAttachments.length === 0 ? <p className="text-sm text-muted-foreground">{t("articles.page.attachments.empty")}</p> : (
             <ul className="grid gap-2">
@@ -590,10 +605,12 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           )}
           <div className="flex items-center justify-between gap-3 border-t pt-4">
             <h3 className="text-sm font-semibold">{t("articles.page.attachments.images")}</h3>
-            <label htmlFor={imageInputId} className="inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted">
-              {t("articles.page.attachments.addImages")}
-            </label>
-            <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" render={<label htmlFor={imageInputId} />}>
+                <Upload />{t("articles.page.attachments.addImages")}
+              </Button>
+              <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
+            </div>
           </div>
           {imageAttachments.length > 0 && <ArticleImageGallery images={imageAttachments} onRemove={(attachment) => void deleteAttachment(attachment)} />}
         </section>

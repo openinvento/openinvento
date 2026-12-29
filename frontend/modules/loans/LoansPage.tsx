@@ -4,6 +4,8 @@ import { ArchiveIcon, HandCoinsIcon, RotateCcwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MarkdownContent } from "@/components/ui/markdown-content"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
 import { loansApi, type Loan } from "./api"
@@ -122,10 +124,16 @@ export default function LoansPage() {
               {t("loans.dueDate")}
               <Input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
             </label>
-            <label className="grid gap-1.5 text-sm sm:col-span-2">
-              {t("loans.notes")}
-              <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
-            </label>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <p className="font-medium">{t("loans.notes")}</p>
+              <MarkdownEditor
+                label={t("loans.notes")}
+                rows={3}
+                value={notes}
+                onChange={setNotes}
+                initiallyEditing
+              />
+            </div>
             <div className="sm:col-span-2">
               <Button type="submit" className="px-4 py-3" disabled={saving || !selectedKind}>
                 {saving ? t("loans.saving") : t("loans.create")}
@@ -149,7 +157,12 @@ export default function LoansPage() {
                       <div className="min-w-0">
                         <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
                         <p className="text-sm text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDueDate(i18n.language, loan.due_at) : t("loans.noDueDate")}</p>
-                        {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
+                        {loan.notes && (
+                          <div className="mt-1 grid gap-1 text-sm text-muted-foreground">
+                            <p>{t("loans.notesLabel")}:</p>
+                            <MarkdownContent source={loan.notes} />
+                          </div>
+                        )}
                       </div>
                     </div>
                     {loan.returned_at ? (

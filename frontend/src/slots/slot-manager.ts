@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 import type { LucideIcon } from "lucide-react"
 
+import type { CodeLabelOptions } from "@/utils/api/inventory"
 import type { ModuleUse } from "@/utils/api/modules"
 
 // Frontend slots: places in core pages where optional modules can show their own components.
@@ -11,10 +12,27 @@ import type { ModuleUse } from "@/utils/api/modules"
 
 export type EntryType = "article" | "box" | "shelf" | "area"
 
+export type PrintActionProps = {
+  /** The entries selected on the code page: one label for each, in this order. They belong to the inventory. */
+  entryUuids: string[]
+  inventoryUuid: string
+  /** What is chosen on the page, as the label download sends it. */
+  options: Pick<CodeLabelOptions, "media" | "layout" | "name" | "content" | "grouping">
+  /**
+   * A printer has one label size in it. This chooses that size on the page, so the layouts and the preview
+   * are the ones of the label that comes out.
+   */
+  onMediaChange: (media: string) => void
+  /** Printing may have created label codes, so the page loads the entries again. */
+  onPrinted: () => void
+}
+
 /** The props each slot passes to its components. */
 export interface SlotProps {
   /** Below the details of an entry: the article, box and area pages and the shelf edit dialog. */
   "entry-details": { entryUuid: string; entryType: EntryType }
+  /** Ways to print labels on a printer: above the label download on the code page. */
+  "print-actions": PrintActionProps
 }
 
 export type SlotName = keyof SlotProps
@@ -22,26 +40,28 @@ export type SlotName = keyof SlotProps
 /** The "uses" value a module needs in its module.json to show components in a slot. */
 export const SLOT_USES: Record<SlotName, ModuleUse> = {
   "entry-details": "entry-card",
+  "print-actions": "print-actions",
 }
 
 export type SlotRegistration<N extends SlotName> = { module: string; component: ComponentType<SlotProps[N]> }
 
-const registry = new Map<SlotName, SlotRegistration<SlotName>[]>()
+// Each slot has components with its own props, so each has a list of its own type.
+const registry: { [N in SlotName]?: SlotRegistration<N>[] } = {}
 
 /**
  * Registers a component of a module for a slot. It is only shown while the module is enabled and
  * lists the slot's "uses" value (SLOT_USES) in its module.json.
  */
 export function registerSlot<N extends SlotName>(name: N, module: string, component: ComponentType<SlotProps[N]>) {
-  const registrations = registry.get(name) ?? []
+  const registrations: SlotRegistration<N>[] = registry[name] ?? []
   if (!registrations.some((registration) => registration.module === module && registration.component === component)) {
     registrations.push({ module, component })
   }
-  registry.set(name, registrations)
+  registry[name] = registrations as (typeof registry)[N]
 }
 
-export function getSlotRegistrations<N extends SlotName>(name: N) {
-  return (registry.get(name) ?? []) as SlotRegistration<N>[]
+export function getSlotRegistrations<N extends SlotName>(name: N): SlotRegistration<N>[] {
+  return registry[name] ?? []
 }
 
 /** A page of a module, shown below /app/<path> while the module is enabled and lists "page". */

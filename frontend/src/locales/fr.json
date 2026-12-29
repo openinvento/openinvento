@@ -11,10 +11,18 @@
     "logoutBtn": "Déconnexion"
   },
   "actions": {
+    "apply": "Appliquer",
     "delete": "Supprimer",
     "rename": "Renommer",
     "cancel": "Annuler",
-    "closeActions": "Fermer les actions"
+    "closeActions": "Fermer les actions",
+    "close": "Fermer",
+    "more": "Plus",
+    "edit": "Modifier",
+    "actionsFor": "Actions pour {{label}}"
+  },
+  "markdown": {
+    "empty": "Aucun texte pour le moment. Cliquez ici pour ajouter une description."
   },
   "areas": {
     "areaName": "Nom de la zone",
@@ -137,7 +145,8 @@
       "loadInventory": "Impossible de charger l’inventaire.",
       "selectInventory": "Sélectionnez un inventaire avant de scanner.",
       "addArticle": "Impossible d’ajouter l’article."
-    }
+    },
+    "remove": "Retirer {{name}}"
   },
   "barcodeInput": {
     "error": "Impossible de rechercher ce code.",
@@ -665,7 +674,10 @@
     "notifications": "Notifications",
     "rename": "Renommer",
     "renameTitle": "Renommer {{kind}}",
-    "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})"
+    "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})",
+    "favorite": "Favori",
+    "addFavorite": "Ajouter {{name}} aux favoris",
+    "removeFavorite": "Retirer {{name}} des favoris"
   },
   "providerSelection": {
     "addProvider": "Ajouter un fournisseur",
@@ -795,10 +807,12 @@
       "modules": {
         "description": "Choisissez les modules facultatifs disponibles dans cette instance.",
         "noAvailableModules": "Aucun module facultatif n’est installé.",
+        "updateError": "Impossible de mettre à jour les modules activés.",
         "title": "Modules",
         "uses": {
           "entry-card": "Affiche une carte sur les pages des entrées.",
           "page": "Ajoute sa propre page à la barre latérale.",
+          "print-actions": "Ajoute des moyens d’imprimer des étiquettes à la gestion des codes.",
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
         },
@@ -1002,7 +1016,12 @@
     "search": "Rechercher",
     "settings": "Paramètres",
     "areasRecent": "Zones - Récentes",
-    "more": "Plus"
+    "more": "Plus",
+    "currentInventory": "Inventaire actuel",
+    "title": "Barre latérale",
+    "description": "Affiche la barre latérale pour mobile.",
+    "toggle": "Afficher ou masquer la barre latérale",
+    "help": "Aide"
   },
   "inventorySwitcher": {
     "create": "Créer un inventaire",
@@ -1021,5 +1040,26 @@
     "open": "Ouvrir {{alt}} en plein écran",
     "close": "Fermer l’aperçu en plein écran",
     "title": "{{alt}} en plein écran"
+  },
+  "articleCreate": {
+    "save": "Enregistrer l’article"
+  },
+  "imageUpload": {
+    "processError": "Impossible de traiter l’image sélectionnée.",
+    "formatError": "Choisissez une image JPG ou PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Trop de requêtes. Veuillez réessayer plus tard.",
+    "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "L’étagère de destination est introuvable.",
+      "destinationBox": "La boîte de destination est introuvable.",
+      "box": "La boîte est introuvable."
+    }
+  },
+  "breadcrumb": {
+    "label": "Fil d’Ariane"
   }
 }

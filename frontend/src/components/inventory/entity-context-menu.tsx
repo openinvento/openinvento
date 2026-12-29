@@ -36,7 +36,7 @@ export function EntityContextMenu({ children, label, onRename, onDelete }: Props
     >
       {children}
       {hasActions && <Button
-          aria-label={`Actions for ${label}`}
+          aria-label={t("actions.actionsFor", { label })}
           className="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
           variant="ghost"
           size="icon-sm"

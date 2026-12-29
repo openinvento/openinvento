@@ -137,7 +137,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
       setEnabledModules(updated.enabled_modules)
     } catch {
       setEnabledModules(previous)
-      setSettingsError("Could not update enabled modules.")
+      setSettingsError(t("settings.admin.modules.updateError"))
     } finally {
       setSaving(false)
     }

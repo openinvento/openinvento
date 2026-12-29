@@ -151,7 +151,7 @@ export function NavActions() {
       <div className="flex items-center gap-0">
         {entity?.kind === "areas" && (
           <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => favorite && setFavorited(toggleFavorite(favorite))}
-            aria-pressed={favorited} aria-label={favorite ? (favorited ? `Remove ${favorite.name} from favorites` : `Add ${favorite.name} to favorites`) : "Favorite"}>
+            aria-pressed={favorited} aria-label={favorite ? (favorited ? t("navActions.removeFavorite", { name: favorite.name }) : t("navActions.addFavorite", { name: favorite.name })) : t("navActions.favorite")}>
             {favorited ? <StarOffIcon /> : <StarIcon />}
           </Button>
         )}

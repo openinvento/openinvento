@@ -504,11 +504,11 @@ export default function InventorySettingsPage() {
             </div>
             </>}
           {section === "danger" && <section className="rounded-xl border border-destructive/40 p-5">
-            <div className="flex items-center gap-3 justify-between">
-              <div className="flex items-center gap-3">
-                <TriangleAlert className=" size-5 text-destructive" />
+            <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 lg:flex-nowrap">
+                <TriangleAlert className="size-5 shrink-0 text-destructive" />
                 <h2 className="font-semibold text-destructive">{t("settings.inventory.dangerZone")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.inventory.deleteConfirm", { name: membership.inventory.name })}</p>
+                <p className="min-w-0 text-sm wrap-anywhere text-muted-foreground">{t("settings.inventory.deleteConfirm", { name: membership.inventory.name })}</p>
               </div>
               {(!membership.inventory.oidc_managed || isAdmin) && <Button variant="destructive" className="px-10" onClick={() => void deleteInventory()} disabled={saving}>{t("settings.inventory.deleteInventory")}</Button>}
             </div>
