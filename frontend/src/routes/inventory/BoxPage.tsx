@@ -243,7 +243,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         )}
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
       </>}
-      {box?.area && !identifierOpen && !createOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {box?.area && !identifierOpen && !createOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} desktopOnly />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}

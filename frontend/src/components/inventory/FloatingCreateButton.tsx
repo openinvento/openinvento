@@ -2,15 +2,27 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 import { Barcode, FilePlus2, Plus, Sparkles, X } from "lucide-react"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 type InventoryQuickActionsProps = {
   articleTo: string
   areaId?: string | undefined,
   boxId?: string | undefined,
+  containerClassName?: string
+  buttonClassName?: string
+  desktopOnly?: boolean
 }
 
-export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuickActionsProps) {
+export function FloatingCreateButton({
+  articleTo,
+  areaId,
+  boxId,
+  containerClassName = "fixed bottom-6 right-6 z-50 sm:bottom-8 sm:right-8",
+  buttonClassName = "",
+  desktopOnly = false,
+}: InventoryQuickActionsProps) {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -39,10 +51,12 @@ export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuic
   if (boxId) importQuery.set("box", boxId)
   const importSuffix = importQuery.size ? `?${importQuery}` : ""
 
+  if (desktopOnly && isMobile) return null
+
   return (
     <div
       data-floating-create-button
-      className="fixed bottom-6 right-6 z-50 sm:bottom-8 sm:right-8"
+      className={containerClassName}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.stopPropagation()}
@@ -78,7 +92,7 @@ export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuic
         aria-label={open ? t("quickActions.close") : t("quickActions.open")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+        className={`flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none ${buttonClassName}`}
       >
         {open ? <X className="size-6" /> : <Plus className="size-6" />}
       </button>
