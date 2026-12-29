@@ -160,6 +160,12 @@ function CollectionView({ uuid }: { uuid: string }) {
     if (done) setNewOwner("")
   }
 
+  async function takeOver() {
+    const taken = await run(() => collectionsApi.takeOver(current.uuid), "collections.errors.takeOver")
+    // Somebody else may have been faster: load the collection again, so the page shows its owner.
+    if (!taken) setAttempt((count) => count + 1)
+  }
+
   async function remove() {
     if (!window.confirm(t("collections.deleteConfirm", { name: current.name }))) return
     const done = await run(() => collectionsApi.remove(current.uuid), "collections.errors.delete")
@@ -254,7 +260,7 @@ function CollectionView({ uuid }: { uuid: string }) {
           <p>{ownerName ? t("collections.ownedBy", { name: ownerName }) : t("collections.noOwner")}</p>
           <p className="text-muted-foreground">{current.edit_mode === "shared" ? t("collections.modeSharedHint") : t("collections.modeOwnerHint")}</p>
           {current.permissions.can_take_over && (
-            <Button type="button" variant="outline" className="justify-self-start" disabled={busy} onClick={() => void run(() => collectionsApi.takeOver(current.uuid), "collections.errors.takeOver")}>
+            <Button type="button" variant="outline" className="justify-self-start" disabled={busy} onClick={() => void takeOver()}>
               <UserRoundCheckIcon />{t("collections.takeOver")}
             </Button>
           )}
