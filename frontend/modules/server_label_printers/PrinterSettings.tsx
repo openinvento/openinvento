@@ -123,14 +123,6 @@ export default function PrinterSettings({ inventoryUuid }: SettingPageProps) {
       <p className="text-sm text-muted-foreground">{t("serverLabelPrinters.explanation")}</p>
       {!admin && <p className="text-sm text-muted-foreground">{t("serverLabelPrinters.adminOnly")}</p>}
 
-      {admin && !form && (
-        <div className="flex justify-end">
-          <Button type="button" size="lg" className="w-full px-14 sm:w-auto" disabled={!labelOptions} onClick={() => { setFormError(""); setForm({ inventory: inventoryUuid, name: "", media: labelOptions?.default_media ?? "", url: "", secret: "", hasSecret: false }) }}>
-            <Plus /> {t("serverLabelPrinters.add")}
-          </Button>
-        </div>
-      )}
-
       {printers.length === 0 && <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("serverLabelPrinters.noPrinters")}</p>}
       {printers.map((printer) => (
         <div key={printer.uuid} className="grid gap-2 rounded-lg border p-4">
@@ -155,6 +147,14 @@ export default function PrinterSettings({ inventoryUuid }: SettingPageProps) {
           )}
         </div>
       ))}
+
+      {admin && !form && (
+        <div className="flex justify-end">
+          <Button type="button" size="lg" className="w-full px-14 sm:w-auto" disabled={!labelOptions} onClick={() => { setFormError(""); setForm({ inventory: inventoryUuid, name: "", media: labelOptions?.default_media ?? "", url: "", secret: "", hasSecret: false }) }}>
+            <Plus /> {t("serverLabelPrinters.add")}
+          </Button>
+        </div>
+      )}
 
       {admin && form && (
         <form className="grid gap-4 rounded-lg border p-4" onSubmit={(event) => { event.preventDefault(); void save() }}>
