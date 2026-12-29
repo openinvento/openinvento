@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useTranslation } from "react-i18next"
 import { findPageRegistration } from "@/slots/slot-manager"
+import { MobileTabBar } from "@/components/MobileTabBar"
 
 export default function DashboardLayout() {
   const location = useLocation()
@@ -58,10 +59,11 @@ export default function DashboardLayout() {
         </header>
         
         {/* Use react-router <Outlet> to display the content of the current route inside the layout.  */}
-        <div className="flex flex-1 flex-col gap-4 p-6">
+        <div className="flex flex-1 flex-col gap-4 p-6 pb-28 md:pb-6">
           <Outlet /> 
         </div>
       </SidebarInset>
+      <MobileTabBar />
     </SidebarProvider>
     </InventoryDndBoundary>
   )
