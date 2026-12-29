@@ -36,6 +36,12 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [members, setMembers] = useState<InventoryUser[]>([])
   const [newOwner, setNewOwner] = useState("")
   const coverInput = useRef<HTMLInputElement>(null)
+  // A deletion that ends after leaving this page must not navigate away from the next one.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   // Translated when shown, so a language change doesn't load the collection again.
   const [loadError, setLoadError] = useState<unknown>(null)
@@ -169,7 +175,7 @@ function CollectionView({ uuid }: { uuid: string }) {
   async function remove() {
     if (!window.confirm(t("collections.deleteConfirm", { name: current.name }))) return
     const done = await run(() => collectionsApi.remove(current.uuid), "collections.errors.delete")
-    if (done) navigate("/app/collections")
+    if (done && mounted.current) navigate("/app/collections")
   }
 
   const ownerName = current.owner ? (current.owner.name || current.owner.username) : null
