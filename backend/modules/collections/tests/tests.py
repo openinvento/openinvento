@@ -310,6 +310,42 @@ class CollectionCoverTests(CollectionTestCase):
         client.delete(self.url(collection, "cover/"))
         self.assertEqual(client.head(self.url(collection, "cover/")).status_code, 404)
 
+    def test_data_appended_to_a_cover_is_not_stored(self):
+        collection = self.make_collection()
+        padded = SimpleUploadedFile("cover.png", png_file().read() + b"appended data", content_type="image/png")
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": padded}, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        collection.refresh_from_db()
+        with collection.cover.open("rb") as stored:
+            content = stored.read()
+        self.assertNotIn(b"appended data", content)
+        with Image.open(io.BytesIO(content)) as image:
+            self.assertEqual(image.format, "PNG")
+
+    def test_cover_metadata_is_not_stored(self):
+        collection = self.make_collection()
+        buffer = io.BytesIO()
+        exif = Image.Exif()
+        exif[0x010E] = "taken at home"
+        Image.new("RGB", (4, 4), "red").save(buffer, format="JPEG", exif=exif)
+        self.assertIn(b"taken at home", buffer.getvalue())
+        photo = SimpleUploadedFile("cover.jpg", buffer.getvalue(), content_type="image/jpeg")
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": photo}, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        collection.refresh_from_db()
+        with collection.cover.open("rb") as stored:
+            self.assertNotIn(b"taken at home", stored.read())
+
+    def test_truncated_cover_is_refused(self):
+        collection = self.make_collection()
+        buffer = io.BytesIO()
+        Image.effect_noise((64, 64), 60).convert("RGB").save(buffer, format="JPEG")
+        half = SimpleUploadedFile("cover.jpg", buffer.getvalue()[: len(buffer.getvalue()) // 2], content_type="image/jpeg")
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": half}, format="multipart")
+        self.assertEqual(response.status_code, 400, response.data)
+        collection.refresh_from_db()
+        self.assertFalse(collection.cover)
+
     def test_non_image_is_refused(self):
         collection = self.make_collection()
         bad = SimpleUploadedFile("cover.png", b"not an image", content_type="image/png")
