@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArchiveIcon, BoxIcon, ImageIcon, PencilIcon, Trash2Icon, UserRoundCheckIcon, XIcon } from "lucide-react"
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError } from "@/utils/api/base"
-import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
+import { getSelectedInventoryUuid, inventoryApi, setSelectedInventory, type InventoryUser } from "@/utils/api/inventory"
 
 import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode } from "./api"
 import EntryPicker from "./EntryPicker"
@@ -178,6 +178,18 @@ function CollectionView({ uuid }: { uuid: string }) {
     if (done && mounted.current) navigate("/app/collections")
   }
 
+  // Entry pages only load entries of the selected inventory, and this page also opens for a
+  // collection of another one. That inventory is then selected before the entry opens.
+  function openEntry(event: MouseEvent<HTMLAnchorElement>) {
+    if (getSelectedInventoryUuid() === current.inventory) return
+    setSelectedInventory(current.inventory)
+    // A click that opens a new tab or window loads the page there.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    // The mounted layout only loads the selected inventory on load, like the inventory switcher.
+    event.preventDefault()
+    window.location.assign(event.currentTarget.href)
+  }
+
   const ownerName = current.owner ? (current.owner.name || current.owner.username) : null
 
   return (
@@ -237,7 +249,7 @@ function CollectionView({ uuid }: { uuid: string }) {
             <div className="overflow-hidden rounded-xl border">
               {current.entries.map((entry) => (
                 <div key={entry.uuid} className="flex items-center justify-between gap-4 border-b p-3 last:border-b-0">
-                  <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} className="flex min-w-0 items-center gap-3 hover:text-primary">
+                  <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} onClick={openEntry} className="flex min-w-0 items-center gap-3 hover:text-primary">
                     {entry.image ? (
                       <img src={entry.image} alt="" className="size-10 shrink-0 rounded-md object-cover" />
                     ) : (
