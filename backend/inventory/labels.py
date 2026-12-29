@@ -69,7 +69,7 @@ class Media:
     # Fixed die-cut label length along the feed. Continuous tape has no length.
     length_mm: int | None = None
     # The smallest QR module that stays readable at this printer's resolution.
-    min_module_dots: int = 4
+    min_module_dots: int | None = None
 
     @property
     def offset(self) -> int:
@@ -101,7 +101,7 @@ MEDIA = {
     "tze-9-360": Media("tze", 9, 360, tape_dots=128, print_dots=106, layouts=NARROW_LAYOUTS),
     "niimbot-d110-12-203": Media(
         "niimbot", 12, 203, tape_dots=96, print_dots=96, layouts=NARROW_LAYOUTS,
-        length_mm=40, min_module_dots=3
+        length_mm=40, min_module_dots=2
     ),
 }
 DEFAULT_MEDIA = "tze-36-360"
@@ -422,17 +422,27 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
         floor((profile.print_dots - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
         floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
     )
-    lines = name_lines(name, font_size, profile)
-    if not lines:
-        return image
-    width = max(len(line) for line in lines) * ADVANCE * font_size
-    # The label already ends in blank tape; half a character more keeps the name apart from the identifier.
-    left = image.width + round(ADVANCE * font_size / 2)
-    length = round(left + width + profile.trailing_dots)
     if profile.length_dots is not None:
-        if length > profile.length_dots:
+        while font_size > 1:
+            lines = name_lines(name, font_size, profile)
+            if not lines:
+                return image
+            width = max(len(line) for line in lines) * ADVANCE * font_size
+            left = image.width + round(ADVANCE * font_size / 2)
+            length = round(left + width + profile.trailing_dots)
+            if length <= profile.length_dots:
+                break
+            font_size -= 1
+        else:
             raise LabelError("The name doesn't fit on this label.")
         length = profile.length_dots
+    else:
+        lines = name_lines(name, font_size, profile)
+        if not lines:
+            return image
+        width = max(len(line) for line in lines) * ADVANCE * font_size
+        left = image.width + round(ADVANCE * font_size / 2)
+        length = round(left + width + profile.trailing_dots)
     labelled = Image.new("L", (length, image.height), 255)
     labelled.paste(image, (0, 0))
     draw_lines(ImageDraw.Draw(labelled), lines, font_size, NAME_PITCH, left + width / 2, image.height)

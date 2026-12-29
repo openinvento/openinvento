@@ -85,6 +85,7 @@ class LabelRenderingTests(SimpleTestCase):
 		self.assertEqual((niimbot.system, niimbot.width_mm, niimbot.dpi), ("niimbot", 12, 203))
 		self.assertEqual((niimbot.tape_dots, niimbot.print_dots), (96, 96))
 		self.assertEqual((niimbot.length_mm, niimbot.length_dots), (40, 320))
+		self.assertEqual(niimbot.min_module_dots, 2)
 		self.assertEqual(niimbot.layouts, ("narrow",))
 		self.assertEqual(render("G65JJKS", "narrow", "niimbot-d110-12-203").image.width, 320)
 		with self.assertRaises(LabelError):
