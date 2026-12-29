@@ -81,6 +81,12 @@ class LabelRenderingTests(SimpleTestCase):
 			self.assertEqual(MEDIA[media_id].layouts, ("large", "narrow"))
 		for media_id in ("tze-12-360", "tze-9-360"):
 			self.assertEqual(MEDIA[media_id].layouts, ("narrow",))
+		niimbot = MEDIA["niimbot-d110-12-203"]
+		self.assertEqual((niimbot.system, niimbot.width_mm, niimbot.dpi), ("niimbot", 12, 203))
+		self.assertEqual((niimbot.tape_dots, niimbot.print_dots), (96, 96))
+		self.assertEqual((niimbot.length_mm, niimbot.length_dots), (40, 320))
+		self.assertEqual(niimbot.layouts, ("narrow",))
+		self.assertEqual(render("G65JJKS", "narrow", "niimbot-d110-12-203").image.width, 320)
 		with self.assertRaises(LabelError):
 			render("G65JJKS", "large", "tze-12-360")
 
@@ -424,5 +430,6 @@ class LabelPrinterViewTests(TestCase):
 		self.assertEqual(response.data["default_media"], "tze-36-360")
 		self.assertEqual(response.data["max_labels"], labels.MAX_LABELS)
 		media = {item["id"]: item for item in response.data["media"]}
-		self.assertEqual(list(media), ["tze-36-360", "tze-24-360", "tze-18-360", "tze-12-360", "tze-9-360"])
+		self.assertEqual(list(media), ["tze-36-360", "tze-24-360", "tze-18-360", "tze-12-360", "tze-9-360", "niimbot-d110-12-203"])
 		self.assertEqual(media["tze-12-360"], {"id": "tze-12-360", "system": "tze", "width_mm": 12, "dpi": 360, "layouts": ["narrow"]})
+		self.assertEqual(media["niimbot-d110-12-203"], {"id": "niimbot-d110-12-203", "system": "niimbot", "width_mm": 12, "dpi": 203, "length_mm": 40, "layouts": ["narrow"]})
