@@ -66,6 +66,10 @@ class Media:
     layouts: tuple[str, ...]
     # Blank tape after the content, on top of the printer's own feed margin.
     trailing_dots: int = 28
+    # Fixed die-cut label length along the feed. Continuous tape has no length.
+    length_mm: int | None = None
+    # The smallest QR module that stays readable at this printer's resolution.
+    min_module_dots: int = 4
 
     @property
     def offset(self) -> int:
@@ -74,6 +78,10 @@ class Media:
 
     def dots(self, mm: float) -> int:
         return round(mm * self.dpi / 25.4)
+
+    @property
+    def length_dots(self) -> int | None:
+        return None if self.length_mm is None else self.dots(self.length_mm)
 
 
 WIDE_LAYOUTS = ("large", "compact")
@@ -91,6 +99,10 @@ MEDIA = {
     "tze-18-360": Media("tze", 18, 360, tape_dots=255, print_dots=234, layouts=MEDIUM_LAYOUTS),
     "tze-12-360": Media("tze", 12, 360, tape_dots=170, print_dots=150, layouts=NARROW_LAYOUTS),
     "tze-9-360": Media("tze", 9, 360, tape_dots=128, print_dots=106, layouts=NARROW_LAYOUTS),
+    "niimbot-d110-12-203": Media(
+        "niimbot", 12, 203, tape_dots=96, print_dots=96, layouts=NARROW_LAYOUTS,
+        length_mm=40, min_module_dots=3
+    ),
 }
 DEFAULT_MEDIA = "tze-36-360"
 # Labels in one request, so a download stays a few megabytes and a few seconds.
@@ -183,15 +195,16 @@ def module_size_with_text_below(count: int, profile: Media, text_room: int) -> i
     return best
 
 
-def fit_code(value: str, module_size) -> tuple[list[list[bool]], int, str]:
+def fit_code(value: str, module_size, minimum: int | None = None) -> tuple[list[list[bool]], int, str]:
     """The QR code with the highest error correction whose modules get at least MIN_MODULE_DOTS.
 
     module_size gives the largest dots per module for a code of that many modules on the label.
     """
+    minimum = MIN_MODULE_DOTS if minimum is None else minimum
     for level in ERROR_CORRECTIONS:
         matrix = qr_matrix(value, level)
         dots = module_size(len(matrix))
-        if dots >= MIN_MODULE_DOTS:
+        if dots >= minimum:
             return matrix, dots, level
     raise LabelError("The code doesn't fit on this tape.")
 
@@ -207,7 +220,7 @@ def draw_modules(draw: ImageDraw.ImageDraw, matrix: list[list[bool]], dots: int,
 def render_large(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code across the whole tape width, the identifier next to it along the tape."""
     value, identifier = content.value, content.identifier
-    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile))
+    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile), profile.min_module_dots)
     size = len(matrix) * dots
     # Drawn with the tape running top to bottom, then turned, so the identifier reads along the tape.
     left = (profile.tape_dots - size) // 2
@@ -231,7 +244,9 @@ def render_compact(content: LabelContent, profile: Media) -> tuple[Image.Image, 
     # It leaves room for the tail of Q (in CODE_CHARACTERS) below the baseline, so the tape edge
     # can't cut it off and make Q look like 0.
     text_room = round(profile.dots(MIN_CAP_MM) * (CAP_HEIGHT + descender("Q")) / CAP_HEIGHT)
-    matrix, dots, level = fit_code(value, lambda count: module_size_with_text_below(count, profile, text_room))
+    matrix, dots, level = fit_code(
+        value, lambda count: module_size_with_text_below(count, profile, text_room), profile.min_module_dots
+    )
     size = len(matrix) * dots
     top = max(QUIET_ZONE * dots, profile.offset)
     text_top = top + size + QUIET_ZONE * dots
@@ -341,7 +356,11 @@ def identifier_lines(identifier: str, label_code: bool = False) -> list[str]:
 def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code across the whole tape width, the identifier in two lines next to it."""
     value, identifier = content.value, content.identifier
-    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile, NARROW_EDGE_QUIET_ZONE))
+    matrix, dots, level = fit_code(
+        value,
+        lambda count: module_size_across(count, profile, NARROW_EDGE_QUIET_ZONE),
+        profile.min_module_dots,
+    )
     size = len(matrix) * dots
     left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
     text_x = left + size + QUIET_ZONE * dots
@@ -409,7 +428,12 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
     width = max(len(line) for line in lines) * ADVANCE * font_size
     # The label already ends in blank tape; half a character more keeps the name apart from the identifier.
     left = image.width + round(ADVANCE * font_size / 2)
-    labelled = Image.new("L", (round(left + width + profile.trailing_dots), image.height), 255)
+    length = round(left + width + profile.trailing_dots)
+    if profile.length_dots is not None:
+        if length > profile.length_dots:
+            raise LabelError("The name doesn't fit on this label.")
+        length = profile.length_dots
+    labelled = Image.new("L", (length, image.height), 255)
     labelled.paste(image, (0, 0))
     draw_lines(ImageDraw.Draw(labelled), lines, font_size, NAME_PITCH, left + width / 2, image.height)
     return labelled
@@ -469,6 +493,13 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     image, level = RENDERERS[layout](content, profile)
     if content.name:
         image = append_name(image, content.name, profile)
+    if profile.length_dots is not None:
+        if image.width > profile.length_dots:
+            raise LabelError("The label doesn't fit on this tape.")
+        if image.width < profile.length_dots:
+            labelled = Image.new("L", (profile.length_dots, image.height), 255)
+            labelled.paste(image, (0, 0))
+            image = labelled
     # Anti-aliased text edges become black or white: the printer has no grey.
     return Label(image.point(lambda grey: 255 if grey >= 128 else 0).convert("1"), level)
 
