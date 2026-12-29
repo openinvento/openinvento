@@ -1,4 +1,6 @@
+from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 
 from inventory.models import Inventory, InventoryEntry, strip_image_metadata
 from inventory.serializers import ProtectedImageField
@@ -23,7 +25,26 @@ def collection_permissions(collection, user):
     }
 
 
-class CollectionSerializer(serializers.ModelSerializer):
+class ChangedFieldsMixin:
+    """Writes only the fields of the request.
+
+    A change made after the request loaded the collection, such as passing it on, stays. A collection
+    that was deleted in the meantime stays deleted, and the answer is 404.
+    """
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        try:
+            # In a transaction of its own, so that one around it can go on after the 404.
+            with transaction.atomic():
+                instance.save(update_fields=(*validated_data, "updated_at"))
+        except Collection.NotUpdated:
+            raise NotFound from None
+        return instance
+
+
+class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
     owner = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
@@ -105,7 +126,7 @@ class CollectionDetailSerializer(CollectionSerializer):
         return result
 
 
-class CoverSerializer(serializers.ModelSerializer):
+class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     # A declared field doesn't get the model field's validators, so pass them on: JPEG and PNG only
     # and the size limit.
     cover = serializers.ImageField(validators=Collection._meta.get_field("cover").validators)

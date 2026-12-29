@@ -418,3 +418,80 @@ class CollectionTakeOverRaceTests(CollectionTestCase):
         self.assert_code(response, 409, "collection_has_owner")
         collection.refresh_from_db()
         self.assertEqual(collection.owner, third)
+
+
+class CollectionStaleSaveTests(CollectionTestCase):
+    """A request writes only what it changes, so it can't undo a change made after it loaded the collection."""
+
+    def setUp(self):
+        super().setUp()
+        self.media = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media)
+        self.override.enable()
+
+    def tearDown(self):
+        self.override.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+        super().tearDown()
+
+    def passed_on_after_loading(self, collection):
+        from unittest import mock
+
+        from ..views import CollectionViewSet
+
+        original = CollectionViewSet.get_object
+
+        def get_object_then_the_owner_passes_it_on(viewset):
+            loaded = original(viewset)
+            Collection.objects.filter(pk=collection.pk).update(owner=self.member, edit_mode=EditMode.OWNER)
+            return loaded
+
+        return mock.patch.object(CollectionViewSet, "get_object", get_object_then_the_owner_passes_it_on)
+
+    def assert_still_passed_on(self, collection):
+        collection.refresh_from_db()
+        self.assertEqual(collection.owner, self.member)
+        self.assertEqual(collection.edit_mode, EditMode.OWNER)
+
+    def test_rename_keeps_a_change_of_owner_made_meanwhile(self):
+        collection = self.make_collection()
+        with self.passed_on_after_loading(collection):
+            response = self.as_user(self.owner).patch(self.url(collection), {"name": "Hand tools"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assert_still_passed_on(collection)
+        self.assertEqual(collection.name, "Hand tools")
+
+    def test_cover_upload_keeps_a_change_of_owner_made_meanwhile(self):
+        collection = self.make_collection()
+        with self.passed_on_after_loading(collection):
+            response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": png_file()},
+                                                    format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assert_still_passed_on(collection)
+        self.assertTrue(collection.cover)
+
+    def test_rename_of_a_collection_deleted_meanwhile_is_404(self):
+        from unittest import mock
+
+        from ..views import CollectionViewSet
+
+        collection = self.make_collection()
+        original = CollectionViewSet.get_object
+
+        def get_object_then_the_owner_deletes_it(viewset):
+            loaded = original(viewset)
+            Collection.objects.filter(pk=collection.pk).delete()
+            return loaded
+
+        with mock.patch.object(CollectionViewSet, "get_object", get_object_then_the_owner_deletes_it):
+            response = self.as_user(self.member).patch(self.url(collection), {"name": "Hand tools"}, format="json")
+        self.assertEqual(response.status_code, 404, response.data)
+        self.assertFalse(Collection.objects.filter(pk=collection.pk).exists())
+
+    def test_edit_moves_updated_at(self):
+        collection = self.make_collection()
+        before = collection.updated_at
+        self.as_user(self.owner).patch(self.url(collection), {"description": "Everything with a plug"}, format="json")
+        collection.refresh_from_db()
+        self.assertEqual(collection.description, "Everything with a plug")
+        self.assertGreater(collection.updated_at, before)
