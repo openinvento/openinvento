@@ -493,11 +493,11 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
           <div className="grid gap-5 rounded-xl border bg-muted/15 p-4 sm:p-5">
             <div className="grid gap-1.5 text-sm font-medium">
-              <label htmlFor="article-description">{t("articles.page.fields.description")}</label>
               <MarkdownEditor
                 id="article-description"
                 name="description"
                 label={t("articles.page.fields.description")}
+                actionPlacement="header"
                 rows={5}
                 value={description}
                 onChange={setDescription}
@@ -584,10 +584,12 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         <section className="mt-8 grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby="article-attachments-heading">
           <div className="flex items-center justify-between gap-3 border-t pt-4">
             <h2 id="article-attachments-heading" className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
-            <label htmlFor={attachmentInputId} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80">
-              <Upload className="size-4" />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
-            </label>
-            <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" render={<label htmlFor={attachmentInputId} />}>
+                <Upload />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
+              </Button>
+              <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
+            </div>
           </div>
           {fileAttachments.length === 0 ? <p className="text-sm text-muted-foreground">{t("articles.page.attachments.empty")}</p> : (
             <ul className="grid gap-2">
@@ -603,10 +605,12 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           )}
           <div className="flex items-center justify-between gap-3 border-t pt-4">
             <h3 className="text-sm font-semibold">{t("articles.page.attachments.images")}</h3>
-            <label htmlFor={imageInputId} className="inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted">
-              {t("articles.page.attachments.addImages")}
-            </label>
-            <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" render={<label htmlFor={imageInputId} />}>
+                <Upload />{t("articles.page.attachments.addImages")}
+              </Button>
+              <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
+            </div>
           </div>
           {imageAttachments.length > 0 && <ArticleImageGallery images={imageAttachments} onRemove={(attachment) => void deleteAttachment(attachment)} />}
         </section>
