@@ -433,4 +433,4 @@ class LabelPrinterViewTests(TestCase):
 		media = {item["id"]: item for item in response.data["media"]}
 		self.assertEqual(list(media), ["tze-36-360", "tze-24-360", "tze-18-360", "tze-12-360", "tze-9-360", "niimbot-d110-12-203"])
 		self.assertEqual(media["tze-12-360"], {"id": "tze-12-360", "system": "tze", "width_mm": 12, "dpi": 360, "layouts": ["narrow"]})
-		self.assertEqual(media["niimbot-d110-12-203"], {"id": "niimbot-d110-12-203", "system": "niimbot", "width_mm": 12, "dpi": 203, "length_mm": 40, "layouts": ["narrow"]})
+		self.assertEqual(media["niimbot-d110-12-203"], {"id": "niimbot-d110-12-203", "system": "niimbot", "width_mm": 12, "dpi": 203, "length_mm": 40, "name": "Niimbot 12 mm × 40 mm (203 dpi)", "layouts": ["narrow"]})

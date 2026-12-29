@@ -778,6 +778,7 @@ class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
                     "width_mm": media.width_mm,
                     "dpi": media.dpi,
                     **({"length_mm": media.length_mm} if media.length_mm is not None else {}),
+                    **({"name": media.name} if media.name is not None else {}),
                     "layouts": list(media.layouts),
                 }
                 for media_id, media in MEDIA.items()

@@ -70,6 +70,8 @@ class Media:
     length_mm: int | None = None
     # The smallest QR module that stays readable at this printer's resolution.
     min_module_dots: int | None = None
+    # Optional human-readable name for media that isn't described by the generic tape label.
+    name: str | None = None
 
     @property
     def offset(self) -> int:
@@ -101,7 +103,7 @@ MEDIA = {
     "tze-9-360": Media("tze", 9, 360, tape_dots=128, print_dots=106, layouts=NARROW_LAYOUTS),
     "niimbot-d110-12-203": Media(
         "niimbot", 12, 203, tape_dots=96, print_dots=96, layouts=NARROW_LAYOUTS,
-        length_mm=40, min_module_dots=2
+        length_mm=40, min_module_dots=2, name="Niimbot 12 mm × 40 mm (203 dpi)"
     ),
 }
 DEFAULT_MEDIA = "tze-36-360"
