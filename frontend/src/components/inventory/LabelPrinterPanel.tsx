@@ -142,7 +142,9 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 					{t("manageCodes.labelMedia")}
 					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => onSettingsChange({ ...settings, mediaId: event.target.value })}>
 						{labelOptions.media.map((media) => (
-							<option key={media.id} value={media.id}>{t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })}</option>
+							<option key={media.id} value={media.id}>
+								{media.name ?? t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })}
+							</option>
 						))}
 					</select>
 				</label>

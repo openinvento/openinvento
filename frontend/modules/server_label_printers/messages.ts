@@ -17,7 +17,8 @@ export function problemText(t: TFunction, problem: PrintProblem) {
 /** The name of a label size as the code page shows it, or its ID if the page doesn't know it. */
 export function mediaName(t: TFunction, options: LabelOptions | null, id: string) {
   const media = options?.media.find((item) => item.id === id)
-  return media ? t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi }) : id
+  if (!media) return id
+  return media.name ?? t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })
 }
 
 /** Why a printer couldn't be saved: the server names the field and, for some, the reason. */
