@@ -48,6 +48,12 @@ NARROW_LEAD_MM = 1.0
 # The entry's name: at most two lines of this length, with capitals at most this high.
 MAX_NAME_LINE_MM = 60.0
 MAX_NAME_CAP_MM = 4.0
+# A label with a fixed length can't grow with the name. The name gets smaller there instead, but
+# its capitals stay at least this high, so it can still be read.
+MIN_NAME_CAP_MM = 2.0
+# A name that is cut off needs room for this many characters in a line. With less it is left off:
+# one or two letters and an ellipsis don't tell which entry it is.
+MIN_NAME_LINE_CHARACTERS = 3
 # Capitals of the identifier in the narrow layout at most this high, so on wider tape it stays
 # about as large as on 36 mm instead of growing with the tape.
 MAX_IDENTIFIER_CAP_MM = 4.0
@@ -374,6 +380,16 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
     )
     width = max(len(line) for line in lines) * ADVANCE * font_size
     length = round(text_x + width + profile.trailing_dots)
+    # A label with a fixed length can't grow with the identifier, so a long one gets smaller text
+    # until it fits. The code keeps its size.
+    while profile.length_dots is not None and length > profile.length_dots:
+        font_size -= 1
+        if font_size < 2:
+            raise LabelError("The identifier doesn't fit on this label.")
+        # Measured: a character advances by whole dots, and in a long line the difference to
+        # ADVANCE adds up to several dots, which would end up in the code's quiet zone.
+        width = max(font(font_size).getlength(line) for line in lines)
+        length = round(text_x + width + profile.trailing_dots)
     image = Image.new("L", (length, profile.print_dots), 255)
     draw = ImageDraw.Draw(image)
     draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
@@ -381,16 +397,18 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
     return image, level
 
 
-def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
+def name_lines(name: str, font_size: int, profile: Media, room: int | None = None) -> list[str]:
     """The name in one or two lines, wrapped so the label gets as short as possible.
 
-    A name longer than two lines of MAX_NAME_LINE_MM ends in an ellipsis.
+    A name longer than two lines of MAX_NAME_LINE_MM ends in an ellipsis. On a label with a fixed
+    length the lines are at most room dots long, if that is less.
     """
     # Compose supported sequences before measuring and wrapping.
     name = normalized_name(name)
     if not name:
         return []
-    characters = max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1)
+    limit = profile.dots(MAX_NAME_LINE_MM) if room is None else min(room, profile.dots(MAX_NAME_LINE_MM))
+    characters = max(floor(limit / (ADVANCE * font_size)), 1)
     for width in range(1, characters + 1):
         lines = wrap_name(name, width, break_long_words=False)
         if len(lines) <= 2 and max(len(line) for line in lines) <= width:
@@ -425,18 +443,26 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
         floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
     )
     if profile.length_dots is not None:
-        while font_size > 1:
+        # The name gets smaller until it fits after the label, but not smaller than MIN_NAME_CAP_MM.
+        smallest = min(font_size, ceil(profile.dots(MIN_NAME_CAP_MM) / CAP_HEIGHT))
+        while True:
             lines = name_lines(name, font_size, profile)
             if not lines:
                 return image
             width = max(len(line) for line in lines) * ADVANCE * font_size
             left = image.width + round(ADVANCE * font_size / 2)
             length = round(left + width + profile.trailing_dots)
-            if length <= profile.length_dots:
+            if length <= profile.length_dots or font_size == smallest:
                 break
             font_size -= 1
-        else:
-            raise LabelError("The name doesn't fit on this label.")
+        if length > profile.length_dots:
+            # Too long even at the smallest size: the name is cut off as on tape, in the room that
+            # is left. Without room for MIN_NAME_LINE_CHARACTERS the label is printed without it.
+            room = profile.length_dots - profile.trailing_dots - left
+            if room < MIN_NAME_LINE_CHARACTERS * ADVANCE * font_size:
+                return image
+            lines = name_lines(name, font_size, profile, room)
+            width = max(len(line) for line in lines) * ADVANCE * font_size
         length = profile.length_dots
     else:
         lines = name_lines(name, font_size, profile)
