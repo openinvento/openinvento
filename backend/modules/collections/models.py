@@ -5,8 +5,10 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
-from inventory.models import validate_file_size, validate_pure_image
+from inventory.models import InventoryEntry, validate_file_size, validate_pure_image
 
 # Entry types a collection can hold.
 COLLECTABLE_TYPES = ("article", "box")
@@ -68,7 +70,11 @@ class Collection(models.Model):
         return None
 
     def visible_items(self):
-        """Its entries that are still in its inventory; an entry moved to another inventory drops out."""
+        """Its entries that are in its inventory.
+
+        Saving an entry in another inventory takes it out of the collection, see
+        leave_collections_of_other_inventories(). The filter covers the rows that get past that.
+        """
         return self.items.filter(entry__inventory_id=self.inventory_id)
 
     def __str__(self):
@@ -101,3 +107,14 @@ class CollectionEntry(models.Model):
 
     def __str__(self):
         return f"{self.entry} in {self.collection}"
+
+
+@receiver(post_save, sender=InventoryEntry)
+def leave_collections_of_other_inventories(sender, instance, created, raw, update_fields, **kwargs):
+    """Takes an entry that moved to another inventory out of the collections of the old one.
+
+    Otherwise it would be back in them, without anybody adding it, once it returns.
+    """
+    if created or raw or (update_fields is not None and "inventory" not in update_fields):
+        return
+    CollectionEntry.objects.filter(entry=instance).exclude(collection__inventory_id=instance.inventory_id).delete()

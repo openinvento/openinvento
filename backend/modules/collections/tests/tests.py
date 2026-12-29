@@ -121,6 +121,26 @@ class CollectionCrudTests(CollectionTestCase):
         self.assertEqual(data["entry_count"], 0)
         self.assertEqual(data["entries"], [])
 
+    def test_entry_moved_away_and_back_stays_out(self):
+        collection = self.make_collection()
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        client = self.as_user(self.owner)
+        entry_url = f"/api/entries/{self.drill.uuid}/"
+        moved = client.patch(entry_url, {"inventory": str(self.other_inventory.uuid), "parent": None}, format="json")
+        self.assertEqual(moved.status_code, 200, moved.data)
+        self.assertFalse(CollectionEntry.objects.filter(entry=self.drill).exists())
+        back = client.patch(entry_url, {"inventory": str(self.inventory.uuid)}, format="json")
+        self.assertEqual(back.status_code, 200, back.data)
+        self.assertEqual(client.get(self.url(collection)).data["entries"], [])
+
+    def test_saving_an_entry_keeps_its_collections(self):
+        collection = self.make_collection()
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        self.drill.name = "Cordless drill"
+        self.drill.save()
+        self.drill.save(update_fields=("name",))
+        self.assertEqual(self.as_user(self.member).get(self.url(collection)).data["entry_count"], 1)
+
     def test_entry_filter_marks_collections_with_the_entry(self):
         with_drill = self.make_collection(name="A")
         self.make_collection(name="B")
