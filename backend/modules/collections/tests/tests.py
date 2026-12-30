@@ -316,6 +316,20 @@ class CollectionCoverTests(CollectionTestCase):
         self.assertIsNone(response.data["cover"])
         self.assertEqual(client.get(self.url(collection, "cover/")).status_code, 404)
 
+    def test_address_changes_with_the_cover_only(self):
+        collection = self.make_collection()
+        client = self.as_user(self.owner)
+        addresses = []
+        # At the same moment, so the time says nothing about which cover it is.
+        with mock.patch("django.utils.timezone.now", return_value=collection.updated_at):
+            for _ in range(2):
+                response = client.put(self.url(collection, "cover/"), {"cover": png_file()}, format="multipart")
+                addresses.append(response.data["cover"])
+        self.assertNotEqual(*addresses)
+        self.assertEqual(client.get(addresses[1]).status_code, 200)
+        renamed = client.patch(self.url(collection), {"name": "Hand tools"}, format="json")
+        self.assertEqual(renamed.data["cover"], addresses[1])
+
     def test_head_request_leaves_the_cover(self):
         collection = self.make_collection()
         client = self.as_user(self.member)
