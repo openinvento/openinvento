@@ -158,9 +158,13 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         if args.get("entry_type"):
             results = results.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
+        results = results.prefetch_related("field_values__field")
         return InventoryEntrySerializer(results[:limit], many=True, context=context).data
     if name == "list_contents":
-        location = find_entry(str(args.get("identifier", "")))
+        location = _find_entry(
+            entries.prefetch_related("field_values__field"),
+            str(args.get("identifier", "")),
+        )
         if location.type not in ("area", "shelf", "box"):
             raise ValueError("Contents can only be listed for an area, shelf, or box.")
         limit = max(1, min(int(args.get("limit", 50)), 100))
@@ -170,7 +174,9 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         while frontier:
             remaining = limit - len(descendants)
             children = list(
-                entries.filter(parent_id__in=frontier).order_by("name")[:remaining + 1]
+                entries.filter(parent_id__in=frontier)
+                .order_by("name")
+                .prefetch_related("field_values__field")[:remaining + 1]
             )
             if len(children) > remaining:
                 descendants.extend(children[:remaining])
