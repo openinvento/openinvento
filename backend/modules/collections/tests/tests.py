@@ -492,6 +492,17 @@ class CollectionStaleSaveTests(CollectionTestCase):
         self.assert_still_passed_on(collection)
         self.assertEqual(collection.name, "Hand tools")
 
+    def test_sending_the_loaded_mode_keeps_a_change_of_mode_made_meanwhile(self):
+        collection = self.make_collection()
+        with self.after_loading(lambda: Collection.objects.filter(pk=collection.pk).update(edit_mode=EditMode.OWNER)):
+            response = self.as_user(self.member).patch(
+                self.url(collection), {"name": "Hand tools", "edit_mode": EditMode.SHARED}, format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["edit_mode"], EditMode.OWNER)
+        collection.refresh_from_db()
+        self.assertEqual((collection.name, collection.edit_mode), ("Hand tools", EditMode.OWNER))
+
     def test_cover_upload_keeps_a_change_of_owner_made_meanwhile(self):
         collection = self.make_collection()
         with self.passed_on_after_loading(collection):

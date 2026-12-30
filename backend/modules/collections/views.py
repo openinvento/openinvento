@@ -118,9 +118,12 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             collection, data=request.data, partial=kwargs.get("partial", False), context=self.get_serializer_context(),
         )
         serializer.is_valid(raise_exception=True)
-        new_mode = serializer.validated_data.get("edit_mode", collection.edit_mode)
-        if new_mode != collection.edit_mode:
-            self.check_is_owner(collection)
+        if "edit_mode" in serializer.validated_data:
+            if serializer.validated_data["edit_mode"] == collection.edit_mode:
+                # Not written: it would undo a change the owner made since the collection was loaded.
+                del serializer.validated_data["edit_mode"]
+            else:
+                self.check_is_owner(collection)
         serializer.save()
         return self.respond_with(collection)
 
