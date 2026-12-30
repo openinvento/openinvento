@@ -14,11 +14,11 @@
     "license:check": "node scripts/check-licenses.js",
     "license:generate": "node scripts/generate-license-file.js"
   },
-  "packageManager": "pnpm@12.5.0",
+  "packageManager": "pnpm@12.5.1",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "^12.5.0",
+      "version": "^12.5.1",
       "onFail": "error"
     }
   },
