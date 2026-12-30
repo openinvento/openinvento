@@ -27,22 +27,29 @@ def collection_permissions(collection, user):
     }
 
 
+def save_fields(collection, *fields):
+    """Writes the fields and updated_at.
+
+    A collection that was deleted since it was loaded stays deleted, and the answer is 404.
+    """
+    try:
+        # In a transaction of its own, so that one around it can go on after the 404.
+        with transaction.atomic():
+            collection.save(update_fields=(*fields, "updated_at"))
+    except Collection.NotUpdated:
+        raise NotFound from None
+
+
 class ChangedFieldsMixin:
     """Writes only the fields of the request.
 
-    A change made after the request loaded the collection, such as passing it on, stays. A collection
-    that was deleted in the meantime stays deleted, and the answer is 404.
+    A change made after the request loaded the collection, such as passing it on, stays.
     """
 
     def update(self, instance, validated_data):
         for field, value in validated_data.items():
             setattr(instance, field, value)
-        try:
-            # In a transaction of its own, so that one around it can go on after the 404.
-            with transaction.atomic():
-                instance.save(update_fields=(*validated_data, "updated_at"))
-        except Collection.NotUpdated:
-            raise NotFound from None
+        save_fields(instance, *validated_data)
         return instance
 
 

@@ -1,11 +1,13 @@
 import uuid
 
+from django.db import transaction
 from django.db.models import Count, Exists, F, OuterRef, Q
 from django.http import FileResponse, Http404
 from django.utils import timezone
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.generics import get_object_or_404
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
@@ -22,6 +24,7 @@ from .serializers import (
     CollectionSerializer,
     CoverSerializer,
     collection_permissions,
+    save_fields,
 )
 
 
@@ -99,7 +102,7 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             raise api_error(ApiError.COLLECTION_OWNER_ONLY)
 
     def respond_with(self, collection, status_code=status.HTTP_200_OK):
-        collection = self.get_queryset().get(pk=collection.pk)
+        collection = get_object_or_404(self.get_queryset(), pk=collection.pk)
         return Response(CollectionDetailSerializer(collection, context=self.get_serializer_context()).data, status=status_code)
 
     def create(self, request, *args, **kwargs):
@@ -144,11 +147,13 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
                 raise api_error(ApiError.COLLECTION_ENTRY_WRONG_INVENTORY)
             if entry.type not in COLLECTABLE_TYPES:
                 raise api_error(ApiError.COLLECTION_ENTRY_TYPE)
-        CollectionEntry.objects.bulk_create(
-            [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
-            ignore_conflicts=True,
-        )
-        collection.save(update_fields=("updated_at",))
+        with transaction.atomic():
+            # First, because rows for a collection that was deleted in the meantime would be an error.
+            save_fields(collection)
+            CollectionEntry.objects.bulk_create(
+                [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
+                ignore_conflicts=True,
+            )
         return self.respond_with(collection)
 
     @action(detail=True, methods=("delete",), url_path=r"entries/(?P<entry_uuid>[^/.]+)")
@@ -158,7 +163,7 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         deleted, _ = collection.items.filter(entry_id=parse_uuid(entry_uuid, "entry")).delete()
         if not deleted:
             raise NotFound()
-        collection.save(update_fields=("updated_at",))
+        save_fields(collection)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=("post",))
@@ -172,7 +177,7 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         if new_owner is None:
             raise api_error(ApiError.COLLECTION_OWNER_NOT_MEMBER)
         collection.owner = new_owner
-        collection.save(update_fields=("owner", "updated_at"))
+        save_fields(collection, "owner")
         return self.respond_with(collection)
 
     @action(detail=True, methods=("post",), url_path="take-over")
@@ -208,7 +213,7 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             serializer.save()
         else:
             collection.cover = None
-            collection.save(update_fields=("cover", "updated_at"))
+            save_fields(collection, "cover")
         if old_cover and old_cover != collection.cover.name:
             collection.cover.storage.delete(old_cover)
         return self.respond_with(collection)

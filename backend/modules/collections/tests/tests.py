@@ -5,6 +5,7 @@ import tempfile
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.models.signals import post_save, pre_save
 from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APIClient
@@ -514,6 +515,48 @@ class CollectionStaleSaveTests(CollectionTestCase):
                                                     format="multipart")
         self.assertEqual(response.status_code, 404, response.data)
         self.assertEqual([name for _, _, names in os.walk(self.media) for name in names], [])
+
+    def test_writes_to_a_collection_deleted_meanwhile_are_404(self):
+        client = self.as_user(self.owner)
+        requests = {
+            "cover": lambda url: client.delete(url("cover/")),
+            "add": lambda url: client.post(url("entries/"), {"entries": [str(self.box.pk)]}, format="json"),
+            "remove": lambda url: client.delete(url(f"entries/{self.drill.pk}/")),
+            "transfer": lambda url: client.post(url("transfer/"), {"owner": str(self.member.uuid)}, format="json"),
+        }
+        for name, send in requests.items():
+            with self.subTest(name):
+                collection = self.make_collection()
+                collection.entries.set([self.drill])
+                client.put(self.url(collection, "cover/"), {"cover": png_file()}, format="multipart")
+                with self.deleted_after_loading(collection):
+                    response = send(lambda suffix, collection=collection: self.url(collection, suffix))
+                self.assertEqual(response.status_code, 404, response.data)
+        self.assertFalse(CollectionEntry.objects.exists())
+
+    def test_collection_deleted_while_an_entry_is_removed_is_404(self):
+        collection = self.make_collection()
+        collection.entries.set([self.drill])
+
+        def delete(sender, instance, **kwargs):
+            Collection.objects.filter(pk=instance.pk).delete()
+
+        # Between the removal of the entry and the write to the collection.
+        pre_save.connect(delete, sender=Collection)
+        self.addCleanup(pre_save.disconnect, delete, sender=Collection)
+        response = self.as_user(self.owner).delete(self.url(collection, f"entries/{self.drill.pk}/"))
+        self.assertEqual(response.status_code, 404, response.data)
+
+    def test_collection_deleted_before_the_answer_is_404(self):
+        collection = self.make_collection()
+
+        def delete(sender, instance, **kwargs):
+            Collection.objects.filter(pk=instance.pk).delete()
+
+        post_save.connect(delete, sender=Collection)
+        self.addCleanup(post_save.disconnect, delete, sender=Collection)
+        response = self.as_user(self.owner).patch(self.url(collection), {"name": "Hand tools"}, format="json")
+        self.assertEqual(response.status_code, 404, response.data)
 
     def test_edit_moves_updated_at(self):
         collection = self.make_collection()
