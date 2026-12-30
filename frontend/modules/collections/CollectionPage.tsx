@@ -183,8 +183,12 @@ function CollectionView({ uuid }: { uuid: string }) {
   function openEntry(event: MouseEvent<HTMLAnchorElement>) {
     if (getSelectedInventoryUuid() === current.inventory) return
     setSelectedInventory(current.inventory)
-    // A click that opens a new tab or window loads the page there.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    // A click that opens a new tab or window loads the page there. The selection counts for this one
+    // too, so the areas in its sidebar have to be loaded again.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+      return
+    }
     // The mounted layout only loads the selected inventory on load, like the inventory switcher.
     event.preventDefault()
     window.location.assign(event.currentTarget.href)
