@@ -698,6 +698,10 @@
     "publicpage": {
       "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können.",
       "name": "Öffentliche Seite"
+    },
+    "server_label_printers": {
+      "description": "Druckt Etiketten von jedem Gerät aus: Der Server sendet jedes Etikett als Bild an eine Webhook-Adresse, die ein Instanz-Administrator einrichtet, zum Beispiel an eine Home-Assistant-Automation oder ein Skript neben dem Drucker.",
+      "name": "Etikettendrucker am Server"
     }
   },
   "navActions": {
@@ -841,6 +845,59 @@
     "searchDescription": "Inventar durchsuchen",
     "searchTitle": "Suche",
     "submit": "Suche"
+  },
+  "serverLabelPrinters": {
+    "add": "Drucker hinzufügen",
+    "adminOnly": "Nur Instanz-Administratoren können Drucker einrichten. Drucken kann jedes Mitglied des Inventars, auf der Seite „QR-Codes und Barcodes“.",
+    "cancel": "Abbrechen",
+    "change": "Drucker ändern",
+    "delete": "{{name}} löschen",
+    "deleteConfirm": "Den Drucker {{name}} löschen?",
+    "description": "Drucker, an die der Server Etiketten sendet",
+    "edit": "{{name}} ändern",
+    "explanation": "Der Server sendet jedes Etikett als JSON-Anfrage an die Webhook-Adresse des Druckers. Sie enthält das Etikett als PNG-Bild (eine Data-URI, ein Pixel je Druckpunkt), sodass eine Home-Assistant-Automation oder ein Skript neben dem Drucker es unverändert drucken kann.",
+    "loadError": "Die Drucker konnten nicht geladen werden.",
+    "media": "Etikettengröße im Drucker",
+    "mediaHint": "Etiketten für diesen Drucker bekommen immer diese Größe, egal was auf der Seite „QR-Codes und Barcodes“ gewählt ist.",
+    "name": "Name",
+    "nameInvalid": "Gib einen Namen mit höchstens 100 Zeichen ein.",
+    "nameTaken": "Ein anderer Drucker dieses Inventars heißt schon so.",
+    "noPrinters": "Für dieses Inventar ist kein Drucker eingerichtet.",
+    "printError": "Die Etiketten konnten nicht gedruckt werden.",
+    "printOn": "Auf {{printer}} drucken",
+    "printer": "Drucker",
+    "problems": {
+      "address_refused": "An diese Adresse sendet der Server nicht.",
+      "https_required": "Eine Adresse außerhalb des lokalen Netzes braucht https://.",
+      "invalid_answer": "Die Antwort des Empfängers war nicht zu verstehen.",
+      "invalid_url": "Die Webhook-Adresse ist nicht gültig.",
+      "redirect": "Der Empfänger hat mit einer Weiterleitung geantwortet (HTTP {{status}}), der nie gefolgt wird. Gib die endgültige Adresse ein.",
+      "status": "Der Empfänger hat mit einem Fehler geantwortet (HTTP {{status}}).",
+      "timeout": "Der Empfänger hat nicht rechtzeitig geantwortet.",
+      "tls": "Das Zertifikat des Empfängers konnte nicht geprüft werden.",
+      "unknown": "Das Etikett konnte nicht gesendet werden.",
+      "unknown_host": "Der Server findet den Empfänger unter diesem Namen nicht.",
+      "unreachable": "Der Empfänger ist nicht erreichbar."
+    },
+    "removeSecret": "Geheimnis entfernen",
+    "save": "Speichern",
+    "saveError": "Der Drucker konnte nicht gespeichert werden.",
+    "secret": "Geheimnis (optional)",
+    "secretHint": "Mit einem Geheimnis trägt jede Anfrage den Header X-OpenInvento-Signature: sha256= und den HMAC-SHA256 des Inhalts. Ein Skript kann damit prüfen, woher ein Etikett kommt.",
+    "secretKept": "Ein Geheimnis ist gesetzt. Leer lassen, um es zu behalten.",
+    "sendRemaining": "Die übrigen Etiketten senden ({{remaining}})",
+    "sent": "An {{printer}} gesendete Etiketten: {{sent}}. Ob sie gedruckt wurden, zeigt nur der Drucker.",
+    "sentSome": "An {{printer}} gesendete Etiketten: {{sent}} von {{total}}.",
+    "sizeDiffers": "In {{printer}} liegt eine andere Etikettengröße: {{size}}.",
+    "test": "Testetikett senden",
+    "testFailed": "Das Testetikett wurde nicht gesendet.",
+    "testSent": "Der Empfänger hat das Testetikett angenommen. Sieh am Drucker nach, ob es herausgekommen ist.",
+    "title": "Etikettendrucker",
+    "tooMany": "Dieses Inventar hat schon so viele Drucker, wie es haben kann.",
+    "url": "Webhook-Adresse",
+    "urlHint": "http:// nur im lokalen Netz, sonst https://. Mitglieder sehen diese Adresse nie.",
+    "urlUnreadable": "Die Adresse ist nicht mehr lesbar. Gib sie neu ein.",
+    "useSize": "Etikettengröße des Druckers übernehmen"
   },
   "settings": {
     "UISettings": "UI Einstellungen",

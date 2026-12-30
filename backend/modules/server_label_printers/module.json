@@ -1,0 +1,8 @@
+{
+  "name": "Server-side label printers",
+  "description": "Prints labels from every device: the server sends each label as an image to a webhook address that an instance administrator sets up, for example a Home Assistant automation or a script next to the printer.",
+  "uses": [
+    "print-actions",
+    "setting-page"
+  ]
+}

@@ -343,7 +343,7 @@ export default function InventorySettingsPage() {
             </section>}
 
             {section === "tags" && (
-              <section className="grid max-w-2xl gap-5">
+              <section className="grid gap-5">
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
                   <Input
                     value={tagName}

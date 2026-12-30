@@ -698,6 +698,10 @@
     "publicpage": {
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
       "name": "Public page"
+    },
+    "server_label_printers": {
+      "description": "Prints labels from every device: the server sends each label as an image to a webhook address that an instance administrator sets up, for example a Home Assistant automation or a script next to the printer.",
+      "name": "Server-side label printers"
     }
   },
   "navActions": {
@@ -841,6 +845,59 @@
     "searchDescription": "Search your inventory",
     "searchTitle": "Search",
     "submit": "Search"
+  },
+  "serverLabelPrinters": {
+    "add": "Add printer",
+    "adminOnly": "Only instance administrators can set up printers. Every member of the inventory can print on them from the QR & barcodes page.",
+    "cancel": "Cancel",
+    "change": "Change printer",
+    "delete": "Delete {{name}}",
+    "deleteConfirm": "Delete the printer {{name}}?",
+    "description": "Printers the server sends labels to",
+    "edit": "Change {{name}}",
+    "explanation": "The server sends each label to the printer's webhook address as a JSON request. It holds the label as a PNG image (a data URI, one pixel for each dot of the printer), so a Home Assistant automation or a script next to the printer can print it as it is.",
+    "loadError": "Could not load the printers.",
+    "media": "Label size in the printer",
+    "mediaHint": "Labels for this printer always get this size, whatever is chosen on the QR & barcodes page.",
+    "name": "Name",
+    "nameInvalid": "Enter a name of up to 100 characters.",
+    "nameTaken": "Another printer of this inventory has this name.",
+    "noPrinters": "No printer is set up for this inventory.",
+    "printError": "Could not print the labels.",
+    "printOn": "Print on {{printer}}",
+    "printer": "Printer",
+    "problems": {
+      "address_refused": "The server doesn't send to this address.",
+      "https_required": "An address outside the local network needs https://.",
+      "invalid_answer": "The receiver's answer was not understood.",
+      "invalid_url": "The webhook address isn't valid.",
+      "redirect": "The receiver answered with a redirect (HTTP {{status}}), which is never followed. Enter the final address.",
+      "status": "The receiver answered with an error (HTTP {{status}}).",
+      "timeout": "The receiver didn't answer in time.",
+      "tls": "The receiver's certificate could not be verified.",
+      "unknown": "The label could not be sent.",
+      "unknown_host": "The server can't find the receiver under this name.",
+      "unreachable": "The receiver can't be reached."
+    },
+    "removeSecret": "Remove secret",
+    "save": "Save",
+    "saveError": "Could not save the printer.",
+    "secret": "Secret (optional)",
+    "secretHint": "With a secret, each request has the header X-OpenInvento-Signature: sha256= and the HMAC-SHA256 of the body. A script can check with it where a label comes from.",
+    "secretKept": "A secret is set. Leave empty to keep it.",
+    "sendRemaining": "Send the remaining labels ({{remaining}})",
+    "sent": "Labels sent to {{printer}}: {{sent}}. Whether they were printed, only the printer shows.",
+    "sentSome": "Labels sent to {{printer}}: {{sent}} of {{total}}.",
+    "sizeDiffers": "{{printer}} has another label size in it: {{size}}.",
+    "test": "Send test label",
+    "testFailed": "The test label was not sent.",
+    "testSent": "The receiver took the test label. Check at the printer that it came out.",
+    "title": "Label printers",
+    "tooMany": "This inventory has as many printers as it can have.",
+    "url": "Webhook address",
+    "urlHint": "http:// only inside the local network, https:// everywhere else. Members never see this address.",
+    "urlUnreadable": "The address can't be read any more. Enter it again.",
+    "useSize": "Use the printer's label size"
   },
   "settings": {
     "UISettings": "UI Settings",

@@ -650,6 +650,10 @@
     "publicpage": {
       "name": "Página pública",
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
+    },
+    "server_label_printers": {
+      "description": "Imprime etiquetas desde cualquier dispositivo: el servidor envía cada etiqueta como imagen a una dirección de webhook que configura un administrador de la instancia, por ejemplo una automatización de Home Assistant o un script junto a la impresora.",
+      "name": "Impresoras de etiquetas en el servidor"
     }
   },
   "navActions": {
@@ -773,6 +777,59 @@
     "searchDescription": "Buscar tu inventario",
     "searchTitle": "Buscar",
     "submit": "Buscar"
+  },
+  "serverLabelPrinters": {
+    "add": "Añadir impresora",
+    "adminOnly": "Solo los administradores de la instancia pueden configurar impresoras. Cualquier miembro del inventario puede imprimir en ellas desde la página «Códigos QR y códigos de barras».",
+    "cancel": "Cancelar",
+    "change": "Cambiar impresora",
+    "delete": "Eliminar {{name}}",
+    "deleteConfirm": "¿Eliminar la impresora {{name}}?",
+    "description": "Impresoras a las que el servidor envía etiquetas",
+    "edit": "Cambiar {{name}}",
+    "explanation": "El servidor envía cada etiqueta a la dirección de webhook de la impresora como una petición JSON. Contiene la etiqueta como imagen PNG (un URI de datos, un píxel por cada punto de la impresora), así que una automatización de Home Assistant o un script junto a la impresora puede imprimirla tal cual.",
+    "loadError": "No se pudieron cargar las impresoras.",
+    "media": "Tamaño de etiqueta en la impresora",
+    "mediaHint": "Las etiquetas para esta impresora siempre tienen este tamaño, sea cual sea el elegido en la página «Códigos QR y códigos de barras».",
+    "name": "Nombre",
+    "nameInvalid": "Introduce un nombre de hasta 100 caracteres.",
+    "nameTaken": "Otra impresora de este inventario ya tiene este nombre.",
+    "noPrinters": "No hay ninguna impresora configurada para este inventario.",
+    "printError": "No se pudieron imprimir las etiquetas.",
+    "printOn": "Imprimir en {{printer}}",
+    "printer": "Impresora",
+    "problems": {
+      "address_refused": "El servidor no envía a esta dirección.",
+      "https_required": "Una dirección fuera de la red local necesita https://.",
+      "invalid_answer": "No se entendió la respuesta del receptor.",
+      "invalid_url": "La dirección de webhook no es válida.",
+      "redirect": "El receptor respondió con una redirección (HTTP {{status}}), que nunca se sigue. Introduce la dirección final.",
+      "status": "El receptor respondió con un error (HTTP {{status}}).",
+      "timeout": "El receptor no respondió a tiempo.",
+      "tls": "No se pudo verificar el certificado del receptor.",
+      "unknown": "No se pudo enviar la etiqueta.",
+      "unknown_host": "El servidor no encuentra el receptor con este nombre.",
+      "unreachable": "No se puede acceder al receptor."
+    },
+    "removeSecret": "Quitar el secreto",
+    "save": "Guardar",
+    "saveError": "No se pudo guardar la impresora.",
+    "secret": "Secreto (opcional)",
+    "secretHint": "Con un secreto, cada petición lleva la cabecera X-OpenInvento-Signature: sha256= y el HMAC-SHA256 del contenido. Un script puede comprobar con ella de dónde viene una etiqueta.",
+    "secretKept": "Hay un secreto guardado. Déjalo vacío para conservarlo.",
+    "sendRemaining": "Enviar las etiquetas restantes ({{remaining}})",
+    "sent": "Etiquetas enviadas a {{printer}}: {{sent}}. Si se imprimieron, solo lo muestra la impresora.",
+    "sentSome": "Etiquetas enviadas a {{printer}}: {{sent}} de {{total}}.",
+    "sizeDiffers": "{{printer}} tiene otro tamaño de etiqueta: {{size}}.",
+    "test": "Enviar etiqueta de prueba",
+    "testFailed": "No se envió la etiqueta de prueba.",
+    "testSent": "El receptor aceptó la etiqueta de prueba. Comprueba en la impresora que ha salido.",
+    "title": "Impresoras de etiquetas",
+    "tooMany": "Este inventario ya tiene todas las impresoras que puede tener.",
+    "url": "Dirección de webhook",
+    "urlHint": "http:// solo dentro de la red local, https:// en cualquier otro caso. Los miembros nunca ven esta dirección.",
+    "urlUnreadable": "La dirección ya no se puede leer. Introdúcela de nuevo.",
+    "useSize": "Usar el tamaño de etiqueta de la impresora"
   },
   "settings": {
     "UISettings": "Configuración de la interfaz de usuario",

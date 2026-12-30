@@ -149,7 +149,7 @@ export type UnprintableName = { uuid: string; name: string; characters: string }
 // Labels for label printers as PNG in printer dots; several entries come back as a ZIP of PNGs.
 export type LabelLayout = "large" | "compact" | "narrow"
 // A tape the server can render labels for, with the layouts that fit on it (the first is the default).
-export type LabelMedia = { id: string; system: string; width_mm: number; dpi: number; layouts: LabelLayout[] }
+export type LabelMedia = { id: string; system: string; width_mm: number; dpi: number; length_mm?: number; name?: string; layouts: LabelLayout[] }
 export type LabelOptions = { default_media: string; max_labels: number; media: LabelMedia[] }
 export type CodeLabelOptions = {
   uuids: string[]
