@@ -372,12 +372,19 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
     size = len(matrix) * dots
     left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
     text_x = left + size + QUIET_ZONE * dots
-    lines = identifier_lines(identifier, content.label_code)
+    # Fixed-length labels have a known amount of room along the feed. Keep the identifier on
+    # one line and size it to use that room; continuous tape instead uses two lines to stay short.
+    lines = [identifier] if profile.length_dots is not None else identifier_lines(identifier, content.label_code)
     # The size of two lines of capitals with the tail of Q, the same for every identifier.
-    font_size = min(
+    max_font_size = min(
         floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
         floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
     )
+    if profile.length_dots is None:
+        font_size = max_font_size
+    else:
+        available = profile.length_dots - text_x - profile.trailing_dots
+        font_size = min(max_font_size, floor(available / (len(identifier) * ADVANCE)))
     width = max(len(line) for line in lines) * ADVANCE * font_size
     length = round(text_x + width + profile.trailing_dots)
     # A label with a fixed length can't grow with the identifier, so a long one gets smaller text
