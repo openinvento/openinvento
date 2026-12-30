@@ -15,6 +15,7 @@ import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/bar
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
 import { ArticleImageGallery } from "@/components/inventory/article-image-gallery"
 import { inventoryApi, type Area, type Article, type ArticleAttachment, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
@@ -160,11 +161,11 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         ),
         ...articleFields.flatMap((field) => {
           const previous = article.field_values.find((fieldValue) => fieldValue.field === field.uuid)
-          const valueControl = formElement.elements.namedItem(`custom_${field.key}`)
-          const notifyControl = formElement.elements.namedItem(`notify_date_${field.key}`)
+          const valueControl = formElement.elements.namedItem(fieldInputName(field))
+          const notifyControl = formElement.elements.namedItem(reminderInputName(field))
           if (!valueControl && !previous) return []
 
-          const rawValue = form.get(`custom_${field.key}`)?.toString()
+          const rawValue = form.get(fieldInputName(field))?.toString()
           const value = !valueControl
             ? previous?.value ?? null
             : field.field_type === "boolean"
@@ -175,7 +176,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           const notifyOnDate = field.field_type !== "date"
             ? false
             : notifyControl
-              ? form.get(`notify_date_${field.key}`) === "true"
+              ? form.get(reminderInputName(field)) === "true"
               : previous?.notify_on_date ?? false
 
           return [{ field: field.uuid, key: field.key, value, notify_on_date: notifyOnDate }]

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import type { ArticleFieldValue, CategoryField } from "@/utils/api/inventory"
+import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getFieldLabel } from "@/utils/i18n-labels"
 
 type CategoryFieldsProps = {
@@ -55,7 +56,7 @@ function CategoryFieldInput({
   className?: string
 }) {
   const { t } = useTranslation()
-  const inputName = `custom_${field.key}`
+  const inputName = fieldInputName(field)
   const currentValue = value?.value?.toString() ?? ""
 
   return (
@@ -95,7 +96,7 @@ function CategoryFieldInput({
           <span className="flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-normal whitespace-nowrap">
             <span>{t("categoriesAndFields.dateNotifications")}</span>
             <Switch
-              name={`notify_date_${field.key}`}
+              name={reminderInputName(field)}
               value="true"
               defaultChecked={value?.notify_on_date ?? false}
               aria-label={t("categoriesAndFields.dateNotifications")}
