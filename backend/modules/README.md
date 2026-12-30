@@ -31,7 +31,8 @@ without running the module's code:
   translations from its locale files, `modules.<module-name>.name` and
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
-  `entry-details` slot), `page` (its own page with a sidebar entry),
+  `entry-details` slot), `entry-actions` (buttons in the action bar of an
+  entry), `page` (its own page with a sidebar entry),
   `setting-page` (a per-inventory settings page), `print-actions` (ways to
   print labels, in the `print-actions` slot), and `public-page` (pages or
   API endpoints for people who aren't signed in). The
@@ -44,7 +45,8 @@ and the problem.
 
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
 manifest lists the slot's value (`entry-card` for `entry-details`,
-`print-actions` for `print-actions`). And a
+`print-actions` for `print-actions`), and the action bar does the same with
+`entry-actions`. And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -123,6 +125,34 @@ except LabelError as error:
 of `inventory.views.SelectedEntriesMixin` does, for a view that is an
 `InventoryScopedAPIView`. An image is black and white, with one pixel for
 each dot of the printer.
+
+The dialog behind "Print label" in the action bar of an entry shows the same
+slot, with that one entry.
+
+A module can put buttons into the action bar on the article, box and area
+pages, next to the QR code and the label. The module lists `entry-actions` and
+registers each button in its `index.ts`:
+
+```ts
+import { HandHelpingIcon } from "lucide-react"
+import { registerEntryAction } from "@/slots/slot-manager"
+import LendDialog from "./LendDialog"
+
+registerEntryAction({
+  module: "<module-name>",
+  name: "lend",
+  labelKey: "<module-name>.lend",
+  icon: HandHelpingIcon,
+  entryTypes: ["article", "box"],  // all three pages if left out
+  component: LendDialog,
+})
+```
+
+The bar shows only the icon, with the translated label as its tooltip. On a
+phone or tablet, the "…" button at the end of the bar lists every action by
+its label, also those without room in the bar. A click renders the component,
+usually a dialog, until it calls `onClose()`. It also gets the `entryUuid`,
+the `entryType` and the `inventoryUuid`.
 
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,

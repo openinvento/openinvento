@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
+import { EntryActionBar, EntryListHeader } from "@/components/inventory/entry-action-bar"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
@@ -22,6 +23,7 @@ import {
 } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getBoxSummary } from "@/utils/boxes"
+import { removeFavorite } from "@/utils/favorites"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -66,6 +68,8 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
   const [articles, setArticles] = useState<Article[]>([])
   const [modal, setModal] = useState<{ kind: CreateKind; item?: Shelf | Box } | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
+  // What of the area itself the dialog changes
+  const [editedField, setEditedField] = useState<"name" | "identifier" | null>(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({})
@@ -167,6 +171,38 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     }
   }
 
+  async function updateArea(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!area || !editedField) return
+    const value = new FormData(event.currentTarget).get(editedField)?.toString().trim()
+    if (!value) return
+    setSaving(true)
+    setError("")
+    try {
+      await inventoryApi.update<Area>("areas", area.uuid, { [editedField]: value })
+      setEditedField(null)
+      // Loads this page again, and the sidebar with the names of the areas.
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t(editedField === "name" ? "navActions.errors.rename" : "navActions.errors.identifier"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeArea() {
+    if (!area || !window.confirm(t("navActions.confirmDelete", { name: area.name }))) return
+    setError("")
+    try {
+      await inventoryApi.remove("areas", area.uuid)
+      removeFavorite(`area:${area.uuid}`)
+      await navigate("/app/areas", { replace: true })
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("navActions.errors.delete"))
+    }
+  }
+
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
   }
@@ -180,25 +216,31 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     {error && <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     {area && 
     
-    <><div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      {/* Area header and creation actions */}
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{area.name}</h1>
-        <p className="mt-2 text-muted-foreground">{[
-          t("areas.detail.summaryArticles", { count: articles.length }),
-          t("areas.detail.summaryBoxes", { count: boxes.length }),
-          t("areas.detail.summaryShelves", { count: shelves.length }),
-        ].join(" · ")}</p>
-      </div>
-    
-      <div className="flex flex-wrap items-center gap-2">
-      <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-      <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
-      
-      <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
-      <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
-      </div>
-    </div>
+    <><EntryListHeader
+      actions={
+        <EntryActionBar
+          entry={area}
+          edit={{ label: t("navActions.rename"), onSelect: () => { setError(""); setEditedField("name") } }}
+          onEditIdentifier={() => { setError(""); setEditedField("identifier") }}
+          onDelete={() => void removeArea()}
+        />
+      }
+      view={<>
+        <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+        <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
+      </>}
+      create={<>
+        <Button variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
+        <Button variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
+      </>}
+    >
+      <h1 className="text-3xl font-semibold tracking-tight">{area.name}</h1>
+      <p className="mt-2 text-muted-foreground">{[
+        t("areas.detail.summaryArticles", { count: articles.length }),
+        t("areas.detail.summaryBoxes", { count: boxes.length }),
+        t("areas.detail.summaryShelves", { count: shelves.length }),
+      ].join(" · ")}</p>
+    </EntryListHeader>
 
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
@@ -359,10 +401,27 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
 
     </InventoryModal>
 
+    <InventoryModal
+      title={t(editedField === "identifier" ? "navActions.identifierTitle" : "navActions.renameTitle", { kind: t("navActions.area") })}
+      open={editedField !== null}
+      submitting={saving}
+      onClose={() => setEditedField(null)}
+      onSubmit={updateArea}
+    >
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {editedField && (
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t(`navActions.${editedField}`)}
+          <input autoFocus name={editedField} maxLength={editedField === "identifier" ? 30 : undefined} defaultValue={area?.[editedField]} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
+        </label>
+      )}
+      {editedField === "identifier" && <p className="text-xs text-muted-foreground">{t("manageCodes.identifierPrintedHint")}</p>}
+    </InventoryModal>
+
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
-    {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
+    {area && !modal && !editedField && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
 
   </section>)
 }

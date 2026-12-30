@@ -208,7 +208,6 @@
         "value": "Barcode"
       },
       "confirmDelete": "{{name}} löschen?",
-      "delete": "Löschen",
       "errors": {
         "delete": "Artikel konnte nicht gelöscht werden.",
         "load": "Artikel konnte nicht geladen werden.",
@@ -363,7 +362,6 @@
     "backToBox": "Zurück zu {{name}}",
     "confirmDelete": "{{name}} löschen?",
     "editBox": "Kiste bearbeiten",
-    "editIdentifier": "Kennung bearbeiten",
     "editTitle": "Kiste bearbeiten",
     "empty": "In dieser Kiste sind noch keine Artikel eingelagert.",
     "errors": {
@@ -704,10 +702,19 @@
       "name": "Etikettendrucker am Server"
     }
   },
+  "entryActions": {
+    "all": "Alle Aktionen",
+    "printLabel": "Etikett drucken",
+    "printQrCode": "Drucken",
+    "qrCodeAlt": "QR-Code von {{name}}",
+    "qrCodeError": "Der QR-Code konnte nicht geladen werden.",
+    "qrCodeHint": "Derselbe Code wie auf den gedruckten Etiketten.",
+    "showQrCode": "QR-Code anzeigen",
+    "title": "Aktionen"
+  },
   "navActions": {
     "addFavorite": "{{name}} zu den Favoriten hinzufügen",
     "area": "Bereich",
-    "box": "Kiste",
     "confirmDelete": "{{name}} löschen? Der Inhalt kann ebenfalls gelöscht werden.",
     "delete": "Löschen",
     "dismiss": "Ausblenden",
@@ -717,13 +724,10 @@
       "identifier": "Kennung konnte nicht aktualisiert werden.",
       "rename": "Element konnte nicht umbenannt werden."
     },
-    "favorite": "Favorit",
     "identifier": "Kennung",
     "identifierTitle": "Kennung von {{kind}} bearbeiten",
     "lowStock": "Niedriger Bestand: {{name}}",
-    "moreActions": "Weitere Aktionen",
     "name": "Name",
-    "noActions": "Keine Aktionen verfügbar.",
     "noNotifications": "Keine Benachrichtigungen.",
     "notifications": "Benachrichtigungen",
     "removeFavorite": "{{name}} aus den Favoriten entfernen",
@@ -941,8 +945,9 @@
         "updateError": "Die aktivierten Module konnten nicht geändert werden.",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
+          "entry-actions": "Fügt der Aktionsleiste auf den Seiten von Artikeln, Kisten und Bereichen Schaltflächen hinzu.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
-          "print-actions": "Fügt der Codeverwaltung Möglichkeiten zum Drucken von Etiketten hinzu.",
+          "print-actions": "Fügt der Codeverwaltung und dem Etikettendialog eines Eintrags Möglichkeiten zum Drucken von Etiketten hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
         }

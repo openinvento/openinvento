@@ -1,3 +1,4 @@
+import re
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -20,6 +21,7 @@ from ..label_codes import (
 	is_valid_label_code,
 	normalize_label_code,
 )
+from ..labels import qr_matrix
 from ..models import CODE_CHARACTERS, Inventory, InventoryEntry, Label
 
 
@@ -149,6 +151,58 @@ class LabelCodeTestCase(TestCase):
 	def pdf(self, entries=None, **options):
 		uuids = [str(entry.uuid) for entry in (entries or [self.entry])]
 		return self.client.post("/api/codes/pdf/", {"uuids": uuids, **options}, format="json")
+
+
+@override_settings(APP_URL="https://inventory.example", SCAN_BASE_URL="")
+class QrCodeTests(LabelCodeTestCase):
+	def qr_code(self, body):
+		return self.client.post("/api/codes/qr/", body, format="json")
+
+	def matrix(self, svg):
+		"""The modules drawn in the SVG, without the quiet zone."""
+		count = int(re.search(r'viewBox="0 0 (\d+) \1"', svg).group(1)) - 8
+		matrix = [[False] * count for _ in range(count)]
+		for x, y, length in re.findall(r"M(\d+) (\d+)h(\d+)v1h-\3z", svg):
+			for column in range(int(x), int(x) + int(length)):
+				matrix[int(y) - 4][column - 4] = True
+		return matrix
+
+	def test_shows_the_code_of_the_printed_labels(self):
+		response = self.qr_code({"uuid": str(self.entry.uuid)})
+		self.assertEqual(response.status_code, 200, response.content)
+		code = Label.objects.get(entry=self.entry).code
+		self.assertEqual(response.data["code"], format_label_code(code, "4-4"))
+		self.assertEqual(self.matrix(response.data["svg"]), qr_matrix(f"HTTPS://INVENTORY.EXAMPLE/I/{code}", "M"))
+
+	def test_holds_the_bare_code_without_links(self):
+		InstanceSettings.objects.update_or_create(pk=InstanceSettings.get_solo().pk, defaults={"qr_codes_include_url": False})
+		response = self.qr_code({"uuid": str(self.entry.uuid)})
+		self.assertEqual(self.matrix(response.data["svg"]), qr_matrix(Label.objects.get(entry=self.entry).code, "M"))
+
+	def test_keeps_the_label_code_of_the_entry(self):
+		code = get_or_create_label(self.entry).code
+		self.assertEqual(self.qr_code({"uuid": str(self.entry.uuid)}).data["code"], format_label_code(code, "4-4"))
+		self.assertEqual(Label.objects.count(), 1)
+
+	def test_groups_the_code_like_the_inventory(self):
+		entry = InventoryEntry.objects.create(inventory=self.office, type="area", name="Studio")
+		code = self.qr_code({"uuid": str(entry.uuid)}).data["code"]
+		self.assertEqual(code, format_label_code(Label.objects.get(entry=entry).code, "2-2-2-2"))
+
+	def test_rejects_a_request_without_an_entry(self):
+		for body in ({}, {"uuid": ""}, {"uuid": None}, [], ["uuid"], "uuid"):
+			with self.subTest(body=body):
+				self.assertEqual(self.qr_code(body).status_code, 400)
+
+	def test_rejects_entries_of_other_inventories_and_unknown_ones(self):
+		foreign = InventoryEntry.objects.create(inventory=self.foreign, type="area", name="Foreign area")
+		for value in (str(foreign.uuid), "00000000-0000-0000-0000-000000000000", "no-uuid", ["x"], {"a": 1}):
+			with self.subTest(uuid=value):
+				self.assertEqual(self.qr_code({"uuid": value}).data["code"], "inaccessible_items")
+		self.assertFalse(Label.objects.exists())
+
+	def test_needs_a_login(self):
+		self.assertIn(APIClient().post("/api/codes/qr/", {"uuid": str(self.entry.uuid)}, format="json").status_code, (401, 403))
 
 
 @override_settings(APP_URL="https://inventory.example", SCAN_BASE_URL="")

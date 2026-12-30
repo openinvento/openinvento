@@ -158,8 +158,13 @@
   display: none;
 }
 
+/* The height of the cover in the installed app. What sticks to the top edge has to stay below it. */
+html.is-standalone {
+  --standalone-top-cover: calc(env(safe-area-inset-top, 0px) + 10px);
+}
+
 html.is-standalone body {
-  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-top: var(--standalone-top-cover);
 }
 
 html.is-standalone .standalone-top-cover {
@@ -169,7 +174,7 @@ html.is-standalone .standalone-top-cover {
   top: 0;
   right: 0;
   left: 0;
-  height: calc(env(safe-area-inset-top, 0px) + 10px);
+  height: var(--standalone-top-cover);
   background-color: #ffffff;
   pointer-events: none;
 }

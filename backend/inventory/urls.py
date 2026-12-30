@@ -19,6 +19,7 @@ from .views import (
     LabelPrinterView,
     MagicArticleImportView,
     QrCodeSettingsView,
+    QrCodeView,
     SearchView,
     TagViewSet,
 )
@@ -45,5 +46,6 @@ urlpatterns = [
     path("codes/pdf/", CodePdfView.as_view(), name="code-pdf"),
     path("codes/label-printer/", LabelPrinterView.as_view(), name="code-label-printer"),
     path("codes/label-printer/options/", LabelPrinterOptionsView.as_view(), name="code-label-printer-options"),
+    path("codes/qr/", QrCodeView.as_view(), name="code-qr"),
     path("codes/qr-settings/", QrCodeSettingsView.as_view(), name="code-qr-settings"),
 ] + router.urls
