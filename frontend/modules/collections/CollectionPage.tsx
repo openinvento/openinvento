@@ -181,11 +181,12 @@ function CollectionView({ uuid }: { uuid: string }) {
   // Entry pages only load entries of the selected inventory, and this page also opens for a
   // collection of another one. That inventory is then selected before the entry opens.
   function openEntry(event: MouseEvent<HTMLAnchorElement>) {
-    if (getSelectedInventoryUuid() === current.inventory) return
+    // Of the other buttons, only the middle one opens the entry, in a new tab.
+    if (event.button > 1 || getSelectedInventoryUuid() === current.inventory) return
     setSelectedInventory(current.inventory)
     // A click that opens a new tab or window loads the page there. The selection counts for this one
     // too, so the areas in its sidebar have to be loaded again.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    if (event.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       return
     }
@@ -253,7 +254,7 @@ function CollectionView({ uuid }: { uuid: string }) {
             <div className="overflow-hidden rounded-xl border">
               {current.entries.map((entry) => (
                 <div key={entry.uuid} className="flex items-center justify-between gap-4 border-b p-3 last:border-b-0">
-                  <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} onClick={openEntry} className="flex min-w-0 items-center gap-3 hover:text-primary">
+                  <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} onClick={openEntry} onAuxClick={openEntry} className="flex min-w-0 items-center gap-3 hover:text-primary">
                     {entry.image ? (
                       <img src={entry.image} alt="" className="size-10 shrink-0 rounded-md object-cover" />
                     ) : (
