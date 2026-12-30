@@ -22,7 +22,6 @@ from .serializers import (
     CollectionSerializer,
     CoverSerializer,
     collection_permissions,
-    has_current_owner,
 )
 
 
@@ -32,6 +31,13 @@ class EntryListSerializer(serializers.Serializer):
 
 class TransferSerializer(serializers.Serializer):
     owner = serializers.UUIDField()
+
+
+def owner_memberships():
+    """In a query of collections: the membership of the owner in the inventory, if there is one."""
+    return CustomUser.inventories.through.objects.filter(
+        inventory_id=OuterRef("inventory_id"), customuser_id=OuterRef("owner_id"),
+    )
 
 
 def parse_uuid(value, field):
@@ -56,14 +62,11 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        memberships = CustomUser.inventories.through.objects.filter(
-            inventory_id=OuterRef("inventory_id"), customuser_id=OuterRef("owner_id"),
-        )
         queryset = (
             Collection.objects.filter(inventory__in=user.inventories.all())
             .select_related("owner", "inventory")
             .annotate(
-                owner_is_member=Exists(memberships),
+                owner_is_member=Exists(owner_memberships()),
                 entry_count=Count("items", filter=Q(items__entry__inventory_id=F("inventory_id")), distinct=True),
             )
             # Meta.ordering doesn't apply to queries with an aggregate.
@@ -176,15 +179,13 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     def take_over(self, request, pk=None):
         """Makes the user the owner of a collection whose owner is gone."""
         collection = self.get_object()
-        already_owned = api_error(ApiError.COLLECTION_HAS_OWNER)
-        if has_current_owner(collection):
-            raise already_owned
-        # Only if nobody took it over in the meantime.
-        taken = Collection.objects.filter(pk=collection.pk, owner_id=collection.owner_id).update(
+        # Checked by the update itself: since the collection was loaded, somebody else may have taken it over, or its
+        # owner may have come back.
+        taken = Collection.objects.filter(~Exists(owner_memberships()), pk=collection.pk).update(
             owner=request.user, updated_at=timezone.now(),
         )
         if not taken:
-            raise already_owned
+            raise api_error(ApiError.COLLECTION_HAS_OWNER)
         return self.respond_with(collection)
 
     @action(detail=True, methods=("get", "put", "delete"))

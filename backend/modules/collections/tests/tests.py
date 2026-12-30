@@ -449,6 +449,16 @@ class CollectionTakeOverRaceTests(CollectionTestCase):
         self.assertEqual(collection.owner, third)
 
 
+    def test_take_over_loses_against_an_owner_who_comes_back(self):
+        collection = self.make_collection()
+        self.inventory.users.remove(self.owner)
+        with self.after_loading(lambda: self.inventory.users.add(self.owner)):
+            response = self.as_user(self.member).post(self.url(collection, "take-over/"))
+        self.assert_code(response, 409, "collection_has_owner")
+        collection.refresh_from_db()
+        self.assertEqual(collection.owner, self.owner)
+
+
 class CollectionStaleSaveTests(CollectionTestCase):
     """A request writes only what it changes, so it can't undo a change made after it loaded the collection."""
 
