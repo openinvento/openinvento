@@ -362,7 +362,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
-    {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
+    {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
 
   </section>)
 }
