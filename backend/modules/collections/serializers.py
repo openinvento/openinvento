@@ -100,11 +100,12 @@ class CollectionDetailSerializer(CollectionSerializer):
 
     def get_entries(self, collection):
         items = list(collection.visible_items().select_related("entry"))
-        # Names of the places, to show where each entry is without a query per level.
-        places = {
-            pk: (name, parent_id)
-            for pk, name, parent_id in InventoryEntry.objects.filter(inventory_id=collection.inventory_id)
-            .exclude(type="article").values_list("pk", "name", "parent_id")
+        # Everything that has something in it, to show where each entry is without a query per level.
+        parents = {
+            pk: (name, entry_type, parent_id)
+            for pk, name, entry_type, parent_id in InventoryEntry.objects.filter(
+                inventory_id=collection.inventory_id, children__isnull=False,
+            ).distinct().values_list("pk", "name", "type", "parent_id")
         }
         image_field = ProtectedImageField()
         image_field.bind("image", self)
@@ -113,9 +114,13 @@ class CollectionDetailSerializer(CollectionSerializer):
             entry = item.entry
             location = []
             parent_id = entry.parent_id
-            while parent_id in places and len(location) < 50:
-                name, parent_id = places[parent_id]
-                location.insert(0, name)
+            seen = set()
+            while parent_id in parents and parent_id not in seen:
+                seen.add(parent_id)
+                name, entry_type, parent_id = parents[parent_id]
+                # An article inside another one is where that one is, as on its own page.
+                if entry_type != "article":
+                    location.insert(0, name)
             result.append({
                 "uuid": str(entry.uuid),
                 "name": entry.name,

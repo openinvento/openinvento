@@ -128,6 +128,15 @@ class CollectionCrudTests(CollectionTestCase):
         self.assertEqual(data["entries"][0]["name"], "Drill")
         self.assertEqual(data["entries"][0]["location"], ["Garage", "Rack"])
 
+    def test_location_of_an_article_inside_an_article(self):
+        bit = InventoryEntry.objects.create(name="Bit", inventory=self.inventory, type="article", parent=self.drill)
+        loose = InventoryEntry.objects.create(name="Toolbelt", inventory=self.inventory, type="article")
+        hammer = InventoryEntry.objects.create(name="Hammer", inventory=self.inventory, type="article", parent=loose)
+        collection = self.make_collection()
+        collection.entries.set([bit, hammer])
+        entries = self.as_user(self.member).get(self.url(collection)).data["entries"]
+        self.assertEqual({entry["name"]: entry["location"] for entry in entries}, {"Bit": ["Garage", "Rack"], "Hammer": []})
+
     def test_entry_moved_to_another_inventory_drops_out(self):
         collection = self.make_collection()
         CollectionEntry.objects.create(collection=collection, entry=self.drill)
