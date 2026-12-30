@@ -9,11 +9,13 @@ import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { getArticleIcon } from "@/utils/article-icons"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
 import { ArticleImageGallery } from "@/components/inventory/article-image-gallery"
 import { inventoryApi, type Area, type Article, type ArticleAttachment, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
@@ -21,9 +23,15 @@ import { getMediaUrl } from "@/utils/api/base"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
+import { getBoxOptions } from "@/utils/boxes"
 
+// A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
   const { articleId } = useParams()
+  return <ArticleDetails key={articleId} articleId={articleId} />
+}
+
+function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const navigate = useNavigate()
   const {t} = useTranslation()
 
@@ -39,6 +47,7 @@ export default function ArticlePage() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
+  const [description, setDescription] = useState("")
 
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -105,11 +114,13 @@ export default function ArticlePage() {
           ])
         : [[], []]
       setArticle(fetchedArticle)
+      setDescription(fetchedArticle?.description ?? "")
       setStockTracking(fetchedArticle?.stock_tracking ?? false)
       setSelectedArea(fetchedArticle?.area ?? null)
       setSelectedCategory(fetchedArticle?.category ?? null)
       setSelectedShelf(fetchedArticle?.shelf ?? null)
       setSelectedBox(fetchedArticle?.box ?? null)
+      setSelectedIcon(fetchedArticle?.icon ?? null)
       setBarcodes(toBarcodeDrafts(fetchedArticle?.barcodes))
       setTags(fetchedTags)
       setSelectedTags(fetchedArticle?.tag_details?.map((tag) => tag.uuid) ?? [])
@@ -150,11 +161,11 @@ export default function ArticlePage() {
         ),
         ...articleFields.flatMap((field) => {
           const previous = article.field_values.find((fieldValue) => fieldValue.field === field.uuid)
-          const valueControl = formElement.elements.namedItem(`custom_${field.key}`)
-          const notifyControl = formElement.elements.namedItem(`notify_date_${field.key}`)
+          const valueControl = formElement.elements.namedItem(fieldInputName(field))
+          const notifyControl = formElement.elements.namedItem(reminderInputName(field))
           if (!valueControl && !previous) return []
 
-          const rawValue = form.get(`custom_${field.key}`)?.toString()
+          const rawValue = form.get(fieldInputName(field))?.toString()
           const value = !valueControl
             ? previous?.value ?? null
             : field.field_type === "boolean"
@@ -165,7 +176,7 @@ export default function ArticlePage() {
           const notifyOnDate = field.field_type !== "date"
             ? false
             : notifyControl
-              ? form.get(`notify_date_${field.key}`) === "true"
+              ? form.get(reminderInputName(field)) === "true"
               : previous?.notify_on_date ?? false
 
           return [{ field: field.uuid, key: field.key, value, notify_on_date: notifyOnDate }]
@@ -215,7 +226,7 @@ export default function ArticlePage() {
       setImageChanged(true)
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
     }
   }
@@ -224,6 +235,7 @@ export default function ArticlePage() {
     setImage(null)
     setImagePreview(null)
     setImageChanged(true)
+    setUnsavedChanges(true)
   }
 
   async function uploadAttachment(event: ChangeEvent<HTMLInputElement>) {
@@ -293,6 +305,8 @@ export default function ArticlePage() {
   const availableGlobalFields = globalFields.filter((field) => !selectedGlobalFieldIds.has(field.uuid))
   const imageAttachments = attachments.filter((attachment) => attachment.is_image)
   const fileAttachments = attachments.filter((attachment) => !attachment.is_image)
+  // A chosen or removed image shows at once, before it is saved.
+  const shownImage = imageChanged ? imagePreview : getMediaUrl(article.image) || null
 
   return (
     <section className="w-full">
@@ -307,9 +321,9 @@ export default function ArticlePage() {
         {/* Article Header */}
         <div className="mb-8 flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            {imagePreview || getMediaUrl(article.image) ? (
+            {shownImage ? (
               <FullscreenImagePreview
-                imageSrc={imagePreview || getMediaUrl(article.image) || ""}
+                imageSrc={shownImage}
                 alt={article.name}
                 className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-primary focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-12"
               />
@@ -324,7 +338,7 @@ export default function ArticlePage() {
             </div>
           </div>
           
-          <div className="flex gap-2 sm:shrink-0">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t("articles.page.delete")}
             </Button>
@@ -364,11 +378,14 @@ export default function ArticlePage() {
                 {t("articles.page.fields.stockTracking")}
               </label>
               <Field label={t("articles.page.fields.icon")}>
-                <ArticleIconPicker value={selectedIcon} onChange={setSelectedIcon} />
+                <ArticleIconPicker
+                  value={selectedIcon}
+                  onChange={(icon) => { setSelectedIcon(icon); setUnsavedChanges(true) }}
+                />
               </Field>
               <Field label={t("articles.page.fields.image")}>
                 <ImageUploadField
-                  imageSrc={imagePreview || getMediaUrl(article.image) || null}
+                  imageSrc={shownImage}
                   fileName={image?.name}
                   alt={t("articles.page.fields.image")}
                   chooseLabel={t("articles.page.fields.chooseImage")}
@@ -447,9 +464,9 @@ export default function ArticlePage() {
                   onChange={(event) => setSelectedBox(event.target.value || null)}
                 >
                   <option value="">{t("articles.page.noBox")}</option>
-                  {relevantBoxes.map((box) => (
+                  {getBoxOptions(relevantBoxes).map(({ box, label }) => (
                     <option key={box.uuid} value={box.uuid}>
-                      {box.name}
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -475,12 +492,22 @@ export default function ArticlePage() {
 
           </div>
 
+          <div className="grid gap-5 rounded-xl border bg-muted/15 p-4 sm:p-5">
+            <div className="grid gap-1.5 text-sm font-medium">
+              <MarkdownEditor
+                id="article-description"
+                name="description"
+                label={t("articles.page.fields.description")}
+                actionPlacement="header"
+                rows={5}
+                value={description}
+                onChange={setDescription}
+              />
+            </div>
+          </div>
+
           {/* Additional Details */}
           <div className="grid gap-5 rounded-xl border p-4 sm:p-5">
-            <Field label={t("articles.page.fields.description")}>
-              <textarea name="description" rows={5} defaultValue={article.description ?? ""} />
-            </Field>
-
             <BarcodeListField
               value={barcodes}
               onChange={(next) => { setBarcodes(next); setUnsavedChanges(true) }}
@@ -558,10 +585,12 @@ export default function ArticlePage() {
         <section className="mt-8 grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby="article-attachments-heading">
           <div className="flex items-center justify-between gap-3 border-t pt-4">
             <h2 id="article-attachments-heading" className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
-            <label htmlFor={attachmentInputId} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80">
-              <Upload className="size-4" />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
-            </label>
-            <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" render={<label htmlFor={attachmentInputId} />}>
+                <Upload />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
+              </Button>
+              <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
+            </div>
           </div>
           {fileAttachments.length === 0 ? <p className="text-sm text-muted-foreground">{t("articles.page.attachments.empty")}</p> : (
             <ul className="grid gap-2">
@@ -577,10 +606,12 @@ export default function ArticlePage() {
           )}
           <div className="flex items-center justify-between gap-3 border-t pt-4">
             <h3 className="text-sm font-semibold">{t("articles.page.attachments.images")}</h3>
-            <label htmlFor={imageInputId} className="inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted">
-              {t("articles.page.attachments.addImages")}
-            </label>
-            <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
+            <div className="flex items-center gap-2">
+              <Button variant="outline" render={<label htmlFor={imageInputId} />}>
+                <Upload />{t("articles.page.attachments.addImages")}
+              </Button>
+              <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
+            </div>
           </div>
           {imageAttachments.length > 0 && <ArticleImageGallery images={imageAttachments} onRemove={(attachment) => void deleteAttachment(attachment)} />}
         </section>

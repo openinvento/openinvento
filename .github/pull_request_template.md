@@ -6,6 +6,7 @@
 
 ## Breaking changes
 <!-- If your changes introduce breaking changes, please describe them FOR THE REVIEWERS here. -->
+<!-- If not, keep this empty -->
 
 ## Release notes
 

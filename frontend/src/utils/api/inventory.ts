@@ -38,6 +38,9 @@ export type ThirdPartyProvider = {
   updated_at: string
 }
 
+export type MCPSettingsData = { enabled: boolean }
+export type MCPToken = { id: number; name: string; prefix: string; created_at?: string; last_used_at?: string | null; token?: string }
+
 export type BarcodeProduct = {
   barcode: string
   name: string
@@ -148,7 +151,7 @@ export type UnprintableName = { uuid: string; name: string; characters: string }
 // Labels for label printers as PNG in printer dots; several entries come back as a ZIP of PNGs.
 export type LabelLayout = "large" | "compact" | "narrow"
 // A tape the server can render labels for, with the layouts that fit on it (the first is the default).
-export type LabelMedia = { id: string; system: string; width_mm: number; dpi: number; layouts: LabelLayout[] }
+export type LabelMedia = { id: string; system: string; width_mm: number; dpi: number; length_mm?: number; name?: string; layouts: LabelLayout[] }
 export type LabelOptions = { default_media: string; max_labels: number; media: LabelMedia[] }
 export type CodeLabelOptions = {
   uuids: string[]
@@ -431,12 +434,19 @@ export const inventoryApi = {
     api_key?: string
     model_name?: string
   }) => postData<ThirdPartyProvider>("/api/third-party-providers/", payload),
+  getMCPSettings: (inventory: string) => fetchData<MCPSettingsData>(`/api/mcp/inventories/${inventory}/settings/`),
+  updateMCPSettings: (inventory: string, changes: Partial<MCPSettingsData>) => patchData<MCPSettingsData>(`/api/mcp/inventories/${inventory}/settings/`, changes),
+  getMCPTokens: (inventory: string) => fetchData<MCPToken[]>(`/api/mcp/inventories/${inventory}/tokens/`),
+  createMCPToken: (inventory: string, name: string) => postData<MCPToken>(`/api/mcp/inventories/${inventory}/tokens/`, { name }),
+  deleteMCPToken: (inventory: string, token: number) => deleteData<void>(`/api/mcp/inventories/${inventory}/tokens/${token}/`),
   deleteInventory: (inventory: string) =>
     deleteData<void>(`/api/inventories/${inventory}/`),
   deleteThirdPartyProvider: (uuid: string) =>
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
   exportInventoryCsv: (inventory: string) =>
     downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
+  getInventoryImportSources: (inventory: string) =>
+    fetchData<{ sources: string[] }>(`/api/inventories/${inventory}/import/`),
   importInventory: (inventory: string, payload: InventoryImportPayload) =>
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>

@@ -200,7 +200,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
       {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
           <Button variant="outline" className="px-10 w-full" onClick={handleLogout}>
-            Logout
+            {t("accounts.logoutBtn")}
           </Button>
         </div>
 

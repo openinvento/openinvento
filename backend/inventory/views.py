@@ -41,27 +41,25 @@ from .code_utils import (
     CONTENT_LABEL_CODE,
     CONTENTS,
     generate_codes_pdf,
-    label_code_scan_url,
-    printed_code,
-    qr_code_value,
     scan_base_url,
 )
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
 from .label_codes import (
-    format_label_code,
-    generate_label_code,
     get_or_create_label,
     normalize_label_code,
+)
+from .label_contents import (
+    label_error,
+    make_labels,
+    read_label_options,
+    read_label_uuids,
 )
 from .labels import (
     DEFAULT_MEDIA,
     MAX_LABELS,
     MEDIA,
-    LabelContent,
     LabelError,
-    check_label,
-    check_printable,
     labels_zip,
     normalized_name,
     png,
@@ -333,11 +331,18 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
+    def get(self, request, inventory_uuid):
+        self.get_inventory(request, inventory_uuid)
+        sources = ["homebox"] if settings.ENABLE_HOMEBOX_IMPORT else []
+        return Response({"sources": sources})
+
     def post(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
         source = request.data.get("source")
         if source != "homebox":
             raise ValidationError({"source": "Unsupported import source."})
+        if not settings.ENABLE_HOMEBOX_IMPORT:
+            raise PermissionDenied("HomeBox import is disabled.")
         credentials = request.data.get("credentials", {})
         if not isinstance(credentials, dict):
             raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
@@ -651,13 +656,6 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response({"include_url": include_url, "base_url": base_url if include_url else ""})
 
 
-def label_error(error: LabelError):
-    """The 400 for a label that can't be rendered, with the characters when the font can't draw the name."""
-    if error.code == ApiError.LABEL_NAME_UNPRINTABLE.code:
-        return api_error(ApiError.LABEL_NAME_UNPRINTABLE, str(error), params={"characters": error.characters})
-    return api_error(ApiError.LABEL_NOT_PRINTABLE, str(error))
-
-
 class SelectedEntriesMixin:
     """Resolve the entries selected on the code page, in the order given."""
 
@@ -779,6 +777,8 @@ class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
                     "system": media.system,
                     "width_mm": media.width_mm,
                     "dpi": media.dpi,
+                    **({"length_mm": media.length_mm} if media.length_mm is not None else {}),
+                    **({"name": media.name} if media.name is not None else {}),
                     "layouts": list(media.layouts),
                 }
                 for media_id, media in MEDIA.items()
@@ -801,29 +801,9 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
         # A JSON body can also be a list or a plain value, which has no fields to read.
         if not isinstance(request.data, Mapping):
             raise api_error(ApiError.VALIDATION_ERROR)
-        item_uuids = request.data.get("uuids")
-        media = request.data.get("media", DEFAULT_MEDIA)
-        if not isinstance(media, str) or media not in MEDIA:
-            raise invalid_parameter("media", allowed=list(MEDIA))
-        layouts = MEDIA[media].layouts
-        layout = request.data.get("layout", layouts[0])
-        include_name = request.data.get("name", False)
-        content = request.data.get("content", CONTENT_LABEL_CODE)
-        grouping = request.data.get("grouping") or None
+        options = read_label_options(request.data)
+        item_uuids = read_label_uuids(request.data)
         preview = request.data.get("preview", False)
-
-        if not isinstance(item_uuids, list) or not item_uuids:
-            raise invalid_parameter("uuids")
-        if len(item_uuids) > MAX_LABELS:
-            raise invalid_parameter("uuids", max_items=MAX_LABELS)
-        if not isinstance(layout, str) or layout not in layouts:
-            raise invalid_parameter("layout", allowed=list(layouts))
-        if not isinstance(include_name, bool):
-            raise invalid_parameter("name")
-        if content not in CONTENTS:
-            raise invalid_parameter("content", allowed=list(CONTENTS))
-        if grouping is not None and grouping not in LabelCodeGrouping.values:
-            raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
         if not isinstance(preview, bool):
             raise invalid_parameter("preview")
 
@@ -832,57 +812,19 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
             raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
 
         use_urls = InstanceSettings.get_solo().qr_codes_include_url
-        if content == CONTENT_LABEL_CODE and not preview:
-            # Label codes are stored for good, so they are only created once the labels can be rendered:
-            # every code has the same length, so a sample code shows whether the QR code fits, and the
-            # names are checked for characters the font can't print.
-            try:
-                check_label(self.sample_content(entries[0], grouping, use_urls, ""), layout, media)
-                for entry in entries if include_name else ():
-                    check_printable(normalized_name(entry.name), f"name of {entry.identifier}", code="label_name_unprintable")
-            except LabelError as error:
-                raise label_error(error) from error
-            for entry in entries:
-                get_or_create_label(entry)
-
-        contents = [
-            self.label_content(entry, content, grouping, use_urls, entry.name if include_name else "")
-            for entry in entries
-        ]
         try:
+            contents = make_labels(entries, options, use_urls, preview=preview)
             if len(contents) == 1:
-                label = render_label(contents[0], layout, media)
-                response = HttpResponse(png(label, media), content_type="image/png")
+                label = render_label(contents[0], options.layout, options.media)
+                response = HttpResponse(png(label, options.media), content_type="image/png")
                 response["Content-Disposition"] = 'attachment; filename="openinvento-label.png"'
                 response["X-Label-Error-Correction"] = label.error_correction
             else:
-                response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
+                response = HttpResponse(labels_zip(contents, options.layout, options.media), content_type="application/zip")
                 response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
         except LabelError as error:
             raise label_error(error) from error
         return response
-
-    @staticmethod
-    def sample_content(entry, grouping, use_urls, name):
-        """A label with a sample code that is never stored, as long as a real one, so it has the real size."""
-        code = generate_label_code()
-        value = label_code_scan_url(code) if use_urls and scan_base_url() else code
-        return LabelContent(
-            value, format_label_code(code, grouping or entry.inventory.label_code_grouping), name, label_code=True
-        )
-
-    @staticmethod
-    def label_content(entry, content, grouping, use_urls, name):
-        """What one label shows: the QR code's value, the printed code and the name."""
-        if content == CONTENT_LABEL_CODE and not Label.objects.filter(entry=entry).exists():
-            # Only in a preview: a sample code that is never stored.
-            return LabelPrinterView.sample_content(entry, grouping, use_urls, name)
-        return LabelContent(
-            qr_code_value(entry, use_urls, content),
-            printed_code(entry, content, grouping),
-            name,
-            label_code=content == CONTENT_LABEL_CODE,
-        )
 
 
 # endregion QR/ BARCODE VIEWS

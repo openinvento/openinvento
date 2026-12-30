@@ -31,6 +31,8 @@ import { getCurrentSession } from "@/utils/api/auth"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
+import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
+import { getSettingPageRegistrations } from "@/slots/slot-manager"
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation()
@@ -58,6 +60,14 @@ export default function InventorySettingsPage() {
   const [tagName, setTagName] = useState("")
   const [tagColor, setTagColor] = useState("#6b7280")
   const [editingTag, setEditingTag] = useState<string | null>(null)
+  const [enabledSettingModules, setEnabledSettingModules] = useState<string[]>([])
+  useEffect(() => {
+    const load = () => void getModulesUsing("setting-page", true).then(setEnabledSettingModules).catch(() => setEnabledSettingModules([]))
+    load()
+    window.addEventListener(MODULES_CHANGED_EVENT, load)
+    return () => window.removeEventListener(MODULES_CHANGED_EVENT, load)
+  }, [])
+  
   const providerConfigurationGroups = configurations.reduce<Array<{ label: string; items: ThirdPartyProviderConfiguration[] }>>((groups, configuration) => {
     const group = groups.find((item) => item.label === configuration.type_label)
     if (group) group.items.push(configuration)
@@ -265,10 +275,12 @@ export default function InventorySettingsPage() {
     { id: "tags", label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
     { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
     { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
+    ...getSettingPageRegistrations().filter((page) => enabledSettingModules.includes(page.module)).map((page) => ({ id: page.path, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
     { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
     { id: "danger", label: t("settings.inventory.dangerZone"), description: t("settings.inventory.dangerMenuDescription"), icon: TriangleAlert },
   ]
   const currentSection = sections.find((item) => item.id === section)
+  const currentSettingPage = getSettingPageRegistrations().find((page) => page.path === section && enabledSettingModules.includes(page.module))
 
   return (
     <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name} headingless={Boolean(section)}>
@@ -331,7 +343,7 @@ export default function InventorySettingsPage() {
             </section>}
 
             {section === "tags" && (
-              <section className="grid max-w-2xl gap-5">
+              <section className="grid gap-5">
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
                   <Input
                     value={tagName}
@@ -457,6 +469,7 @@ export default function InventorySettingsPage() {
 
               </div>
             </section>}
+            {currentSettingPage && <currentSettingPage.component inventoryUuid={membership.inventory.uuid} />}
 
             {section === "members" && <>
             <div className="mb-4 flex items-end justify-between gap-4">
@@ -491,11 +504,11 @@ export default function InventorySettingsPage() {
             </div>
             </>}
           {section === "danger" && <section className="rounded-xl border border-destructive/40 p-5">
-            <div className="flex items-center gap-3 justify-between">
-              <div className="flex items-center gap-3">
-                <TriangleAlert className=" size-5 text-destructive" />
+            <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 lg:flex-nowrap">
+                <TriangleAlert className="size-5 shrink-0 text-destructive" />
                 <h2 className="font-semibold text-destructive">{t("settings.inventory.dangerZone")}</h2>
-                <p className="text-sm text-muted-foreground">{t("settings.inventory.deleteConfirm", { name: membership.inventory.name })}</p>
+                <p className="min-w-0 text-sm wrap-anywhere text-muted-foreground">{t("settings.inventory.deleteConfirm", { name: membership.inventory.name })}</p>
               </div>
               {(!membership.inventory.oidc_managed || isAdmin) && <Button variant="destructive" className="px-10" onClick={() => void deleteInventory()} disabled={saving}>{t("settings.inventory.deleteInventory")}</Button>}
             </div>

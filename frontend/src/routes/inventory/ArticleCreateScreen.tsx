@@ -7,6 +7,8 @@ import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
+import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
+import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,9 +16,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
 import { TagSelector } from "@/components/inventory/tag-selector"
+import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
+import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
 
 export default function ArticleCreateScreen() {
   const { areaId } = useParams()
@@ -32,11 +37,19 @@ export default function ArticleCreateScreen() {
   const [boxes, setBoxes] = useState<Box[]>([])
   const [categories, setCategories] = useState<ArticleCategory[]>([])
   const [fields, setFields] = useState<CategoryField[]>([])
+  const [catalogLoaded, setCatalogLoaded] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState("")
-  const [selectedShelf, setSelectedShelf] = useState("")
+  const [selectedShelf, setSelectedShelf] = useState(() => (areaId ? searchParams.get("shelf") ?? "" : ""))
   // A preselected box only comes with its area in the route, so the form never holds a box without an area.
   const [selectedBox, setSelectedBox] = useState(() => (areaId ? searchParams.get("box") ?? "" : ""))
   const [selectedIcon, setSelectedIcon] = useState("Package")
+  const [articleName, setArticleName] = useState("")
+  const [quantity, setQuantity] = useState("1")
+  const [description, setDescription] = useState("")
+  const [generatedFieldValues, setGeneratedFieldValues] = useState<
+    { field: string; key: string; value: string | number | boolean; notify_on_date: boolean }[]
+  >([])
+  const [fieldGeneration, setFieldGeneration] = useState(0)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [stockTracking, setStockTracking] = useState(false)
@@ -59,6 +72,7 @@ export default function ArticleCreateScreen() {
         setCategories(fetchedCategories)
         setFields(fetchedFields)
         setTags(fetchedTags)
+        setCatalogLoaded(true)
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : t("areas.detail.errors.load"))
       }
@@ -85,7 +99,6 @@ export default function ArticleCreateScreen() {
   }, [area, t])
 
   const visibleShelves = area ? shelves : []
-  const visibleBoxes = area ? boxes : []
 
   const articleFields = useMemo(() => {
     const globalFields = fields.filter((field) => field.category === null)
@@ -94,6 +107,30 @@ export default function ArticleCreateScreen() {
   }, [fields, selectedCategory])
   const stockFields = articleFields.filter((field) => field.key === "minimum_quantity" || field.key === "stock_level")
   const otherFields = articleFields.filter((field) => field.key !== "minimum_quantity" && field.key !== "stock_level")
+
+  function applyQuickCreation(result: AIQuickCreationResult) {
+    const applicableFields = [
+      ...fields.filter((field) => field.category === null),
+      ...fields.filter((field) => field.category === result.category_uuid && field.category !== null),
+    ]
+    const seenKeys = new Set<string>()
+    setArticleName(result.name)
+    setDescription(result.description)
+    setQuantity(String(result.quantity))
+    setSelectedCategory(result.category_uuid ?? "")
+    setGeneratedFieldValues(
+      applicableFields
+        .flatMap((field) => {
+          if (seenKeys.has(field.key)) return []
+          seenKeys.add(field.key)
+          const value = result.custom_fields[field.key]
+          return value === undefined
+            ? []
+            : [{ field: field.uuid, key: field.key, value, notify_on_date: false }]
+        }),
+    )
+    setFieldGeneration((generation) => generation + 1)
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -109,7 +146,7 @@ export default function ArticleCreateScreen() {
     setError("")
     try {
       const fieldValues = articleFields.map((field) => {
-        const rawValue = form.get(`custom_${field.key}`)?.toString()
+        const rawValue = form.get(fieldInputName(field))?.toString()
         return {
           field: field.uuid,
           key: field.key,
@@ -118,7 +155,7 @@ export default function ArticleCreateScreen() {
             : field.field_type === "number"
               ? rawValue ? Number(rawValue) : null
               : rawValue || "",
-          notify_on_date: field.field_type === "date" && form.get(`notify_date_${field.key}`) === "true",
+          notify_on_date: field.field_type === "date" && form.get(reminderInputName(field)) === "true",
         }
       })
       const payload = new FormData()
@@ -139,7 +176,7 @@ export default function ArticleCreateScreen() {
       if (image) payload.append("image", image)
 
       const article = await inventoryApi.create<{ area: string }>("articles", payload)
-      navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
+      navigate(selectedBox ? `/app/boxes/${selectedBox}` : article.area ? `/app/areas/${article.area}` : "/app/areas")
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("areas.detail.errors.save"))
     } finally {
@@ -156,7 +193,7 @@ export default function ArticleCreateScreen() {
       setImagePreview(URL.createObjectURL(compressed))
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
     }
   }
@@ -165,7 +202,12 @@ export default function ArticleCreateScreen() {
     <BaseScreen
       title={t("areas.detail.modal.new", { kind: t("areas.detail.actions.article") })}
       description={areas.find((item) => item.uuid === area)?.name ?? ""}
-      actions={<Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
+          <Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? t("saving") : t("articleCreate.save")}</Button>
+        </div>
+      }
     >
       <Link to={areaId ? `/app/areas/${areaId}` : "/app/areas"} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
@@ -173,13 +215,13 @@ export default function ArticleCreateScreen() {
       {error && <p className="mb-6 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <form
         id="article-create-form"
-        className="grid gap-6 lg:grid-cols-2"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-2"
         onSubmit={save}
       >
         <section className="grid content-start gap-5 rounded-xl border bg-muted/15 p-5">
           <h2 className="text-sm font-semibold">{t("articles.page.headings.general")}</h2>
-          <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required /></Field>
-          <Field label={t("areas.detail.fields.quantity")}><Input name="quantity" type="number" min="0" defaultValue="1" /></Field>
+          <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required value={articleName} onChange={(event) => setArticleName(event.target.value)} /></Field>
+          <Field label={t("areas.detail.fields.quantity")}><Input name="quantity" type="number" min="0" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></Field>
           <label className="flex items-center gap-2 text-sm font-medium">
             <Switch name="stock_tracking" value="true" checked={stockTracking} onCheckedChange={setStockTracking} />
             {t("areas.detail.fields.stockTracking")}
@@ -229,42 +271,31 @@ export default function ArticleCreateScreen() {
               </Select>
             </Field>
           )}
-          <Field label={t("areas.detail.fields.category")}>
-            <Select name="category" value={selectedCategory} onValueChange={(value) => setSelectedCategory(value ?? "")}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("areas.detail.noCategory")}>
-                    {selectedCategory ? getCategoryLabel(categories.find((category) => category.uuid === selectedCategory)?.name ?? selectedCategory) : t("areas.detail.noCategory")}
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="">{t("areas.detail.noCategory")}</SelectItem>
-                    {categories.map((category) => <SelectItem key={category.uuid} value={category.uuid}>{getCategoryLabel(category.name)}</SelectItem>)}
-                </SelectContent>
-            </Select>
-          </Field>
-          <Field label={t("areas.detail.fields.shelf")}>
-            <Select name="shelf" value={selectedShelf} onValueChange={(value) => setSelectedShelf(value ?? "")}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("areas.detail.notOnShelf")}>
-                  {selectedShelf ? visibleShelves.find((shelf) => shelf.uuid === selectedShelf)?.name ?? selectedShelf : t("areas.detail.notOnShelf")}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent><SelectItem value="">{t("areas.detail.notOnShelf")}</SelectItem>{visibleShelves.map((shelf) => <SelectItem key={shelf.uuid} value={shelf.uuid}>{shelf.name}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
-          <Field label={t("areas.detail.fields.box")}>
-            <Select name="box" value={selectedBox} onValueChange={(value) => setSelectedBox(value ?? "")}>
-              <SelectTrigger className="w-full">
-              <SelectValue placeholder={t("areas.detail.noBox")}>
-                {selectedBox ? visibleBoxes.find((box) => box.uuid === selectedBox)?.name ?? selectedBox : t("areas.detail.noBox")}
-              </SelectValue>
-              </SelectTrigger>
-              <SelectContent><SelectItem value="">{t("areas.detail.noBox")}</SelectItem>{visibleBoxes.map((box) => <SelectItem key={box.uuid} value={box.uuid}>{box.name}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
+          <SearchableOptionPicker
+            label={t("areas.detail.fields.category")}
+            options={[
+              { id: "", label: t("areas.detail.noCategory") },
+              ...categories.map((category) => ({
+                id: category.uuid,
+                label: getCategoryLabel(category.name),
+              })),
+            ]}
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+            placeholder={t("articles.page.searchCategoriesPlaceholder")}
+            emptyLabel={t("articles.page.noCategoriesFound")}
+          />
+          <ArticleLocationPicker
+            shelves={visibleShelves}
+            boxes={area ? boxes : []}
+            selectedShelf={selectedShelf}
+            selectedBox={selectedBox}
+            onShelfChange={setSelectedShelf}
+            onBoxChange={setSelectedBox}
+          />
         </section>
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
-          <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
+          <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
           <BarcodeListField value={barcodes} onChange={setBarcodes} />
           <TagSelector
             tags={tags}
@@ -277,8 +308,8 @@ export default function ArticleCreateScreen() {
                 </span>
               }
           />
-          <CategoryFields fields={otherFields} />
-          {stockTracking && <CategoryFields fields={stockFields} className="border-t pt-5" />}
+          <CategoryFields key={`other-${fieldGeneration}-${selectedCategory}`} fields={otherFields} values={generatedFieldValues} />
+          {stockTracking && <CategoryFields key={`stock-${fieldGeneration}-${selectedCategory}`} fields={stockFields} values={generatedFieldValues} className="border-t pt-5" />}
         </section>
       </form>
     </BaseScreen>

@@ -1,4 +1,4 @@
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
+from inventory.public_images import public_image_response
 from inventory.views import CodeLookupView
 from openinvento.throttling import AnonRateThrottle
 
@@ -82,7 +83,7 @@ class PublicPhotoView(PublicView):
         page = get_public_entry(**scan)
         if not (page.show_photo and page.entry.image):
             raise Http404
-        return FileResponse(page.entry.image.open("rb"))
+        return public_image_response(page.entry.image)
 
 
 class ContactThrottle(AnonRateThrottle):

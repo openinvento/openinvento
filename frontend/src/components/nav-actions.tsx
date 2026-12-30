@@ -30,6 +30,16 @@ export function NavActions() {
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState("")
 
+  // A dialog belongs to the page it was opened on. Going back would otherwise leave it open with the name or
+  // identifier of the page just left, and saving would write it to the page one is back on.
+  const [dialogPage, setDialogPage] = React.useState(location.pathname)
+  if (dialogPage !== location.pathname) {
+    setDialogPage(location.pathname)
+    setRenameOpen(false)
+    setIdentifierOpen(false)
+    setError("")
+  }
+
   const [notifications, setNotifications] = React.useState<Notification[]>([])
   const [notificationsOpen, setNotificationsOpen] = React.useState(false)
   const [dismissingNotification, setDismissingNotification] = React.useState<string | null>(null)
@@ -141,7 +151,7 @@ export function NavActions() {
       <div className="flex items-center gap-0">
         {entity?.kind === "areas" && (
           <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => favorite && setFavorited(toggleFavorite(favorite))}
-            aria-pressed={favorited} aria-label={favorite ? (favorited ? `Remove ${favorite.name} from favorites` : `Add ${favorite.name} to favorites`) : "Favorite"}>
+            aria-pressed={favorited} aria-label={favorite ? (favorited ? t("navActions.removeFavorite", { name: favorite.name }) : t("navActions.addFavorite", { name: favorite.name })) : t("navActions.favorite")}>
             {favorited ? <StarOffIcon /> : <StarIcon />}
           </Button>
         )}

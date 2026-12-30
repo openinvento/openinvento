@@ -1,4 +1,4 @@
-import { ChevronDown, Pencil, Trash2 } from "lucide-react"
+import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { Button } from "@/components/ui/button"
@@ -7,6 +7,7 @@ import {
   InventoryDropTarget,
 } from "@/components/inventory/inventory-dnd"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
+import { getBoxSummary } from "@/utils/boxes"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type ShelfSectionProps = {
@@ -18,6 +19,7 @@ type ShelfSectionProps = {
   articles: Article[]
   isOpen: boolean
   onToggle: () => void
+  onCreateArticle: () => void
   onEditShelf: () => void
   onDeleteShelf: () => void
   onOpenBox: (box: Box) => void
@@ -41,6 +43,7 @@ export function ShelfSection({
   articles,
   isOpen,
   onToggle,
+  onCreateArticle,
   onEditShelf,
   onDeleteShelf,
   onOpenBox,
@@ -50,7 +53,7 @@ export function ShelfSection({
   onDeleteArticle,
 }: ShelfSectionProps) {
   const { t } = useTranslation()
-  const sectionBoxes = boxes.filter((box) => box.shelf === shelf.uuid)
+  const sectionBoxes = boxes.filter((box) => box.shelf === shelf.uuid && box.parent_box === null)
   const sectionArticles = articles.filter(
     (article) => article.shelf === shelf.uuid && article.box === null,
   )
@@ -101,7 +104,7 @@ export function ShelfSection({
 
           {isOpen && (
             <div className="border-t p-4">
-              <div className={viewMode === "grid" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+              <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
                 {sectionBoxes.map((box) => (
                   <InventoryDraggable
                     key={box.uuid}
@@ -113,11 +116,7 @@ export function ShelfSection({
                       <BoxCard
                         viewMode={viewMode}
                         name={box.name}
-                        subtitle={t("areas.detail.articleCount", {
-                          count: articles.filter(
-                            (article) => article.box === box.uuid,
-                          ).length,
-                        })}
+                        subtitle={getBoxSummary(t, box.uuid, boxes, articles)}
                         onOpen={() => onOpenBox(box)}
                         onRename={() => onEditBox(box)}
                         onDelete={() => onDeleteBox(box)}
@@ -150,13 +149,26 @@ export function ShelfSection({
                     />
                   </InventoryDraggable>
                 ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={`w-full text-muted-foreground ${
+                    viewMode === "grid"
+                      ? "h-auto min-h-32 flex-col gap-3 rounded-2xl border-dashed bg-card p-4 hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                      : viewMode === "compact"
+                        ? "h-12 justify-start gap-3 rounded-none border-0 bg-transparent px-2 hover:bg-muted/50 hover:text-foreground"
+                        : "h-auto min-h-16 justify-start gap-3 rounded-2xl border-dashed bg-card p-3 hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                  }`}
+                  onClick={onCreateArticle}
+                >
+                  <span className={`grid shrink-0 place-items-center rounded-xl bg-primary/10 text-primary ${
+                    viewMode === "compact" ? "size-8" : "size-10"
+                  }`}>
+                    <Plus className={viewMode === "compact" ? "size-4" : "size-5"} />
+                  </span>
+                  <span>{t("areas.detail.addArticleToShelf")}</span>
+                </Button>
               </div>
-
-              {sectionBoxes.length + sectionArticles.length === 0 && (
-                <p className="py-3 text-sm text-muted-foreground">
-                  {t("areas.detail.nothingStored")}
-                </p>
-              )}
             </div>
           )}
         </div>

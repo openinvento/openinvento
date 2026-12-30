@@ -1,5 +1,6 @@
 
 import json
+import logging
 import os
 from enum import Enum
 
@@ -10,6 +11,8 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 from .main import LUCIDE_ARTICLE_ICONS, PROMPT, BaseObjectDetection
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -75,6 +78,7 @@ def analyze_image_to_json_objects(image_path: str, api_key: str | None = None, m
             )
             return json.loads(response.text)
     except Exception as e:
+        logger.error("Gemini image analysis failed: %s", e)
         raise RuntimeError(f"Gemini image analysis failed: {e}") from e
 
 if __name__ == "__main__":

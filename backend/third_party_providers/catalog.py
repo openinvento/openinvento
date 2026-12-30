@@ -19,6 +19,15 @@ PROVIDER_CONFIGURATIONS = (
         "requires_model": True,
     },
     {
+        "provider": "openai",
+        "type": "object_detection_llm",
+        "display_name": "OpenAI",
+        "type_label": "Object detection LLM",
+        "requires_api_key": True,
+        "requires_model": True,
+        "default_model": "gpt-4.1-mini",
+    },
+    {
         "provider": "ollama",
         "type": "llm",
         "display_name": "Ollama",
@@ -34,6 +43,15 @@ PROVIDER_CONFIGURATIONS = (
         "requires_api_key": True,
         "requires_model": True,
         "default_model": "gemini-3.5-flash-lite",
+    },
+    {
+        "provider": "openai",
+        "type": "llm",
+        "display_name": "OpenAI",
+        "type_label": "LLM",
+        "requires_api_key": True,
+        "requires_model": True,
+        "default_model": "gpt-4.1-mini",
     },
     {
         "provider": "openfoodfacts",

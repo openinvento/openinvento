@@ -154,3 +154,26 @@
     }
 }
 
+.standalone-top-cover {
+  display: none;
+}
+
+html.is-standalone body {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+}
+
+html.is-standalone .standalone-top-cover {
+  display: block;
+  position: fixed;
+  z-index: 2147483647;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 10px);
+  background-color: #ffffff;
+  pointer-events: none;
+}
+
+html.is-standalone.dark .standalone-top-cover {
+  background-color: #0a0a0a;
+}

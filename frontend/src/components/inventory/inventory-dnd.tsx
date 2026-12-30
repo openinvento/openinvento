@@ -12,6 +12,7 @@ import type { Box, Shelf } from "@/utils/api/inventory"
 import { inventoryApi, type Article } from "@/utils/api/inventory"
 import type { InventoryDndItem, InventoryDndTarget } from "@/utils/inventory-move"
 import { moveInventoryItem } from "@/utils/inventory-move"
+import { isBoxWithin } from "@/utils/boxes"
 
 type InventoryDragData = {
   inventoryItem: InventoryDndItem
@@ -164,6 +165,11 @@ export function InventoryDndBoundary({ children }: { children: ReactNode }) {
     target: InventoryDndTarget,
   ) => {
     setError("")
+    const targetBox = target.kind === "box" ? boxes.find((box) => box.uuid === target.id) : undefined
+    if (item.kind === "box" && targetBox && targetBox.uuid !== item.id && isBoxWithin(targetBox, item.id, boxes)) {
+      setError(t("areas.detail.errors.moveIntoInnerBox"))
+      return
+    }
     try {
       await moveInventoryItem(item, target, { articles, boxes, shelves })
       window.dispatchEvent(new Event("openinvento:inventory-moved"))

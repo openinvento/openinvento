@@ -1,5 +1,6 @@
 // Helpers for drag and drop
 
+import i18n from "@/i18n"
 import { inventoryApi, type Article, type Box, type Shelf } from "@/utils/api/inventory"
 
 export type InventoryDndItem = {
@@ -66,7 +67,7 @@ async function moveArticle(
 
   if (target.kind === "shelf") {
     const shelf = shelves.find((entry) => entry.uuid === target.id)
-    if (!shelf) throw new Error("The destination shelf could not be found.")
+    if (!shelf) throw new Error(i18n.t("inventoryMove.errors.destinationShelf"))
 
     await inventoryApi.update("articles", articleId, {
       area: shelf.area,
@@ -77,7 +78,7 @@ async function moveArticle(
   }
 
   const box = boxes.find((entry) => entry.uuid === target.id)
-  if (!box) throw new Error("The destination box could not be found.")
+  if (!box) throw new Error(i18n.t("inventoryMove.errors.destinationBox"))
 
   await inventoryApi.update("articles", articleId, {
     area: box.area,
@@ -92,7 +93,7 @@ async function moveBox(
   locations: InventoryLocations,
 ) {
   const box = locations.boxes.find((entry) => entry.uuid === boxId)
-  if (!box) throw new Error("The box could not be found.")
+  if (!box) throw new Error(i18n.t("inventoryMove.errors.box"))
 
   if (target.kind === "area") {
     await moveBoxWithContents(boxId, target.id, null, null)
@@ -101,14 +102,14 @@ async function moveBox(
 
   if (target.kind === "shelf") {
     const shelf = locations.shelves.find((entry) => entry.uuid === target.id)
-    if (!shelf) throw new Error("The destination shelf could not be found.")
+    if (!shelf) throw new Error(i18n.t("inventoryMove.errors.destinationShelf"))
 
     await moveBoxWithContents(boxId, shelf.area, shelf.uuid, null)
     return
   }
 
   const parent = locations.boxes.find((entry) => entry.uuid === target.id)
-  if (!parent) throw new Error("The destination box could not be found.")
+  if (!parent) throw new Error(i18n.t("inventoryMove.errors.destinationBox"))
   if (parent.uuid === box.uuid) return
 
   await moveBoxWithContents(boxId, parent.area, parent.shelf, parent.uuid)

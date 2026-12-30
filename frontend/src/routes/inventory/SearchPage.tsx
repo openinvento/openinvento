@@ -95,7 +95,7 @@ export default function SearchPage() {
       ) : inventories.length === 0 ? (
         <p className="mt-10 text-center text-sm text-muted-foreground">{t("search.noInventory")}</p>
       ) : results.length > 0 ? (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {results.map((article) => (
             article.type === "box" ? (
               <BoxCard

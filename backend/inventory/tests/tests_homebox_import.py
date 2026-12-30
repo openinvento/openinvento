@@ -1,9 +1,14 @@
+import json
 from importlib import import_module
 from unittest.mock import Mock, patch
 
 import requests
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from account_auth.models import CustomUser
+from test_support import CREDENTIAL
 
 from ..importers import import_inventory
 from ..models import ArticleFieldValue, CategoryField, Inventory, InventoryEntry, Tag
@@ -280,12 +285,11 @@ class HomeboxMissingItemTests(TestCase):
         self.assertIsNone(self._entry("B").parent)
 
 
-def _response(payload, status=200):
-    response = Mock(status_code=status)
-    response.json.return_value = payload
-    response.raise_for_status.side_effect = (
-        requests.HTTPError(response=response) if status >= 400 else None
-    )
+def _response(payload, status=200, content_type="application/json"):
+    response = Mock(status_code=status, headers={"Content-Type": content_type})
+    content = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+    response.iter_content.return_value = [content]
+    response.close.return_value = None
     return response
 
 
@@ -298,26 +302,300 @@ class HomeboxItemListTests(TestCase):
             _response({"items": [_item(f"a{n}", "A") for n in range(100)], "total": 150}),
             _response({"items": [_item(f"b{n}", "B") for n in range(50)], "total": 150}),
         ]
-        with patch(f"{HOMEBOX}.requests.get", side_effect=pages) as get:
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", side_effect=pages) as get,
+        ):
             items = self.get_items("https://homebox.example", "token")
 
         self.assertEqual(len(items), 150)
         self.assertEqual([c.kwargs["params"]["page"] for c in get.call_args_list], [1, 2])
 
     def test_an_empty_page_ends_the_list(self):
-        with patch(f"{HOMEBOX}.requests.get", return_value=_response({"items": [], "total": 5})):
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=_response({"items": [], "total": 5})),
+        ):
             self.assertEqual(self.get_items("https://homebox.example", "token"), [])
 
     def test_a_failed_request_is_reported(self):
         with (
-            patch(f"{HOMEBOX}.requests.get", return_value=_response({}, status=500)),
-            self.assertRaisesMessage(ValueError, "Could not retrieve the HomeBox item list."),
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=_response({}, status=500)),
+            self.assertRaisesMessage(ValueError, "Could not retrieve entities from HomeBox."),
         ):
             self.get_items("https://homebox.example", "token")
 
     def test_an_unexpected_format_is_reported(self):
         with (
-            patch(f"{HOMEBOX}.requests.get", return_value=_response([])),
-            self.assertRaisesMessage(ValueError, "HomeBox returned an unsupported item list format."),
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=_response([])),
+            self.assertRaisesMessage(ValueError, "Could not retrieve entities from HomeBox."),
         ):
             self.get_items("https://homebox.example", "token")
+
+
+class HomeboxRequestSecurityTests(TestCase):
+    def setUp(self):
+        self.inventory = Inventory.objects.create(name="Home")
+
+    def test_redirect_responses_are_rejected_without_following_them(self):
+        response = _response({}, status=302)
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response) as get,
+            self.assertRaisesMessage(ValueError, "Could not retrieve entities from HomeBox."),
+        ):
+            import_module(HOMEBOX)._get_entity_tree("https://homebox.example", "token")
+
+        self.assertFalse(get.call_args.kwargs["allow_redirects"])
+        response.close.assert_called_once()
+
+    def test_private_link_local_destination_is_blocked_before_request(self):
+        with (
+            patch(
+                f"{HOMEBOX}.socket.getaddrinfo",
+                return_value=[(2, 1, 6, "", ("169.254.169.254", 443))],
+            ),
+            patch(f"{HOMEBOX}.requests.Session.get") as get,
+            self.assertRaisesMessage(ValueError, "disallowed network address"),
+        ):
+            import_module(HOMEBOX)._request(
+                "https://homebox.example", "/v1/entities", "token", content_types={"application/json"},
+            )
+
+        get.assert_not_called()
+
+    def test_local_homebox_over_http_remains_supported(self):
+        addresses = [(2, 1, 6, "", ("192.168.1.20", 80))]
+        with patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=addresses):
+            self.assertEqual(
+                import_module(HOMEBOX)._resolve_destination("http://homebox.local"),
+                ["192.168.1.20"],
+            )
+
+    def test_non_local_homebox_requires_https(self):
+        addresses = [(2, 1, 6, "", ("93.184.216.34", 80))]
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=addresses),
+            self.assertRaisesMessage(ValueError, "Use HTTPS"),
+        ):
+            import_module(HOMEBOX)._resolve_destination("http://homebox.example")
+
+    def test_resolved_address_is_pinned_for_the_request(self):
+        response = _response({"items": [], "total": 0})
+
+        def verify_pin(url, **kwargs):
+            self.assertEqual(import_module(HOMEBOX)._DNS_PINS.hosts, {"homebox.example": ["93.184.216.34"]})
+            return response
+
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", side_effect=verify_pin),
+        ):
+            self.assertEqual(import_module(HOMEBOX)._get_items("https://homebox.example", "token"), [])
+
+    def test_oversized_response_is_stopped_while_streaming(self):
+        response = _response(b"12345", content_type="application/json")
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response),
+            self.assertRaisesMessage(ValueError, "response exceeded the size limit"),
+        ):
+            import_module(HOMEBOX)._request(
+                "https://homebox.example", "/v1/entities", "token", max_bytes=4,
+                content_types={"application/json"},
+            )
+
+        response.close.assert_called_once()
+
+    def test_unexpected_content_type_is_rejected(self):
+        response = _response({"items": []}, content_type="text/html")
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response),
+            self.assertRaisesMessage(ValueError, "unsupported content type"),
+        ):
+            import_module(HOMEBOX)._request(
+                "https://homebox.example", "/v1/entities", "token", content_types={"application/json"},
+            )
+
+    def test_request_errors_do_not_expose_the_api_token(self):
+        token = "test-token-not-for-errors"  # nosec B105
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(
+                f"{HOMEBOX}.requests.Session.get",
+                side_effect=requests.exceptions.InvalidHeader(f"invalid header contains {token}"),
+            ),
+            self.assertRaises(ValueError) as raised,
+        ):
+            import_module(HOMEBOX)._get_entity_tree("https://homebox.example", token)
+
+        self.assertNotIn(token, str(raised.exception))
+
+    def test_import_limit_rejects_an_excess_concurrent_request(self):
+        with (
+            patch.object(import_module(HOMEBOX)._IMPORT_SLOTS, "acquire", return_value=False),
+            self.assertRaisesMessage(ValueError, "Too many HomeBox imports"),
+        ):
+            import_module(HOMEBOX).import_inventory(self.inventory, CREDENTIALS)
+
+    @override_settings(MAX_FILE_SIZE=4)
+    def test_oversized_attachment_is_stopped_at_the_download_limit(self):
+        response = _response(b"12345", content_type="application/pdf")
+        with (
+            patch(f"{HOMEBOX}.socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+            patch(f"{HOMEBOX}.requests.Session.get", return_value=response),
+            self.assertRaisesMessage(ValueError, "response exceeded the size limit"),
+        ):
+            import_module(HOMEBOX)._download_attachment(
+                "https://homebox.example", "token", "entity-1", {"id": "attachment-1", "title": "file.pdf"},
+            )
+
+    def test_unsafe_attachment_filenames_are_reduced_to_safe_basenames(self):
+        safe = import_module(HOMEBOX)._safe_filename(r"..\..\..\folder/evil.pdf", "id", "application/pdf")
+
+        self.assertEqual(safe, "evil.pdf")
+        self.assertNotIn("/", safe)
+        self.assertNotIn("\\", safe)
+
+
+class HomeboxErrorMessageTests(TestCase):
+    """The answer of the import API must not tell what runs at an address that is not HomeBox."""
+
+    def setUp(self):
+        self.homebox = import_module(HOMEBOX)
+        self.user = CustomUser.objects.create_user(username="importer", password=CREDENTIAL)
+        self.inventory = Inventory.objects.create(name="Home")
+        self.inventory.users.add(self.user)
+        self.client = APIClient()
+        self.client.force_login(self.user)
+
+    def test_import_sources_follow_the_homebox_setting(self):
+        url = f"/api/inventories/{self.inventory.uuid}/import/"
+
+        with override_settings(ENABLE_HOMEBOX_IMPORT=True):
+            self.assertEqual(self.client.get(url).json(), {"sources": ["homebox"]})
+        with override_settings(ENABLE_HOMEBOX_IMPORT=False):
+            self.assertEqual(self.client.get(url).json(), {"sources": []})
+
+    @override_settings(ENABLE_HOMEBOX_IMPORT=False)
+    def test_disabled_homebox_import_is_rejected_without_contacting_homebox(self):
+        with patch(f"{HOMEBOX}.requests.Session.get") as get:
+            response = self.client.post(
+                f"/api/inventories/{self.inventory.uuid}/import/",
+                {"source": "homebox", "credentials": CREDENTIALS},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("HomeBox import is disabled.", response.json()["detail"])
+        get.assert_not_called()
+
+    def _import(self, *answers, base_url="http://192.168.1.20:7745"):
+        """Run the import against the given answers, one per request; the last one repeats."""
+        remaining = list(answers)
+
+        def answer(url, **kwargs):
+            current = remaining.pop(0) if len(remaining) > 1 else remaining[0]
+            if isinstance(current, Exception):
+                raise current
+            return current
+
+        with patch(f"{HOMEBOX}.requests.Session.get", side_effect=answer):
+            return self.client.post(
+                f"/api/inventories/{self.inventory.uuid}/import/",
+                {"source": "homebox", "credentials": {**CREDENTIALS, "base_url": base_url}},
+                format="json",
+            )
+
+    def _error(self, *answers, **kwargs):
+        response = self._import(*answers, **kwargs)
+        self.assertEqual(response.status_code, 400)
+        return response.json()
+
+    def test_everything_that_is_not_homebox_gets_the_same_answer(self):
+        closed_port = self._error(requests.ConnectionError("Connection refused"))
+        self.assertIn(self.homebox.HOMEBOX_UNREACHABLE, json.dumps(closed_port))
+
+        answers = {
+            "not found": _response({}, status=404),
+            "server error": _response({}, status=500),
+            "redirect": _response({}, status=302),
+            "web page": _response(b"<html></html>", content_type="text/html"),
+            "no content type": _response(b"", content_type=""),
+            "too large": _response(b" " * (self.homebox.MAX_RESPONSE_SIZE + 1)),
+            "invalid JSON": _response(b"{nope"),
+            "deeply nested JSON": _response(b"[" * 200_000),
+            "other JSON object": _response({"status": "ok"}),
+            "JSON text": _response("ok"),
+            "list of numbers": _response([1, 2]),
+            "list of other objects": _response([{"status": "ok"}]),
+            "objects without an ID": _response([{"name": "ok"}]),
+            "objects with other children": _response([{"name": "ok", "id": 1, "children": 2}]),
+            "empty list": _response([]),
+            "other item list": _response({"items": [], "total": "none"}),
+        }
+        for name, answer in answers.items():
+            with self.subTest(name):
+                self.assertEqual(self._error(answer), closed_port)
+
+    def test_a_failing_item_list_gets_the_same_answer(self):
+        closed_port = self._error(requests.ConnectionError("Connection refused"))
+
+        for name, answer in {
+            "closed port": requests.ConnectionError("Connection refused"),
+            "not found": _response({}, status=404),
+            "web page": _response(b"<html></html>", content_type="text/html"),
+            "invalid JSON": _response(b"{nope"),
+            "invalid items": _response({"items": [1]}),
+            "too many items on a page": _response({"items": [_item(f"i{n}", "A") for n in range(101)]}),
+            "wrong total": _response({"items": [_item("i1", "A")], "total": 0}),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self._error(_response([]), answer), closed_port)
+
+    def test_the_answer_does_not_tell_whether_a_host_name_exists(self):
+        closed_port = self._error(requests.ConnectionError("Connection refused"))
+
+        for name, lookup in {
+            "unknown": {"side_effect": OSError("Name or service not known")},
+            "disallowed": {"return_value": [(2, 1, 6, "", ("169.254.169.254", 80))]},
+            "public without HTTPS": {"return_value": [(2, 1, 6, "", ("93.184.216.34", 80))]},
+        }.items():
+            with self.subTest(name), patch(f"{HOMEBOX}.socket.getaddrinfo", **lookup):
+                self.assertEqual(self._error(_response([]), base_url="http://homebox.example"), closed_port)
+
+    def test_a_rejected_token_is_still_reported(self):
+        for status in (401, 403):
+            with self.subTest(status):
+                self.assertIn("HomeBox rejected the API token.", json.dumps(self._error(_response({}, status=status))))
+
+    def test_a_timeout_is_still_reported(self):
+        for error in (requests.ConnectTimeout(), requests.ReadTimeout()):
+            with self.subTest(type(error).__name__):
+                self.assertIn("HomeBox did not respond in time.", json.dumps(self._error(error)))
+
+    def test_a_malformed_url_is_still_reported(self):
+        error = self._error(_response([]), base_url="homebox.example")
+
+        self.assertIn("Enter a valid HomeBox HTTP or HTTPS base URL.", json.dumps(error))
+
+    def test_the_item_limit_is_still_reported(self):
+        tree = [_node(f"i{n}", "Drill") for n in range(3)]
+        with patch(f"{HOMEBOX}.MAX_IMPORT_ITEMS", 2):
+            self.assertIn("HomeBox import exceeds the item limit.", json.dumps(self._error(_response(tree))))
+
+    def test_a_homebox_server_is_still_imported(self):
+        response = self._import(
+            _response([_node("l1", "Garage", "location", [_node("i1", "Drill")])]),
+            _response({"items": [_item("i1", "Drill", "l1")], "total": 1}),
+            _response({"id": "l1", "name": "Garage"}),
+            _response({"id": "i1", "name": "Drill", "description": "Cordless"}),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"created": 2, "area": 1, "box": 0, "article": 1, "tags": 0})
+        drill = InventoryEntry.objects.get(inventory=self.inventory, name="Drill")
+        self.assertEqual((drill.parent.name, drill.description), ("Garage", "Cordless"))

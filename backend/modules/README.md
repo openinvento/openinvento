@@ -3,7 +3,11 @@
 Modules are optional Django apps stored as packages in this directory. Instance
 administrators can enable or disable available modules under Instance Settings.
 `OPENINVENTO_MODULES` provides the initial enabled-module list when the instance
-settings row is first created, for example `OPENINVENTO_MODULES=loans`.
+settings row is first created. It defaults to `ai_assistant,mcp`; set it to a
+comma-separated list such as `OPENINVENTO_MODULES=loans` to choose another
+initial set. Each module also owns its upgrade migration and enables itself for
+existing instances when first installed; administrators can change that later
+in Instance Settings.
 
 Each module must provide a `module.json` and one `AppConfig` subclass in
 `apps.py`.
@@ -27,8 +31,10 @@ without running the module's code:
   translations from its locale files, `modules.<module-name>.name` and
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
-  `entry-details` slot), `page` (its own page with a sidebar entry) and
-  `public-page` (pages or API endpoints for people who aren't signed in). The
+  `entry-details` slot), `page` (its own page with a sidebar entry),
+  `setting-page` (a per-inventory settings page), `print-actions` (ways to
+  print labels, in the `print-actions` slot), and `public-page` (pages or
+  API endpoints for people who aren't signed in). The
   instance settings show a fixed sentence for each, and enabling a module with
   `public-page` asks for confirmation.
 
@@ -37,7 +43,8 @@ values or a missing `name` stop the start with a message that names the module
 and the problem.
 
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
-manifest lists the slot's value (`entry-card` for `entry-details`). And a
+manifest lists the slot's value (`entry-card` for `entry-details`,
+`print-actions` for `print-actions`). And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -46,6 +53,11 @@ may be opened without signing in while its manifest doesn't list
 own permission class goes next to one of them). Views that override
 `get_permissions()` and plain Django views count as anonymous, because the
 check can't follow them.
+
+Views that may be opened without signing in must not send stored photos as they
+are, because a photo can hold the coordinates of where it was taken. Use
+`public_image_response()` from `inventory/public_images.py`, which sends a copy
+without metadata.
 
 ## Django app
 
@@ -78,6 +90,40 @@ The available slots and the props they pass are listed in
 `frontend/src/slots/slot-manager.ts`; `entry-details` is shown on the article,
 box and area pages and in the shelf edit dialog.
 
+The slot `print-actions` is for modules that print labels on a printer. It is
+shown above the label download on the code page. A component gets the
+selected entries (`entryUuids`), the `inventoryUuid` and the chosen `options`
+(`media`, `layout`, `name`, `content`, `grouping`), which are what the
+download sends to `/api/codes/label-printer/`. A printer has one label size
+in it: `onMediaChange(media)` chooses that size on the page, so the layouts
+and the preview are the ones of the label that comes out. After printing, the
+component calls `onPrinted()`, and the page loads label codes that were
+created.
+
+The labels come from core, so every printer prints the label that the
+download gives:
+
+```python
+from inventory.label_contents import label_error, make_labels, read_label_options, read_label_uuids
+from inventory.labels import LabelError, render_label
+
+options = read_label_options(request.data, media="tze-12-360")  # the label size in the printer
+entries, invalid_uuids = self.selected_entries(read_label_uuids(request.data))
+if invalid_uuids:  # print all of the selection or nothing
+    raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
+use_urls = InstanceSettings.get_solo().qr_codes_include_url
+try:
+    labels = make_labels(entries, options, use_urls)  # creates the label codes that are missing
+    images = [render_label(label, options.layout, options.media).image for label in labels]
+except LabelError as error:
+    raise label_error(error) from error
+```
+
+`make_labels()` doesn't check who may see the entries: `selected_entries()`
+of `inventory.views.SelectedEntriesMixin` does, for a view that is an
+`InventoryScopedAPIView`. An image is black and white, with one pixel for
+each dot of the printer.
+
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,
 an entry in the main sidebar menu after the areas entry:
@@ -101,6 +147,24 @@ lists `page` in its `module.json`; otherwise the route sends the user to the
 dashboard. A module page can't take over the path of a core page. `titleKey`
 is a translation key for the page title in the header and the sidebar label,
 so both follow the current language.
+
+A module can register a per-inventory settings page with `registerSettingPage`.
+Inventory settings renders it while the module is enabled and lists
+`setting-page` in its manifest:
+
+```ts
+registerSettingPage({
+  module: "<module-name>",
+  path: "<module-name>",
+  component: MySettingsPage,
+  titleKey: "modules.<module-name>.name",
+  descriptionKey: "modules.<module-name>.description",
+  icon: SettingsIcon,
+})
+```
+
+The component receives the active `inventoryUuid` and can use a module-owned
+settings API and model for its configuration.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

@@ -11,9 +11,18 @@
     "logoutBtn": "Déconnexion"
   },
   "actions": {
+    "apply": "Appliquer",
     "delete": "Supprimer",
     "rename": "Renommer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "closeActions": "Fermer les actions",
+    "close": "Fermer",
+    "more": "Plus",
+    "edit": "Modifier",
+    "actionsFor": "Actions pour {{label}}"
+  },
+  "markdown": {
+    "empty": "Aucun texte pour le moment. Cliquez ici pour ajouter une description."
   },
   "areas": {
     "areaName": "Nom de la zone",
@@ -26,6 +35,7 @@
         "box": "Boîte",
         "shelf": "Étagère"
       },
+      "addArticleToShelf": "Ajouter un article",
       "allAreas": "Toutes les zones",
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
@@ -45,6 +55,7 @@
         "delete": "Impossible de supprimer l’élément.",
         "load": "Impossible de charger cette zone.",
         "move": "Impossible de déplacer cet élément.",
+        "moveIntoInnerBox": "Une boîte ne peut pas être déplacée dans une boîte qu’elle contient.",
         "save": "Impossible d’enregistrer l’élément."
       },
       "fields": {
@@ -127,7 +138,15 @@
       "storedInBrowser": "Ces options sont enregistrées dans ce navigateur."
     },
     "description": "Scannez le code-barres d'un produit pour le rechercher et ajoutez-le ici",
-    "scannedArticles": "Articles scannés"
+    "scannedArticles": "Articles scannés",
+    "added": "Ajouté",
+    "add": "Ajouter {{name}}",
+    "errors": {
+      "loadInventory": "Impossible de charger l’inventaire.",
+      "selectInventory": "Sélectionnez un inventaire avant de scanner.",
+      "addArticle": "Impossible d’ajouter l’article."
+    },
+    "remove": "Retirer {{name}}"
   },
   "barcodeInput": {
     "error": "Impossible de rechercher ce code.",
@@ -206,11 +225,24 @@
       "noArea": "Sans zone",
       "noBox": "Sans boîte",
       "noCategory": "Sans catégorie",
+      "noBoxesFound": "Aucune boîte trouvée.",
+      "noCategoriesFound": "Aucune catégorie trouvée.",
       "noShelf": "Sans étagère",
+      "noShelvesFound": "Aucune étagère trouvée.",
       "saveChanges": "Enregistrer les modifications",
+      "searchBoxesPlaceholder": "Rechercher des boîtes…",
+      "searchCategoriesPlaceholder": "Rechercher des catégories…",
+      "searchShelvesPlaceholder": "Rechercher des étagères…",
       "saving": "Enregistrement…",
       "stockFields": "Seuils de stock"
     }
+  },
+  "proxyLogin": {
+    "title": "Votre session a expiré",
+    "description": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer. Les saisies non enregistrées sur cette page seront perdues.",
+    "signIn": "Se reconnecter",
+    "stay": "Rester sur cette page",
+    "error": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer."
   },
   "auth": {
     "errors": {
@@ -229,6 +261,7 @@
       "passwordRequired": "Le mot de passe est obligatoire.",
       "passwordSimilar": "Le mot de passe est trop similaire à vos informations personnelles.",
       "passwordTooShort": "Le mot de passe est trop court. Il doit contenir au moins 8 caractères.",
+      "passwordUnchanged": "Choisissez un mot de passe différent de l'actuel.",
       "usernameBreakGlass": "Ce compte est un accès de secours, son nom d'utilisateur ne peut donc pas être modifié.",
       "usernameRequired": "Le nom d’utilisateur est obligatoire.",
       "usernameTaken": "Ce nom d’utilisateur est déjà utilisé."
@@ -256,12 +289,37 @@
       "redirecting": "Redirection vers l'authentification unique...",
       "configError": "Les options de connexion n'ont pas pu être chargées.",
       "retry": "Réessayer"
+    },
+    "login": {
+      "welcome": "Bienvenue dans OpenInvento",
+      "descriptionEmail": "Connectez-vous avec votre adresse e-mail ou votre nom d’utilisateur.",
+      "descriptionUsername": "Connectez-vous avec votre nom d’utilisateur.",
+      "identifierEmail": "E-mail ou nom d’utilisateur",
+      "identifier": "Nom d’utilisateur",
+      "submit": "Se connecter",
+      "submitting": "Connexion en cours...",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "S’inscrire"
+    },
+    "labels": {
+      "name": "Nom",
+      "username": "Nom d’utilisateur",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe"
+    },
+    "signup": {
+      "title": "Créez votre compte OpenInvento",
+      "description": "Inscrivez-vous pour commencer à gérer votre inventaire.",
+      "submit": "S’inscrire",
+      "submitting": "Création du compte...",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "logIn": "Se connecter"
     }
   },
   "boxes": {
-    "articleCount_one": "{{count}} article",
-    "articleCount_other": "{{count}} articles",
     "backToArea": "Retour à la zone",
+    "backToBox": "Retour à {{name}}",
     "confirmDelete": "Supprimer {{name}} ?",
     "editBox": "Modifier la boîte",
     "editIdentifier": "Modifier identifiant",
@@ -274,7 +332,10 @@
       "load": "Impossible de charger cette boîte."
     },
     "identifierTitle": "Modifier l’identifiant de la boîte",
-    "loading": "Chargement de la boîte…"
+    "innerBoxes": "Boîtes",
+    "loading": "Chargement de la boîte…",
+    "noParentBox": "Pas dans une autre boîte",
+    "parentBox": "Boîte parente"
   },
   "categoriesAndFields": {
     "addCategory": "Ajouter une catégorie",
@@ -571,9 +632,13 @@
     "nameWarningContinue": "Continuer",
     "nameWarningCancel": "Annuler",
     "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
-    "downloadLabels": "Télécharger les étiquettes"
+    "downloadLabels": "Télécharger les étiquettes",
+    "layoutVertical": "Portrait",
+    "layoutHorizontal": "Paysage"
   },
   "modules": {
+    "ai_assistant": { "name": "Assistant IA", "description": "Fournit un chat IA et la création rapide d’articles avec un LLM configuré." },
+    "mcp": { "name": "MCP", "description": "Active les intégrations Model Context Protocol pour cet inventaire." },
     "loans": {
       "name": "Prêts",
       "description": "Enregistre les articles et les boîtes prêtés et la date à laquelle ils doivent revenir."
@@ -585,6 +650,10 @@
     "publicpage": {
       "name": "Page publique",
       "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
+    },
+    "server_label_printers": {
+      "description": "Imprime des étiquettes depuis n’importe quel appareil : le serveur envoie chaque étiquette sous forme d’image à une adresse de webhook qu’un administrateur de l’instance configure, par exemple une automatisation Home Assistant ou un script à côté de l’imprimante.",
+      "name": "Imprimantes d’étiquettes côté serveur"
     }
   },
   "navActions": {
@@ -609,7 +678,10 @@
     "notifications": "Notifications",
     "rename": "Renommer",
     "renameTitle": "Renommer {{kind}}",
-    "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})"
+    "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})",
+    "favorite": "Favori",
+    "addFavorite": "Ajouter {{name}} aux favoris",
+    "removeFavorite": "Retirer {{name}} des favoris"
   },
   "providerSelection": {
     "addProvider": "Ajouter un fournisseur",
@@ -706,6 +778,59 @@
     "searchTitle": "Rechercher",
     "submit": "Rechercher"
   },
+  "serverLabelPrinters": {
+    "add": "Ajouter une imprimante",
+    "adminOnly": "Seuls les administrateurs de l’instance peuvent configurer des imprimantes. Chaque membre de l’inventaire peut y imprimer depuis la page « Codes QR et codes-barres ».",
+    "cancel": "Annuler",
+    "change": "Modifier l’imprimante",
+    "delete": "Supprimer {{name}}",
+    "deleteConfirm": "Supprimer l’imprimante {{name}} ?",
+    "description": "Imprimantes auxquelles le serveur envoie des étiquettes",
+    "edit": "Modifier {{name}}",
+    "explanation": "Le serveur envoie chaque étiquette à l’adresse de webhook de l’imprimante sous forme de requête JSON. Elle contient l’étiquette en image PNG (une URI de données, un pixel par point de l’imprimante), si bien qu’une automatisation Home Assistant ou un script à côté de l’imprimante peut l’imprimer telle quelle.",
+    "loadError": "Impossible de charger les imprimantes.",
+    "media": "Taille d’étiquette dans l’imprimante",
+    "mediaHint": "Les étiquettes pour cette imprimante ont toujours cette taille, quel que soit le choix sur la page « Codes QR et codes-barres ».",
+    "name": "Nom",
+    "nameInvalid": "Saisissez un nom de 100 caractères au plus.",
+    "nameTaken": "Une autre imprimante de cet inventaire porte déjà ce nom.",
+    "noPrinters": "Aucune imprimante n’est configurée pour cet inventaire.",
+    "printError": "Impossible d’imprimer les étiquettes.",
+    "printOn": "Imprimer sur {{printer}}",
+    "printer": "Imprimante",
+    "problems": {
+      "address_refused": "Le serveur n’envoie rien à cette adresse.",
+      "https_required": "Une adresse hors du réseau local nécessite https://.",
+      "invalid_answer": "La réponse du destinataire n’a pas été comprise.",
+      "invalid_url": "L’adresse de webhook n’est pas valide.",
+      "redirect": "Le destinataire a répondu par une redirection (HTTP {{status}}), qui n’est jamais suivie. Saisissez l’adresse finale.",
+      "status": "Le destinataire a répondu par une erreur (HTTP {{status}}).",
+      "timeout": "Le destinataire n’a pas répondu à temps.",
+      "tls": "Le certificat du destinataire n’a pas pu être vérifié.",
+      "unknown": "L’étiquette n’a pas pu être envoyée.",
+      "unknown_host": "Le serveur ne trouve pas le destinataire sous ce nom.",
+      "unreachable": "Le destinataire est injoignable."
+    },
+    "removeSecret": "Retirer le secret",
+    "save": "Enregistrer",
+    "saveError": "Impossible d’enregistrer l’imprimante.",
+    "secret": "Secret (facultatif)",
+    "secretHint": "Avec un secret, chaque requête porte l’en-tête X-OpenInvento-Signature : sha256= et le HMAC-SHA256 du contenu. Un script peut ainsi vérifier d’où vient une étiquette.",
+    "secretKept": "Un secret est défini. Laissez vide pour le conserver.",
+    "sendRemaining": "Envoyer les étiquettes restantes ({{remaining}})",
+    "sent": "Étiquettes envoyées à {{printer}} : {{sent}}. Seule l’imprimante montre si elles ont été imprimées.",
+    "sentSome": "Étiquettes envoyées à {{printer}} : {{sent}} sur {{total}}.",
+    "sizeDiffers": "{{printer}} contient une autre taille d’étiquette : {{size}}.",
+    "test": "Envoyer une étiquette de test",
+    "testFailed": "L’étiquette de test n’a pas été envoyée.",
+    "testSent": "Le destinataire a accepté l’étiquette de test. Vérifiez sur l’imprimante qu’elle est sortie.",
+    "title": "Imprimantes d’étiquettes",
+    "tooMany": "Cet inventaire a déjà autant d’imprimantes qu’il peut en avoir.",
+    "url": "Adresse de webhook",
+    "urlHint": "http:// uniquement dans le réseau local, https:// partout ailleurs. Les membres ne voient jamais cette adresse.",
+    "urlUnreadable": "L’adresse n’est plus lisible. Saisissez-la de nouveau.",
+    "useSize": "Utiliser la taille d’étiquette de l’imprimante"
+  },
   "settings": {
     "UISettings": "Paramètres de l'interface utilisateur",
     "accountLoadError": "Impossible de charger les informations du compte.",
@@ -739,10 +864,13 @@
       "modules": {
         "description": "Choisissez les modules facultatifs disponibles dans cette instance.",
         "noAvailableModules": "Aucun module facultatif n’est installé.",
+        "updateError": "Impossible de mettre à jour les modules activés.",
         "title": "Modules",
         "uses": {
           "entry-card": "Affiche une carte sur les pages des entrées.",
           "page": "Ajoute sa propre page à la barre latérale.",
+          "print-actions": "Ajoute des moyens d’imprimer des étiquettes à la gestion des codes.",
+          "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
@@ -854,6 +982,8 @@
         "empty": "Aucune étiquette. Créez-en une pour commencer."
       },
       "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
+      "ai": { "title": "Chat IA et création rapide par IA", "description": "Configurez le chat IA et la création rapide par IA pour cet inventaire.", "menuDescription": "Activer et configurer le chat IA et la création rapide par IA.", "enable": "Activer le chat IA", "enableDescription": "Afficher le chat IA dans la barre latérale.", "provider": "Fournisseur LLM", "providerRequired": "Choisissez un fournisseur ici pour terminer la configuration du chat IA.", "chooseProvider": "Choisir un LLM configuré", "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat IA ou la création rapide.", "quickCreationDescription": "Générez les détails d’un article à partir d’une description textuelle.", "quickCreationEnable": "Activer la création rapide par IA", "quickCreationEnableDescription": "Afficher un champ IA sur la page de création d’article.", "quickCreationProvider": "Fournisseur LLM pour la création rapide par IA", "quickCreationProviderRequired": "Choisissez un fournisseur ici pour terminer la configuration de la création rapide par IA.", "quickCreationTitle": "Création rapide par IA" },
+      "mcp": { "title": "MCP", "description": "Configurez l’accès Model Context Protocol pour cet inventaire.", "enable": "Activer MCP", "enableDescription": "Autoriser les intégrations MCP à accéder à cet inventaire." },
       "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
       "sectionNotFound": "Cette page de paramètres est introuvable.",
       "general": "Général",
@@ -924,7 +1054,10 @@
     "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
     "settingsOverview": "Aperçu des paramètres"
   },
+  "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
+  "aiQuickCreation": { "error": "Impossible de générer le brouillon de l’article.", "generate": "Remplir le formulaire", "generating": "Génération...", "open": "Création rapide avec l’IA", "promptLabel": "Décrivez l’article", "promptPlaceholder": "Par exemple : une perceuse sans fil avec deux batteries et une mallette", "speechError": "Impossible de démarrer la reconnaissance vocale. Vérifiez l’autorisation du microphone et réessayez.", "startListening": "Démarrer la dictée", "stopListening": "Arrêter la dictée" },
   "sidebar": {
+    "aiChat": "Chat IA",
     "areas": "Zones",
     "article": "Article",
     "categoriesAndFields": "Catégories et champs",
@@ -938,7 +1071,14 @@
     "noFavorites": "Aucun favori pour le moment.",
     "removeFavorite": "Retirer des favoris",
     "search": "Rechercher",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "areasRecent": "Zones - Récentes",
+    "more": "Plus",
+    "currentInventory": "Inventaire actuel",
+    "title": "Barre latérale",
+    "description": "Affiche la barre latérale pour mobile.",
+    "toggle": "Afficher ou masquer la barre latérale",
+    "help": "Aide"
   },
   "inventorySwitcher": {
     "create": "Créer un inventaire",
@@ -947,5 +1087,36 @@
     "name": "Nom de l’inventaire",
     "creating": "Création…",
     "createError": "Impossible de créer l’inventaire."
+  },
+  "articleIconPicker": {
+    "choose": "Choisir une icône",
+    "search": "Rechercher des icônes",
+    "hide": "Masquer les icônes"
+  },
+  "imagePreview": {
+    "open": "Ouvrir {{alt}} en plein écran",
+    "close": "Fermer l’aperçu en plein écran",
+    "title": "{{alt}} en plein écran"
+  },
+  "articleCreate": {
+    "save": "Enregistrer l’article"
+  },
+  "imageUpload": {
+    "processError": "Impossible de traiter l’image sélectionnée.",
+    "formatError": "Choisissez une image JPG ou PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Trop de requêtes. Veuillez réessayer plus tard.",
+    "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "L’étagère de destination est introuvable.",
+      "destinationBox": "La boîte de destination est introuvable.",
+      "box": "La boîte est introuvable."
+    }
+  },
+  "breadcrumb": {
+    "label": "Fil d’Ariane"
   }
 }

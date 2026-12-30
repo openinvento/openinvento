@@ -36,16 +36,17 @@ python manage.py create_initial_admin
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
-export DJANGO_WSGI_MODULE=openinvento.wsgi:application
+export DJANGO_ASGI_MODULE=openinvento.asgi:application
 
 echo "Starting Django..."
 gunicorn \
     "$@" \
     --control-socket /tmp/gunicorn.ctl \
     --workers "${GUNICORN_WORKERS:-3}" \
+    --worker-class uvicorn.workers.UvicornWorker \
     --access-logfile "-" \
     --error-logfile "-" \
-    "${DJANGO_WSGI_MODULE}" &
+    "${DJANGO_ASGI_MODULE}" &
 backend_pid=$!
 
 scheduler_pid=""

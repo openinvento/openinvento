@@ -55,7 +55,7 @@ export function NavFavorites({
                         }
                       >
                         <MoreHorizontalIcon />
-                        <span className="sr-only">More</span>
+                        <span className="sr-only">{t("sidebar.more")}</span>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         className="w-56 rounded-lg"

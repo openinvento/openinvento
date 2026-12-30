@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslation } from "react-i18next"
 import { useLocation } from "react-router"
 
 import { NavFavorites } from "@/components/nav-favorites"
@@ -16,17 +17,18 @@ import {
 } from "@/components/ui/sidebar"
 import { SearchIcon, HomeIcon, DoorClosedIcon, Settings2Icon, MessageCircleQuestionIcon, QrCodeIcon, TextSearchIcon, WarehouseIcon } from "lucide-react"
 import { FAVORITES_CHANGED_EVENT, getFavorites, removeFavorite, type Favorite } from "@/utils/favorites"
-import i18n from "@/i18n"
 import { getSidebarData, type SidebarData } from "@/utils/api/general"
 import { inventoryApi, setAvailableInventories, type Area } from "@/utils/api/inventory"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getPageRegistrations } from "@/slots/slot-manager"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { useAIAssistantEnabled } from "../../modules/ai_assistant/use-ai-assistant-enabled"
 
-// This is sample data.
+// Titles are translation keys: they are translated on render, so they follow a language switch.
 const data = {
   navMain: [
     {
-      title: i18n.t("sidebar.search"),
+      titleKey: "sidebar.search",
       url: "/app/search",
       icon: (
         <SearchIcon
@@ -42,7 +44,7 @@ const data = {
       ),
     }, */
     {
-      title: i18n.t("sidebar.home"),
+      titleKey: "sidebar.home",
       url: "/app",
       icon: (
         <HomeIcon
@@ -51,7 +53,7 @@ const data = {
       isActive: true,
     },
     {
-      title: i18n.t("sidebar.areas"),
+      titleKey: "sidebar.areas",
       url: "/app/areas",
       icon: (
         <DoorClosedIcon
@@ -61,7 +63,7 @@ const data = {
       badge: "10",
     },
     {
-      title: i18n.t("sidebar.codeManagement"),
+      titleKey: "sidebar.codeManagement",
       url: "/app/codemanagement",
       icon: (
         <QrCodeIcon
@@ -71,7 +73,7 @@ const data = {
       badge: "10",
     },
     {
-      title: i18n.t("sidebar.categoriesAndFields"),
+      titleKey: "sidebar.categoriesAndFields",
       url: "/app/manage-categories-and-fields",
       icon: (
         <TextSearchIcon
@@ -93,7 +95,7 @@ const data = {
   ],
   navSecondary: [
     {
-      title: i18n.t("sidebar.settings"),
+      titleKey: "sidebar.settings",
       url: "/app/settings",
       icon: (
         <Settings2Icon
@@ -101,12 +103,12 @@ const data = {
       ),
     },
     {
-      title: i18n.t("sidebar.inventorySettings"),
+      titleKey: "sidebar.inventorySettings",
       url: "/app/inventory-settings",
       icon: <WarehouseIcon />,
     },
     {
-      title: "Help",
+      titleKey: "sidebar.help",
       url: "https://openinvento.github.io/docs/",
       icon: (
         <MessageCircleQuestionIcon
@@ -174,12 +176,15 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { t } = useTranslation()
   const location = useLocation()
   const [favorites, setFavorites] = React.useState<Favorite[]>([])
   const [sidebar, setSidebar] = React.useState<SidebarData | null>(null)
   const [areas, setAreas] = React.useState<Area[]>([])
   // Enabled modules that list "page" in their module.json.
   const [enabledModules, setEnabledModules] = React.useState<string[]>([])
+  const { selectedInventory } = useSelectedInventory()
+  const aiChatEnabled = useAIAssistantEnabled(selectedInventory?.uuid)
 
   React.useEffect(() => {
     const loadModules = () => void getModulesUsing("page").then(setEnabledModules).catch(() => setEnabledModules([]))
@@ -220,14 +225,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     .filter(({ module, sidebar }) => sidebar && enabledModules.includes(module))
     .map(({ path, titleKey, sidebar }) => {
       const Icon = sidebar!.icon
-      return { title: i18n.t(titleKey), url: `/app/${path}`, icon: <Icon />, isActive: false }
+      return { titleKey, url: `/app/${path}`, icon: <Icon />, isActive: false }
     })
   const areasIndex = data.navMain.findIndex((item) => item.url === "/app/areas")
-  const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages, ...data.navMain.slice(areasIndex + 1)]
-    .map((item) => ({
+  const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages.filter((item) => item.url !== "/app/ai-chat" || aiChatEnabled), ...data.navMain.slice(areasIndex + 1)]
+    .map(({ titleKey, ...item }) => ({
     ...item,
+    title: t(titleKey),
     isActive: location.pathname === item.url || (item.url === "/app" && location.pathname === "/app/dashboard")
     }))
+  const navSecondary = data.navSecondary.map(({ titleKey, ...item }) => ({ ...item, title: t(titleKey) }))
 
   return (
     <Sidebar className="border-r-0" {...props}>
@@ -240,7 +247,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavAreasList areas={areas} />
         {/* Readding this later */}
        {/*  <NavWorkspaces areas={data.areas} /> */}
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
+        <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarRail />
       <div className="">

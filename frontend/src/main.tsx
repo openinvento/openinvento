@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider, Navigate, type RouteObject } from 'react-router' // 💡 Wichtig: aus 'react-router' importieren
 import './index.css'
+import StandaloneTopCover from './components/StandaloneTopCover.tsx'
 import LoginPage from './routes/auth/Login.tsx'
 import SignupPage from './routes/auth/Signup.tsx'
 import AppLayout from './layouts/AppLayout.tsx'
@@ -20,6 +21,8 @@ import ErrorPage from './routes/Error.tsx'
 import SearchPage from './routes/inventory/SearchPage.tsx'
 import MagicArticleImportPage from './routes/inventory/MagicArticleImportPage.tsx'
 import { SessionGuard } from './components/auth/session-guard.tsx'
+import ProxyLoginDialog from './components/auth/proxy-login-dialog.tsx'
+import { initProxyAuth } from './utils/api/proxy-auth.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
@@ -50,6 +53,20 @@ function updateTheme() {
 }
 
 updateTheme();
+
+/* Standalone mode handling -> Add 'is-standalone' class to the root element if the app is running in standalone mode */
+if (typeof window !== 'undefined') {
+  const isIOSOrIPad =
+    /iPad|iPhone|iPod/.test(window.navigator.userAgent) ||
+    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+
+  if (isIOSOrIPad && isStandalone) {
+    document.documentElement.classList.add('is-standalone')
+  }
+}
 
 // Instant reaction when localStorage changes (e.g., from SettingsPage)
 if (typeof window !== 'undefined') {
@@ -138,6 +155,8 @@ const modulePageRoutes: RouteObject[] = getPageRegistrations()
 
 const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
 
+initProxyAuth()
+
 /* Routes configuration */
 const router = createBrowserRouter([
   {
@@ -194,7 +213,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
   <TooltipProvider>
     <MobileZoomControl />
+    <StandaloneTopCover />
     <RouterProvider router={router} />
+    <ProxyLoginDialog />
   </TooltipProvider>
   </StrictMode>,
 )

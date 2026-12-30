@@ -3,6 +3,12 @@ name: Update Umbrel template version
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to use for the Umbrel version update
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -18,6 +24,8 @@ jobs:
         with:
           client-id: ${{ secrets.BOT_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Check out main
         uses: actions/checkout@v7
@@ -26,7 +34,7 @@ jobs:
 
       - name: Update Umbrel versions
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.event.release.tag_name }}
         run: |
           python - <<'PY'
           import os
@@ -59,16 +67,25 @@ jobs:
           compose.write_text(text)
           PY
 
+      - name: Get bot user ID
+        id: bot-user
+        env:
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
+          APP_SLUG: ${{ steps.bot-token.outputs.app-slug }}
+        run: echo "id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
+
       - name: Open version update pull request
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ steps.bot-token.outputs.token }}
           branch: automation/update-umbrel-version
           delete-branch: true
-          commit-message: "chore: update Umbrel template to ${{ github.event.release.tag_name }}"
-          title: "chore: update Umbrel template to ${{ github.event.release.tag_name }}"
+          commit-message: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
+          author: "${{ steps.bot-token.outputs.app-slug }}[bot] <${{ steps.bot-user.outputs.id }}+${{ steps.bot-token.outputs.app-slug }}[bot]@users.noreply.github.com>"
+          committer: "${{ steps.bot-token.outputs.app-slug }}[bot] <${{ steps.bot-user.outputs.id }}+${{ steps.bot-token.outputs.app-slug }}[bot]@users.noreply.github.com>"
+          title: "chore: update Umbrel template to ${{ inputs.release_tag || github.event.release.tag_name }}"
           body: |
-            Updates the Umbrel manifest version and pinned image tag to match the published OpenInvento release `${{ github.event.release.tag_name }}`.
+            Updates the Umbrel manifest version and pinned image tag to match the OpenInvento release `${{ inputs.release_tag || github.event.release.tag_name }}`.
 
             Merge this before copying the source templates into the Umbrel community store.
           add-paths: |

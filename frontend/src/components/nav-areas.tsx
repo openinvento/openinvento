@@ -16,6 +16,7 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 import { ChevronRightIcon, PlusIcon, MoreHorizontalIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 export function NavWorkspaces({
   areas: areas,
@@ -29,9 +30,10 @@ export function NavWorkspaces({
     }[]
   }[]
 }) {
+  const { t } = useTranslation()
   return (
     <SidebarGroup>
-    <SidebarGroupLabel>Areas - Recent</SidebarGroupLabel>
+    <SidebarGroupLabel>{t("sidebar.areasRecent")}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {areas.map((area) => (
@@ -72,7 +74,7 @@ export function NavWorkspaces({
             <SidebarMenuButton className="text-sidebar-foreground/70">
               <MoreHorizontalIcon
               />
-              <span>More</span>
+              <span>{t("sidebar.more")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
