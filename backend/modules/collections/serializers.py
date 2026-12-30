@@ -138,6 +138,14 @@ class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         except (OSError, SyntaxError) as exc:
             raise serializers.ValidationError("Invalid image file.") from exc
 
+    def update(self, collection, validated_data):
+        try:
+            return super().update(collection, validated_data)
+        except NotFound:
+            # The file is stored before the row is written, and the row is gone.
+            collection.cover.storage.delete(collection.cover.name)
+            raise
+
     class Meta:
         model = Collection
         fields = ("cover",)

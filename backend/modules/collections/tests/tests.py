@@ -1,6 +1,8 @@
 import io
+import os
 import shutil
 import tempfile
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -12,6 +14,7 @@ from inventory.models import Inventory, InventoryEntry
 from test_support import CREDENTIAL
 
 from ..models import Collection, CollectionEntry, EditMode
+from ..views import CollectionViewSet
 
 
 def png_file(name="cover.png"):
@@ -53,6 +56,20 @@ class CollectionTestCase(TestCase):
 
     def url(self, collection, suffix=""):
         return f"/api/collections/{collection.uuid}/{suffix}"
+
+    def after_loading(self, change):
+        """Runs change() in every request right after it loaded the collection, like another request would."""
+        original = CollectionViewSet.get_object
+
+        def get_object_then_change(viewset):
+            collection = original(viewset)
+            change()
+            return collection
+
+        return mock.patch.object(CollectionViewSet, "get_object", get_object_then_change)
+
+    def deleted_after_loading(self, collection):
+        return self.after_loading(lambda: Collection.objects.filter(pk=collection.pk).delete())
 
     def assert_code(self, response, status, code):
         self.assertEqual(response.status_code, status, response.data)
@@ -398,22 +415,11 @@ class CollectionModuleTests(CollectionTestCase):
 
 class CollectionTakeOverRaceTests(CollectionTestCase):
     def test_take_over_loses_against_an_earlier_one(self):
-        from unittest import mock
-
-        from ..views import CollectionViewSet
-
         collection = self.make_collection()
         self.inventory.users.remove(self.owner)
         third = CustomUser.objects.create_user(username="third", password=CREDENTIAL)
         self.inventory.users.add(third)
-        original = CollectionViewSet.get_object
-
-        def get_object_then_someone_else_takes_over(viewset):
-            loaded = original(viewset)
-            Collection.objects.filter(pk=collection.pk).update(owner=third)
-            return loaded
-
-        with mock.patch.object(CollectionViewSet, "get_object", get_object_then_someone_else_takes_over):
+        with self.after_loading(lambda: Collection.objects.filter(pk=collection.pk).update(owner=third)):
             response = self.as_user(self.member).post(self.url(collection, "take-over/"))
         self.assert_code(response, 409, "collection_has_owner")
         collection.refresh_from_db()
@@ -435,18 +441,9 @@ class CollectionStaleSaveTests(CollectionTestCase):
         super().tearDown()
 
     def passed_on_after_loading(self, collection):
-        from unittest import mock
-
-        from ..views import CollectionViewSet
-
-        original = CollectionViewSet.get_object
-
-        def get_object_then_the_owner_passes_it_on(viewset):
-            loaded = original(viewset)
-            Collection.objects.filter(pk=collection.pk).update(owner=self.member, edit_mode=EditMode.OWNER)
-            return loaded
-
-        return mock.patch.object(CollectionViewSet, "get_object", get_object_then_the_owner_passes_it_on)
+        return self.after_loading(lambda: Collection.objects.filter(pk=collection.pk).update(
+            owner=self.member, edit_mode=EditMode.OWNER,
+        ))
 
     def assert_still_passed_on(self, collection):
         collection.refresh_from_db()
@@ -471,22 +468,19 @@ class CollectionStaleSaveTests(CollectionTestCase):
         self.assertTrue(collection.cover)
 
     def test_rename_of_a_collection_deleted_meanwhile_is_404(self):
-        from unittest import mock
-
-        from ..views import CollectionViewSet
-
         collection = self.make_collection()
-        original = CollectionViewSet.get_object
-
-        def get_object_then_the_owner_deletes_it(viewset):
-            loaded = original(viewset)
-            Collection.objects.filter(pk=collection.pk).delete()
-            return loaded
-
-        with mock.patch.object(CollectionViewSet, "get_object", get_object_then_the_owner_deletes_it):
+        with self.deleted_after_loading(collection):
             response = self.as_user(self.member).patch(self.url(collection), {"name": "Hand tools"}, format="json")
         self.assertEqual(response.status_code, 404, response.data)
         self.assertFalse(Collection.objects.filter(pk=collection.pk).exists())
+
+    def test_cover_for_a_collection_deleted_meanwhile_leaves_no_file(self):
+        collection = self.make_collection()
+        with self.deleted_after_loading(collection):
+            response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": png_file()},
+                                                    format="multipart")
+        self.assertEqual(response.status_code, 404, response.data)
+        self.assertEqual([name for _, _, names in os.walk(self.media) for name in names], [])
 
     def test_edit_moves_updated_at(self):
         collection = self.make_collection()
