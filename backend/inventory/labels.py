@@ -370,37 +370,69 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
         profile.min_module_dots,
     )
     size = len(matrix) * dots
+    if profile.length_dots is not None:
+        return render_fixed_narrow(content, profile, matrix, dots, level)
     left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
     text_x = left + size + QUIET_ZONE * dots
-    # Fixed-length labels have a known amount of room along the feed. Keep the identifier on
-    # one line and size it to use that room; continuous tape instead uses two lines to stay short.
-    lines = [identifier] if profile.length_dots is not None else identifier_lines(identifier, content.label_code)
+    lines = identifier_lines(identifier, content.label_code)
     # The size of two lines of capitals with the tail of Q, the same for every identifier.
     max_font_size = min(
         floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
         floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
     )
-    if profile.length_dots is None:
-        font_size = max_font_size
-    else:
-        available = profile.length_dots - text_x - profile.trailing_dots
-        font_size = min(max_font_size, floor(available / (len(identifier) * ADVANCE)))
+    font_size = max_font_size
     width = max(len(line) for line in lines) * ADVANCE * font_size
     length = round(text_x + width + profile.trailing_dots)
-    # A label with a fixed length can't grow with the identifier, so a long one gets smaller text
-    # until it fits. The code keeps its size.
-    while profile.length_dots is not None and length > profile.length_dots:
-        font_size -= 1
-        if font_size < 2:
-            raise LabelError("The identifier doesn't fit on this label.")
-        # Measured: a character advances by whole dots, and in a long line the difference to
-        # ADVANCE adds up to several dots, which would end up in the code's quiet zone.
-        width = max(font(font_size).getlength(line) for line in lines)
-        length = round(text_x + width + profile.trailing_dots)
     image = Image.new("L", (length, profile.print_dots), 255)
     draw = ImageDraw.Draw(image)
     draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
     draw_lines(draw, lines, font_size, IDENTIFIER_PITCH, text_x + width / 2, profile.print_dots)
+    return image, level
+
+
+def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list[bool]], dots: int, level: str) -> tuple[Image.Image, str]:
+    """Place the QR code, identifier, optional name, and label edges at equal intervals."""
+    length = profile.length_dots
+    assert length is not None
+    size = len(matrix) * dots
+    identifier = content.identifier
+    name = normalized_name(content.name)
+    identifier_lines_to_draw = identifier_lines(identifier, content.label_code) if name else [identifier]
+    identifier_size = min(
+        floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
+        floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
+    )
+    name_size = min(
+        floor((profile.print_dots - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
+        floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
+    )
+    id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
+    name_text = name_lines(name, name_size, profile) if name else []
+    name_width = max((font(name_size).getlength(line) for line in name_text), default=0)
+    items = 3 if name_text else 2
+    # Keep a generous minimum gap, then distribute any additional space evenly.
+    minimum_gap = max(QUIET_ZONE * dots, profile.dots(1.5))
+    gap = (length - size - id_width - name_width) / (items + 1)
+    while gap < minimum_gap and min(identifier_size, name_size if name_text else identifier_size) > 2:
+        identifier_size -= 1
+        id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
+        if name_text:
+            name_size -= 1
+            name_text = name_lines(name, name_size, profile)
+            name_width = max(font(name_size).getlength(line) for line in name_text)
+        gap = (length - size - id_width - name_width) / (items + 1)
+    if gap < minimum_gap:
+        raise LabelError("The identifier doesn't fit on this label.")
+    image = Image.new("L", (length, profile.print_dots), 255)
+    draw = ImageDraw.Draw(image)
+    left = round(gap)
+    draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
+    id_left = left + size + gap
+    draw_lines(draw, identifier_lines_to_draw, identifier_size, IDENTIFIER_PITCH,
+               id_left + id_width / 2, profile.print_dots)
+    if name_text:
+        name_left = id_left + id_width + gap
+        draw_lines(draw, name_text, name_size, NAME_PITCH, name_left + name_width / 2, profile.print_dots)
     return image, level
 
 
@@ -457,7 +489,8 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
             if not lines:
                 return image
             width = max(len(line) for line in lines) * ADVANCE * font_size
-            left = image.width + round(ADVANCE * font_size / 2)
+            gap = 0 if profile.length_dots is not None else round(ADVANCE * font_size / 2)
+            left = image.width + gap
             length = round(left + width + profile.trailing_dots)
             if length <= profile.length_dots or font_size == smallest:
                 break
@@ -536,7 +569,7 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     check_printable(content.identifier, "code")
     check_printable(content.name, "name", code="label_name_unprintable")
     image, level = RENDERERS[layout](content, profile)
-    if content.name:
+    if content.name and profile.length_dots is None:
         image = append_name(image, content.name, profile)
     if profile.length_dots is not None:
         if image.width > profile.length_dots:
