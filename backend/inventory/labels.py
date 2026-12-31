@@ -418,13 +418,12 @@ def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list
         floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
         floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
     )
-    # Use the same fixed advance as the other label layouts. Pillow's measured glyph
-    # widths vary with rounding and can shrink a line one dot earlier than its layout width.
-    id_width = max(len(line) for line in identifier_lines_to_draw) * ADVANCE * identifier_size
-    available_id_width = length - profile.trailing_dots - size - 2 * minimum_gap
+    id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
+    # The trailing blank already provides the identifier's outer quiet space.
+    available_id_width = length - profile.trailing_dots - size - minimum_gap
     while id_width > available_id_width and identifier_size > 2:
         identifier_size -= 1
-        id_width = max(len(line) for line in identifier_lines_to_draw) * ADVANCE * identifier_size
+        id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
     if id_width > available_id_width:
         raise LabelError("The identifier doesn't fit on this label.")
 
@@ -442,16 +441,17 @@ def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list
     )
     minimum_name_size = min(name_size, ceil(profile.dots(MIN_NAME_CAP_MM) / CAP_HEIGHT))
     name_width = max((len(line) for line in name_text), default=0) * ADVANCE * name_size
-    while name_text and name_width > room and name_size > minimum_name_size:
+    # Reserve two edge dots for the rounded glyph bounds when centring the text.
+    while name_text and name_width + 2 > room and name_size > minimum_name_size:
         name_size -= 1
         name_text = name_lines(name, name_size, profile)
         name_width = max((len(line) for line in name_text), default=0) * ADVANCE * name_size
-    if name_text and name_width > room:
+    if name_text and name_width + 2 > room:
         if room < MIN_NAME_LINE_CHARACTERS * ADVANCE * name_size:
             name_text = []
         else:
             name_text = name_lines(name, name_size, profile, room)
-            if max(len(line) for line in name_text) * ADVANCE * name_size > room:
+            if max(len(line) for line in name_text) * ADVANCE * name_size + 2 > room:
                 name_text = []
 
     image = Image.new("L", (length, profile.print_dots), 255)
