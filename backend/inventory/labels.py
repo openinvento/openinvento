@@ -387,7 +387,7 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
     else:
         available = profile.length_dots - text_x - profile.trailing_dots
         font_size = min(max_font_size, floor(available / (len(identifier) * ADVANCE)))
-    width = max(len(line) for line in lines) * ADVANCE * font_size
+    width = max(font(font_size).getlength(line) for line in lines)
     length = round(text_x + width + profile.trailing_dots)
     # A label with a fixed length can't grow with the identifier, so a long one gets smaller text
     # until it fits. The code keeps its size.
@@ -395,8 +395,8 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
         font_size -= 1
         if font_size < 2:
             raise LabelError("The identifier doesn't fit on this label.")
-        # Measured: a character advances by whole dots, and in a long line the difference to
-        # ADVANCE adds up to several dots, which would end up in the code's quiet zone.
+        # Use the font's measured advance: rounding a nominal per-character width can put the
+        # rendered glyphs into the trailing quiet zone.
         width = max(font(font_size).getlength(line) for line in lines)
         length = round(text_x + width + profile.trailing_dots)
     image = Image.new("L", (length, profile.print_dots), 255)
