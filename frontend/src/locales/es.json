@@ -186,7 +186,6 @@
       },
       "backToArea": "Volver al área",
       "confirmDelete": "¿Eliminar {{name}}?",
-      "delete": "Eliminar",
       "errors": {
         "delete": "No se pudo eliminar el artículo.",
         "load": "No se pudo cargar el artículo.",
@@ -322,7 +321,6 @@
     "backToBox": "Volver a {{name}}",
     "confirmDelete": "¿Eliminar {{name}}?",
     "editBox": "Editar caja",
-    "editIdentifier": "Editar identificador",
     "editTitle": "Editar caja",
     "empty": "Todavía no hay artículos guardados en esta caja.",
     "errors": {
@@ -656,9 +654,18 @@
       "name": "Impresoras de etiquetas en el servidor"
     }
   },
+  "entryActions": {
+    "all": "Todas las acciones",
+    "printLabel": "Imprimir etiqueta",
+    "printQrCode": "Imprimir",
+    "qrCodeAlt": "Código QR de {{name}}",
+    "qrCodeError": "No se pudo cargar el código QR.",
+    "qrCodeHint": "El mismo código que en las etiquetas impresas.",
+    "showQrCode": "Mostrar código QR",
+    "title": "Acciones"
+  },
   "navActions": {
     "area": "área",
-    "box": "caja",
     "confirmDelete": "¿Eliminar {{name}}? También se podría eliminar su contenido.",
     "delete": "Eliminar",
     "dismiss": "Cerrar",
@@ -671,15 +678,12 @@
     "identifier": "Identificador",
     "identifierTitle": "Editar {{kind}} identificador",
     "lowStock": "Pocas existencias: {{name}}",
-    "moreActions": "Más acciones",
     "name": "Nombre",
-    "noActions": "No hay acciones disponibles.",
     "noNotifications": "No hay notificaciones.",
     "notifications": "Notificaciones",
     "rename": "Renombrar",
     "renameTitle": "Cambiar el nombre de {{kind}}",
     "stockLevel": "{{quantity}} restantes (mínimo {{minimum}})",
-    "favorite": "Favorito",
     "addFavorite": "Añadir {{name}} a favoritos",
     "removeFavorite": "Quitar {{name}} de favoritos"
   },
@@ -868,8 +872,9 @@
         "title": "Módulos",
         "uses": {
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
+          "entry-actions": "Añade botones a la barra de acciones en las páginas de artículos, cajas y áreas.",
           "page": "Añade su propia página a la barra lateral.",
-          "print-actions": "Añade formas de imprimir etiquetas a la gestión de códigos.",
+          "print-actions": "Añade formas de imprimir etiquetas a la gestión de códigos y al cuadro de etiqueta de una entrada.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
         },

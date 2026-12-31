@@ -164,6 +164,9 @@ export type CodeLabelOptions = {
   preview?: boolean
 }
 
+// The QR code of the printed labels as an SVG document, and the label code for people to read.
+export type EntryQrCode = { svg: string; code: string }
+
 // Whether printed QR codes hold a URL, and the origin it points at (empty without a URL).
 export type QrCodeSettings = { include_url: boolean; base_url: string }
 
@@ -464,6 +467,8 @@ export const inventoryApi = {
     })
     return { image, errorCorrection }
   },
+  // Creates the label code if the entry has none yet, like printing does.
+  getQrCode: (uuid: string) => postData<EntryQrCode>("/api/codes/qr/", { uuid }),
   getQrCodeSettings: () => fetchData<QrCodeSettings>("/api/codes/qr-settings/"),
   getDashboard: () => fetchData<DashboardData>(scopedPath("/api/dashboard/")),
   getEntry: <T>(uuid: string) => getEntry<T>(uuid),

@@ -208,7 +208,6 @@
         "value": "Barcode"
       },
       "confirmDelete": "Delete {{name}}?",
-      "delete": "Delete",
       "errors": {
         "delete": "Could not delete article.",
         "load": "Could not load article.",
@@ -363,7 +362,6 @@
     "backToBox": "Back to {{name}}",
     "confirmDelete": "Delete {{name}}?",
     "editBox": "Edit box",
-    "editIdentifier": "Edit identifier",
     "editTitle": "Edit box",
     "empty": "No articles are stored in this box yet.",
     "errors": {
@@ -704,10 +702,19 @@
       "name": "Server-side label printers"
     }
   },
+  "entryActions": {
+    "all": "All actions",
+    "printLabel": "Print label",
+    "printQrCode": "Print",
+    "qrCodeAlt": "QR code of {{name}}",
+    "qrCodeError": "Could not load the QR code.",
+    "qrCodeHint": "The same code as on the printed labels.",
+    "showQrCode": "Show QR code",
+    "title": "Actions"
+  },
   "navActions": {
     "addFavorite": "Add {{name}} to favorites",
     "area": "area",
-    "box": "box",
     "confirmDelete": "Delete {{name}}? Its contents may be deleted too.",
     "delete": "Delete",
     "dismiss": "Dismiss",
@@ -717,13 +724,10 @@
       "identifier": "Could not update the identifier.",
       "rename": "Could not rename this item."
     },
-    "favorite": "Favorite",
     "identifier": "Identifier",
     "identifierTitle": "Edit {{kind}} identifier",
     "lowStock": "Low stock: {{name}}",
-    "moreActions": "More actions",
     "name": "Name",
-    "noActions": "No actions available.",
     "noNotifications": "No notifications.",
     "notifications": "Notifications",
     "removeFavorite": "Remove {{name}} from favorites",
@@ -941,8 +945,9 @@
         "updateError": "Could not update the enabled modules.",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
+          "entry-actions": "Adds buttons to the action bar on the pages of articles, boxes and areas.",
           "page": "Adds its own page to the sidebar.",
-          "print-actions": "Adds ways to print labels to the code management page.",
+          "print-actions": "Adds ways to print labels to the code management page and the label dialog of an entry.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."
         }

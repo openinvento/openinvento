@@ -7,13 +7,14 @@ import type { ModuleUse } from "@/utils/api/modules"
 // Frontend slots: places in core pages where optional modules can show their own components.
 // A module registers its components in frontend/modules/<name>/index.ts; <Slot> renders the ones
 // whose module is enabled on this instance and lists the matching "uses" value in its module.json.
+// registerEntryAction() adds a button to the action bar of an entry, if the module lists "entry-actions".
 // A module can also register whole pages with registerPage(); they get a route below /app and,
 // optionally, an entry in the sidebar, if the module lists "page".
 
 export type EntryType = "article" | "box" | "shelf" | "area"
 
 export type PrintActionProps = {
-  /** The entries selected on the code page: one label for each, in this order. They belong to the inventory. */
+  /** The entries selected on the code page, or the one of the label dialog: one label for each, in this order. They belong to the inventory. */
   entryUuids: string[]
   inventoryUuid: string
   /** What is chosen on the page, as the label download sends it. */
@@ -31,7 +32,7 @@ export type PrintActionProps = {
 export interface SlotProps {
   /** Below the details of an entry: the article, box and area pages and the shelf edit dialog. */
   "entry-details": { entryUuid: string; entryType: EntryType }
-  /** Ways to print labels on a printer: above the label download on the code page. */
+  /** Ways to print labels on a printer: above the label download on the code page and in the label dialog of an entry. */
   "print-actions": PrintActionProps
 }
 
@@ -62,6 +63,42 @@ export function registerSlot<N extends SlotName>(name: N, module: string, compon
 
 export function getSlotRegistrations<N extends SlotName>(name: N): SlotRegistration<N>[] {
   return registry[name] ?? []
+}
+
+export interface EntryActionProps {
+  entryUuid: string
+  entryType: EntryType
+  inventoryUuid: string
+  onClose: () => void
+}
+
+/** A button of a module in the action bar of an entry, shown while the module is enabled and lists "entry-actions". */
+export interface EntryActionRegistration {
+  module: string
+  /** Tells the actions of one module apart. */
+  name: string
+  /** Translation key: the tooltip of the icon, and the text in the list behind "…". */
+  labelKey: string
+  icon: LucideIcon
+  /** The pages with the button; without it all that have an action bar: article, box and area. */
+  entryTypes?: EntryType[]
+  /** Rendered from the click until it calls onClose, usually a dialog. */
+  component: ComponentType<EntryActionProps>
+}
+
+const entryActions: EntryActionRegistration[] = []
+
+/** Registers a button of a module for the action bar on the article, box and area pages. */
+export function registerEntryAction(action: EntryActionRegistration) {
+  if (entryActions.some(({ module, name }) => module === action.module && name === action.name)) {
+    console.error(`Module "${action.module}" can't register the entry action "${action.name}" twice.`)
+    return
+  }
+  entryActions.push(action)
+}
+
+export function getEntryActionRegistrations(entryType: EntryType): EntryActionRegistration[] {
+  return entryActions.filter(({ entryTypes }) => !entryTypes || entryTypes.includes(entryType))
 }
 
 /** A page of a module, shown below /app/<path> while the module is enabled and lists "page". */

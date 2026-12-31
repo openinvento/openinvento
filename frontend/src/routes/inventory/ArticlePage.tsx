@@ -4,6 +4,8 @@ import { Link, useBlocker, useNavigate, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
+import { EntryActionBar } from "@/components/inventory/entry-action-bar"
+import { useTouchLayout } from "@/hooks/use-touch-layout"
 import { removeFavorite } from "@/utils/favorites"
 import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { getArticleIcon } from "@/utils/article-icons"
@@ -34,6 +36,7 @@ export default function ArticlePage() {
 function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const navigate = useNavigate()
   const {t} = useTranslation()
+  const touch = useTouchLayout()
 
   const [article, setArticle] = useState<Article | null>(null)
   const [areas, setAreas] = useState<Area[]>([])
@@ -308,6 +311,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   // A chosen or removed image shows at once, before it is saved.
   const shownImage = imageChanged ? imagePreview : getMediaUrl(article.image) || null
 
+  const actionBar = <EntryActionBar entry={article} onDelete={() => void remove()} />
+
   return (
     <section className="w-full">
       <Link 
@@ -319,7 +324,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
       <div className="rounded-2xl sm:p-6 lg:p-8">
         {/* Article Header */}
-        <div className="mb-8 flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className={touch ? "mb-3" : "mb-8 flex flex-col gap-5 border-b pb-6 lg:flex-row lg:items-center lg:justify-between"}>
           <div className="flex min-w-0 items-center gap-3">
             {shownImage ? (
               <FullscreenImagePreview
@@ -338,18 +343,31 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-2 sm:shrink-0">
-            <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
-              {t("articles.page.delete")}
-            </Button>
-            <Button className="flex-1 sm:flex-none px-8 py-4" type="submit" form="article-details-form" disabled={saving}>
-              <Save /> {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
-            </Button>
-
-          </div>
+          {!touch && (
+            <div className="flex flex-wrap items-center gap-4 lg:shrink-0">
+              {actionBar}
+              <Button className="px-8 py-4" type="submit" form="article-details-form" disabled={saving}>
+                <Save /> {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
+              </Button>
+            </div>
+          )}
         </div>
 
-        {error && (
+        {/* The page is several screens long on a phone. The row stays at the top edge, because the lower one
+            belongs to the tab bar, and so does the error, which would otherwise be out of sight after saving. */}
+        {touch && (
+          <div className="sticky top-[var(--standalone-top-cover,0px)] z-30 -mx-6 mb-6 border-b bg-background px-6 py-2.5 sm:-mx-12 sm:px-12 lg:-mx-14 lg:px-14">
+            <div className="flex items-center gap-2">
+              {actionBar}
+              <Button className="h-11 gap-2 px-4 text-base" type="submit" form="article-details-form" disabled={saving}>
+                <Save className="size-5" /> {saving ? t("saving") : t("save")}
+              </Button>
+            </div>
+            {error && <p role="alert" className="mt-2.5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+          </div>
+        )}
+
+        {error && !touch && (
           <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
             {error}
           </p>

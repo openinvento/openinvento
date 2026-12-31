@@ -1,5 +1,6 @@
 import re
 from io import BytesIO
+from itertools import groupby
 from urllib.parse import quote
 
 from django.conf import settings
@@ -15,7 +16,13 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from .label_codes import format_label_code
-from .labels import FONT_PATH, normalized_name, unprintable_characters
+from .labels import (
+    FONT_PATH,
+    QUIET_ZONE,
+    normalized_name,
+    qr_matrix,
+    unprintable_characters,
+)
 
 # Characters a QR code stores in alphanumeric mode (5.5 bits each instead of 8). It has no lowercase.
 UPPERCASE_IDENTIFIER = re.compile(r"[0-9A-Z]+")
@@ -89,6 +96,25 @@ def printed_code(item, content: str = CONTENT_IDENTIFIER, grouping: str | None =
     if content == CONTENT_LABEL_CODE:
         return format_label_code(item.label.code, grouping or item.inventory.label_code_grouping)
     return item.identifier
+
+
+def qr_code_svg(value: str, error_correction: str = "M") -> str:
+    """The QR code as an SVG image of its own, with its quiet zone, for a screen: sharp at every size."""
+    matrix = qr_matrix(value, error_correction)
+    size = len(matrix) + 2 * QUIET_ZONE
+    # One bar for each run of dark modules in a row.
+    bars = []
+    for y, row in enumerate(matrix, start=QUIET_ZONE):
+        x = QUIET_ZONE
+        for dark, run in groupby(row):
+            length = len(list(run))
+            if dark:
+                bars.append(f"M{x} {y}h{length}v1h-{length}z")
+            x += length
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" shape-rendering="crispEdges">'
+        f'<path fill="#fff" d="M0 0h{size}v{size}H0z"/><path d="{"".join(bars)}"/></svg>'
+    )
 
 
 PDF_NAME_MARGIN = 6

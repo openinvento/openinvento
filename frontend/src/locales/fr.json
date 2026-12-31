@@ -186,7 +186,6 @@
       },
       "backToArea": "Retour à la zone",
       "confirmDelete": "Supprimer {{name}} ?",
-      "delete": "Supprimer",
       "errors": {
         "delete": "Impossible de supprimer l’article.",
         "load": "Impossible de charger l’article.",
@@ -322,7 +321,6 @@
     "backToBox": "Retour à {{name}}",
     "confirmDelete": "Supprimer {{name}} ?",
     "editBox": "Modifier la boîte",
-    "editIdentifier": "Modifier identifiant",
     "editTitle": "Modifier la boîte",
     "empty": "Aucun article n’est encore stocké dans cette boîte.",
     "errors": {
@@ -656,9 +654,18 @@
       "name": "Imprimantes d’étiquettes côté serveur"
     }
   },
+  "entryActions": {
+    "all": "Toutes les actions",
+    "printLabel": "Imprimer l’étiquette",
+    "printQrCode": "Imprimer",
+    "qrCodeAlt": "Code QR de {{name}}",
+    "qrCodeError": "Impossible de charger le code QR.",
+    "qrCodeHint": "Le même code que sur les étiquettes imprimées.",
+    "showQrCode": "Afficher le code QR",
+    "title": "Actions"
+  },
   "navActions": {
     "area": "zone",
-    "box": "boîte",
     "confirmDelete": "Supprimer {{name}} ? Son contenu peut également être supprimé.",
     "delete": "Supprimer",
     "dismiss": "Fermer",
@@ -671,15 +678,12 @@
     "identifier": "Identifiant",
     "identifierTitle": "Modifier l’identifiant de {{kind}}",
     "lowStock": "Stock faible : {{name}}",
-    "moreActions": "Plus d’actions",
     "name": "Nom",
-    "noActions": "Aucune action disponible.",
     "noNotifications": "Aucune notification.",
     "notifications": "Notifications",
     "rename": "Renommer",
     "renameTitle": "Renommer {{kind}}",
     "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})",
-    "favorite": "Favori",
     "addFavorite": "Ajouter {{name}} aux favoris",
     "removeFavorite": "Retirer {{name}} des favoris"
   },
@@ -868,8 +872,9 @@
         "title": "Modules",
         "uses": {
           "entry-card": "Affiche une carte sur les pages des entrées.",
+          "entry-actions": "Ajoute des boutons à la barre d’actions sur les pages des articles, des boîtes et des zones.",
           "page": "Ajoute sa propre page à la barre latérale.",
-          "print-actions": "Ajoute des moyens d’imprimer des étiquettes à la gestion des codes.",
+          "print-actions": "Ajoute des moyens d’imprimer des étiquettes à la gestion des codes et à la fenêtre d’étiquette d’une entrée.",
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
         },
