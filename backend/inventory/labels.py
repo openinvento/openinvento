@@ -466,13 +466,14 @@ def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list
                IDENTIFIER_PITCH, id_left + id_width / 2, profile.print_dots)
     ink = identifier.point(lambda grey: 255 if grey < 128 else 0)
     bounds = ink.getbbox()
+    identifier_shift = 0
     if bounds is not None:
         right_limit = length - profile.trailing_dots
-        shift_left = min(0, right_limit - bounds[2])
-        image.paste(0, (shift_left, 0), ink)
+        identifier_shift = min(0, right_limit - bounds[2])
+        image.paste(0, (identifier_shift, 0), ink)
     if name_text:
         name_width = max(len(line) for line in name_text) * ADVANCE * name_size
-        name_left = id_left + id_width + minimum_gap
+        name_left = id_left + identifier_shift + id_width + minimum_gap
         draw_lines(draw, name_text, name_size, NAME_PITCH, name_left + name_width / 2, profile.print_dots)
     return image, level
 
