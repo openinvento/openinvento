@@ -459,8 +459,17 @@ def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list
     image = Image.new("L", (length, profile.print_dots), 255)
     draw = ImageDraw.Draw(image)
     draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
-    draw_lines(draw, identifier_lines_to_draw, identifier_size, IDENTIFIER_PITCH,
-               id_left + id_width / 2, profile.print_dots)
+    # Measure the rendered ink, not just the font advance. The rasterized glyph bounds can
+    # extend a few dots farther right on some Pillow/FreeType builds.
+    identifier = Image.new("L", image.size, 255)
+    draw_lines(ImageDraw.Draw(identifier), identifier_lines_to_draw, identifier_size,
+               IDENTIFIER_PITCH, id_left + id_width / 2, profile.print_dots)
+    ink = identifier.point(lambda grey: 255 if grey < 128 else 0)
+    bounds = ink.getbbox()
+    if bounds is not None:
+        right_limit = length - profile.trailing_dots
+        shift_left = min(0, right_limit - bounds[2])
+        image.paste(0, (shift_left, 0), ink)
     if name_text:
         name_width = max(len(line) for line in name_text) * ADVANCE * name_size
         name_left = id_left + id_width + minimum_gap
