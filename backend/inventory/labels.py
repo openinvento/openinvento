@@ -420,7 +420,9 @@ def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list
     )
     id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
     # The trailing blank already provides the identifier's outer quiet space.
-    available_id_width = length - profile.trailing_dots - size - minimum_gap
+    # Leave room for Pillow's rounded glyph bounds as well as the font advance. Without this
+    # allowance, the longest lines can print a few dots into the trailing quiet zone.
+    available_id_width = length - profile.trailing_dots - size - minimum_gap - 5
     while id_width > available_id_width and identifier_size > 2:
         identifier_size -= 1
         id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
