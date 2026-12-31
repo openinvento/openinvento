@@ -393,7 +393,8 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
 def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list[bool]], dots: int, level: str) -> tuple[Image.Image, str]:
     """Place the QR code, identifier, optional name, and label edges at equal intervals."""
     length = profile.length_dots
-    assert length is not None
+    if length is None:
+        raise ValueError("The tape has no fixed length.")
     size = len(matrix) * dots
     identifier = content.identifier
     name = normalized_name(content.name)
