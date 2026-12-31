@@ -242,16 +242,14 @@ class LabelRenderingTests(SimpleTestCase):
 					without = render("G65JJKS", layout, media_id).image
 					named = render("G65JJKS", layout, media_id, "Kitchen cables").image
 					self.assertEqual(named.height, without.height)
-					if media.length_dots is None:
-						self.assertGreater(named.width, without.width)
-						end = without.width
-					else:
-						# A fixed length stays as it is: the name goes into the blank rest of the label.
+					if media.length_dots is not None:
+						# A fixed length stays as it is: the code and both texts share the label.
 						self.assertEqual(named.width, without.width)
-						end = max(dark_columns(without)) + 1
-						self.assertGreater(max(dark_columns(named)), end)
+						self.assertNotEqual(named.tobytes(), without.tobytes())
+						continue
+					self.assertGreater(named.width, without.width)
 					# The label itself stays as it was, the name comes after it.
-					box = (0, 0, end, without.height)
+					box = (0, 0, without.width, without.height)
 					self.assertEqual(list(named.crop(box).getdata()), list(without.crop(box).getdata()))
 
 	def test_blank_name_leaves_the_label_as_it_is(self):
@@ -292,51 +290,74 @@ class LabelRenderingTests(SimpleTestCase):
 		self.assertEqual(image.size, (320, 96))
 		return image, [call.args[1:3] for call in lines.call_args_list]
 
-	def test_fixed_length_shrinks_the_name_to_2_mm_and_no_further(self):
-		sizes = [self.fixed(name=name)[1][1][1] for name in ("Box", "Kabel", "Toolbox", "M" * 5000)]
-		self.assertEqual(sizes, [38, 26, 22, 22])
-		capitals = [size * labels.CAP_HEIGHT * 25.4 / MEDIA[FIXED].dpi for size in (22, 21)]
-		self.assertGreaterEqual(capitals[0], labels.MIN_NAME_CAP_MM)
-		self.assertLess(capitals[1], labels.MIN_NAME_CAP_MM)
+	def test_fixed_length_shrinks_the_name_beside_the_identifier(self):
+		for name, lines, size in (("Box", ["Box"], 38), ("Kabel", ["Kabel"], 37), ("Kitchen cables", ["Kitchen", "cables"], 30)):
+			with self.subTest(name=name):
+				(identifier, identifier_size), (drawn, name_size) = self.fixed(name=name)[1]
+				self.assertEqual((identifier, drawn), (["G65J", "JKS"], lines))
+				# The width of a letter depends a little on the installed FreeType.
+				self.assertAlmostEqual(name_size, size, delta=1)
+				# Both get smaller together, so the identifier stays the larger one.
+				self.assertEqual(identifier_size - name_size, 5)
 
-	def test_fixed_length_cuts_a_long_name_off_like_tape(self):
-		image, texts = self.fixed(name="Raspberry Pi 4 Model B 8 GB")
-		self.assertEqual(texts[1][0], ["Raspbe", "rry P…"])
-		# The name ends before the blank end of the label.
-		self.assertLess(max(dark_columns(image)), image.width - MEDIA[FIXED].trailing_dots)
-		# A name that fits is not cut off, and a word is only broken when a line can't hold it.
-		self.assertEqual(self.fixed(name="Öl Äpfel")[1][1][0], ["Öl", "Äpfel"])
-		self.assertEqual(self.fixed(name="Toolbox")[1][1][0], ["Toolbo", "x"])
+	def test_fixed_length_puts_a_long_name_below_the_identifier(self):
+		for name, lines in (
+			("Schraubendreher", ["Schraubendreher"]),
+			("Raspberry Pi 4 Model B 8 GB", ["Raspberry Pi 4", "Model B 8 GB"]),
+			("M" * 255, ["M" * 17, "M" * 16 + "…"]),
+		):
+			with self.subTest(name=name):
+				(identifier, _), (drawn, name_size) = self.fixed(name=name)[1]
+				self.assertEqual((identifier, drawn), (["G65JJKS"], lines))
+				self.assertGreaterEqual(name_size * labels.CAP_HEIGHT * 25.4 / MEDIA[FIXED].dpi, labels.MIN_NAME_CAP_MM)
+
+	def test_fixed_length_keeps_a_name_below_the_identifier_off_the_edges(self):
+		edge = MEDIA[FIXED].dots(labels.MIN_STACK_EDGE_MM)
+		for name in ("Schraubendreher", "Raspberry Pi 4 Model B 8 GB", "Öl für Kettensäge und Übergänge", "M" * 255):
+			with self.subTest(name=name[:12]):
+				image, texts = self.fixed(name=name)
+				self.assertEqual(texts[0][0], ["G65JJKS"])
+				# The columns after the code, which is in the middle of the label anyway.
+				start = min(dark_columns(image)) + 70
+				rows = [row for row in range(image.height) if any(image.getpixel((column, row)) == 0 for column in range(start, image.width))]
+				self.assertGreaterEqual(min(rows), edge)
+				self.assertGreaterEqual(image.height - 1 - max(rows), edge)
+
+	def test_fixed_length_cuts_a_name_off_beside_an_identifier_of_two_lines(self):
+		(identifier, _), (name, _) = self.fixed("ABCDEFGHIJKLMNOPQR", "Kitchen cables")[1]
+		self.assertEqual(identifier, ["ABCDEFGHI", "JKLMNOPQR"])
+		self.assertTrue(name[-1].endswith("…"))
 
 	def test_fixed_length_leaves_a_name_off_that_has_no_room(self):
-		# Beside two lines of six characters there is room for two characters of a name.
-		plain, _ = self.fixed("ABCDEFGHIJKL")
-		named, texts = self.fixed("ABCDEFGHIJKL", "Kitchen cables")
+		long = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"
+		plain, _ = self.fixed(long)
+		named, texts = self.fixed(long, "Kitchen cables")
 		self.assertEqual(len(texts), 1)
 		self.assertEqual(named.tobytes(), plain.tobytes())
-		# A name of two characters fits there whole, so it is printed.
-		self.assertEqual(self.fixed("ABCDEFGHIJKL", "Öl")[1][1][0], ["Öl"])
-		# An identifier that fills the label leaves no room at all.
-		self.assertEqual(len(self.fixed("ABCDEFGHIJKLMNOP", "Öl")[1]), 1)
 
-	def test_fixed_length_gives_a_long_identifier_smaller_text(self):
-		# 1 mm of lead, 29 modules of 2 dots and the quiet zone: where the identifier starts.
-		code = self.fixed()[0].crop((0, 0, 74, 96))
-		sizes = {"ABCDEFGHIJKLMNOP": 43, "WERKZEUG-01": 40, "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234": 24, "ABCDEFGHIJKLMNOPQRSTUVWXYZ12-3": 12}
-		for identifier, size in sizes.items():
+	def test_fixed_length_keeps_an_identifier_on_one_line_while_it_is_readable(self):
+		for identifier, lines, size in (
+			("G65JJKS", 1, 43), ("WERKZEUG-01", 1, 34), ("ABCDEFGHIJKLMNOP", 2, 43),
+			("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", 2, 25), ("ABCDEFGHIJKLMNOPQRSTUVWXYZ12-3", 1, 12),
+		):
 			with self.subTest(identifier=identifier):
-				image, texts = self.fixed(identifier)
-				self.assertEqual(texts[0][1], size)
-				self.assertLess(max(dark_columns(image)), image.width - MEDIA[FIXED].trailing_dots)
-				# The code keeps its size and its place, and its quiet zone stays blank.
-				self.assertEqual(image.crop((0, 0, 74, 96)).tobytes(), code.tobytes())
+				_, texts = self.fixed(identifier)
+				self.assertEqual(len(texts[0][0]), lines)
+				# The width of a letter depends a little on the installed FreeType.
+				self.assertAlmostEqual(texts[0][1], size, delta=1)
 		with self.assertRaisesMessage(LabelError, "The identifier doesn't fit on this label."):
 			self.fixed("A" * 1000)
-		# Tape gets longer instead, and the identifier keeps its size.
-		with patch("inventory.labels.draw_lines", wraps=labels.draw_lines) as lines:
-			long = render("WERKZEUG-01", "narrow", "tze-12-360").image
-		self.assertEqual(lines.call_args.args[2], 75)
-		self.assertGreater(long.width, render("G65JJKS", "narrow", "tze-12-360").image.width)
+
+	def test_fixed_length_spaces_the_code_and_the_texts_evenly(self):
+		minimum = MEDIA[FIXED].dots(labels.MIN_FIXED_GAP_MM)
+		for identifier in ("G65JJKS", "WERKZEUG-01", "ABCDEFGHIJKLMNOPQRSTUVWXYZ12-3"):
+			for name in ("", "Box", "Kitchen cables", "M" * 255):
+				with self.subTest(identifier=identifier, name=name[:6]):
+					dark = dark_columns(self.fixed(identifier, name)[0])
+					columns = [min(dark), 319 - max(dark)]
+					self.assertGreaterEqual(columns[0], minimum)
+					# The last letter may reach a dot or two past its advance.
+					self.assertGreaterEqual(columns[1], minimum - 2)
 
 	def test_zip_names_files_after_the_identifiers(self):
 		contents = [LabelContent("a", "G65JJKS"), LabelContent("b", "G65JJKS"), LabelContent("c", "a/b ü")]

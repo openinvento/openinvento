@@ -17,7 +17,7 @@ from io import BytesIO
 from math import ceil, floor
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from reportlab.graphics.barcode import qrencoder
 from reportlab.pdfbase.ttfonts import TTFontFile
 
@@ -54,6 +54,11 @@ MIN_NAME_CAP_MM = 2.0
 # A name that is cut off needs room for this many characters in a line. With less it is left off:
 # one or two letters and an ellipsis don't tell which entry it is.
 MIN_NAME_LINE_CHARACTERS = 3
+# The least space between the code, the texts and the ends of a label with a fixed length.
+MIN_FIXED_GAP_MM = 1.5
+# The least space above the identifier and below the name when they are one below the other, so that a print that
+# is a little off doesn't lose the top of the text.
+MIN_STACK_EDGE_MM = 0.5
 # Capitals of the identifier in the narrow layout at most this high, so on wider tape it stays
 # about as large as on 36 mm instead of growing with the tape.
 MAX_IDENTIFIER_CAP_MM = 4.0
@@ -374,31 +379,14 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
         return render_fixed_narrow(content, profile, matrix, dots, level)
     left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
     text_x = left + size + QUIET_ZONE * dots
-    # Fixed-length labels have a known amount of room along the feed. Keep the identifier on
-    # one line and size it to use that room; continuous tape instead uses two lines to stay short.
-    lines = [identifier] if profile.length_dots is not None else identifier_lines(identifier, content.label_code)
+    lines = identifier_lines(identifier, content.label_code)
     # The size of two lines of capitals with the tail of Q, the same for every identifier.
-    max_font_size = min(
+    font_size = min(
         floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
         floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
     )
-    if profile.length_dots is None:
-        font_size = max_font_size
-    else:
-        available = profile.length_dots - text_x - profile.trailing_dots
-        font_size = min(max_font_size, floor(available / (len(identifier) * ADVANCE)))
-    width = max(font(font_size).getlength(line) for line in lines)
+    width = text_width(lines, font_size)
     length = round(text_x + width + profile.trailing_dots)
-    # A label with a fixed length can't grow with the identifier, so a long one gets smaller text
-    # until it fits. The code keeps its size.
-    while profile.length_dots is not None and length > profile.length_dots:
-        font_size -= 1
-        if font_size < 2:
-            raise LabelError("The identifier doesn't fit on this label.")
-        # Use the font's measured advance: rounding a nominal per-character width can put the
-        # rendered glyphs into the trailing quiet zone.
-        width = max(font(font_size).getlength(line) for line in lines)
-        length = round(text_x + width + profile.trailing_dots)
     image = Image.new("L", (length, profile.print_dots), 255)
     draw = ImageDraw.Draw(image)
     draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
@@ -406,76 +394,118 @@ def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, s
     return image, level
 
 
+def text_width(lines: list[str], font_size: int) -> float:
+    """Measured: a character advances by whole dots, and in a long line the difference to ADVANCE adds up."""
+    return max(font(font_size).getlength(line) for line in lines)
+
+
+def shows_whole_words(lines: list[str], name: str) -> bool:
+    """Whether the lines hold the whole name and end between words or after a hyphen."""
+    return " ".join(lines) == name or (lines[0].endswith("-") and "".join(lines) == name)
+
+
 def render_fixed_narrow(content: LabelContent, profile: Media, matrix: list[list[bool]], dots: int, level: str) -> tuple[Image.Image, str]:
-    """Keep the code and identifier fixed, adding a name only in the remaining label space."""
-    length = profile.length_dots
+    """The code, the identifier and the name, with the same space between them and to both ends.
+
+    The label can't grow with its text, so long text gets smaller, a name down to MIN_NAME_CAP_MM. If it doesn't
+    fit beside the identifier even then, it goes below it, where its lines are longer. An identifier without a
+    name stays on one line while its capitals are at least MIN_CAP_MM high.
+    """
+    length, height = profile.length_dots, profile.print_dots
     if length is None:
         raise ValueError("The tape has no fixed length.")
     size = len(matrix) * dots
-    identifier_lines_to_draw = identifier_lines(content.identifier, content.label_code)
-    minimum_gap = max(QUIET_ZONE * dots, profile.dots(1.5))
-    identifier_size = min(
-        floor((profile.print_dots - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
+    minimum_gap = max(QUIET_ZONE * dots, profile.dots(MIN_FIXED_GAP_MM))
+    largest = min(
+        floor((height - 2) / (CAP_TOP + IDENTIFIER_PITCH + descender("Q"))),
         floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
     )
-    id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
-    # The trailing blank already provides the identifier's outer quiet space.
-    # Leave room for Pillow's rounded glyph bounds as well as the font advance. Without this
-    # allowance, the longest lines can print a few dots into the trailing quiet zone.
-    available_id_width = length - profile.trailing_dots - size - minimum_gap - 5
-    while id_width > available_id_width and identifier_size > 2:
-        identifier_size -= 1
-        id_width = max(font(identifier_size).getlength(line) for line in identifier_lines_to_draw)
-    if id_width > available_id_width:
-        raise LabelError("The identifier doesn't fit on this label.")
 
-    left = minimum_gap
-    id_left = left + size + minimum_gap
-    room = length - profile.trailing_dots - id_left - id_width - 2 * minimum_gap
+    def largest_size(lines: list[str], room: float, limit: int = largest) -> int:
+        return next((points for points in range(limit, 1, -1) if text_width(lines, points) <= room), 0)
+
     name = normalized_name(content.name)
-    name_text = name_lines(name, min(
-        floor((profile.print_dots - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
-        floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
-    ), profile) if name else []
-    name_size = min(
-        floor((profile.print_dots - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
-        floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
-    )
-    minimum_name_size = min(name_size, ceil(profile.dots(MIN_NAME_CAP_MM) / CAP_HEIGHT))
-    name_width = max((len(line) for line in name_text), default=0) * ADVANCE * name_size
-    # Reserve two edge dots for the rounded glyph bounds when centring the text.
-    while name_text and name_width + 2 > room and name_size > minimum_name_size:
-        name_size -= 1
-        name_text = name_lines(name, name_size, profile)
-        name_width = max((len(line) for line in name_text), default=0) * ADVANCE * name_size
-    if name_text and name_width + 2 > room:
-        if room < MIN_NAME_LINE_CHARACTERS * ADVANCE * name_size:
-            name_text = []
-        else:
-            name_text = name_lines(name, name_size, profile, room)
-            if max(len(line) for line in name_text) * ADVANCE * name_size + 2 > room:
-                name_text = []
-
-    image = Image.new("L", (length, profile.print_dots), 255)
-    draw = ImageDraw.Draw(image)
-    draw_modules(draw, matrix, dots, left, (profile.tape_dots - size) // 2 - profile.offset)
-    # Measure the rendered ink, not just the font advance. The rasterized glyph bounds can
-    # extend a few dots farther right on some Pillow/FreeType builds.
-    identifier = Image.new("L", image.size, 255)
-    draw_lines(ImageDraw.Draw(identifier), identifier_lines_to_draw, identifier_size,
-               IDENTIFIER_PITCH, id_left + id_width / 2, profile.print_dots)
-    ink = identifier.point(lambda grey: 255 if grey < 128 else 0)
-    bounds = ink.getbbox()
-    identifier_shift = 0
-    if bounds is not None:
-        right_limit = length - profile.trailing_dots
-        identifier_shift = min(0, right_limit - bounds[2])
-        image.paste(0, (identifier_shift, 0), ink)
-    if name_text:
-        name_width = max(len(line) for line in name_text) * ADVANCE * name_size
-        name_left = id_left + identifier_shift + id_width + minimum_gap
-        draw_lines(draw, name_text, name_size, NAME_PITCH, name_left + name_width / 2, profile.print_dots)
+    two_lines = identifier_lines(content.identifier, content.label_code)
+    # Each column has texts one below the other: lines, font size, pitch, and the top and height of its part of the label.
+    columns: list[list[tuple[list[str], int, float, int, int]]] = []
+    if name:
+        room = length - size - 4 * minimum_gap
+        largest_name = min(
+            floor((height - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
+            floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
+        )
+        smallest = min(largest_name, ceil(profile.dots(MIN_NAME_CAP_MM) / CAP_HEIGHT))
+        difference = largest - largest_name
+        for name_size in range(largest_name, smallest - 1, -1):
+            lines = name_lines(name, name_size, profile)
+            if shows_whole_words(lines, name) and text_width(two_lines, name_size + difference) + text_width(lines, name_size) <= room:
+                columns = [
+                    [(two_lines, name_size + difference, IDENTIFIER_PITCH, 0, height)],
+                    [(lines, name_size, NAME_PITCH, 0, height)],
+                ]
+                break
+        if not columns:
+            sizes = range(largest_name, smallest - 1, -1)
+            below = name_below(content.identifier, name, profile, length - size - 3 * minimum_gap, sizes, difference)
+            columns = [below] if below else []
+        if not columns:
+            # A long identifier needs two lines of its own, so the name is cut off beside it, or left off.
+            left_over = room - text_width(two_lines, smallest + difference)
+            if left_over >= MIN_NAME_LINE_CHARACTERS * ADVANCE * smallest:
+                lines = name_lines(name, smallest, profile, floor(left_over))
+                columns = [
+                    [(two_lines, smallest + difference, IDENTIFIER_PITCH, 0, height)],
+                    [(lines, smallest, NAME_PITCH, 0, height)],
+                ]
+    if not columns:
+        room = length - size - 3 * minimum_gap
+        lines = [content.identifier]
+        if largest_size(lines, room) * CAP_HEIGHT < profile.dots(MIN_CAP_MM):
+            lines = max(lines, two_lines, key=lambda candidate: largest_size(candidate, room))
+        if not largest_size(lines, room):
+            raise LabelError("The identifier doesn't fit on this label.")
+        columns = [[(lines, largest_size(lines, room), IDENTIFIER_PITCH, 0, height)]]
+    widths = [max(text_width(lines, font_size) for lines, font_size, *_ in column) for column in columns]
+    gap = (length - size - sum(widths)) / (len(columns) + 2)
+    image = Image.new("L", (length, height), 255)
+    draw_modules(ImageDraw.Draw(image), matrix, dots, round(gap), (profile.tape_dots - size) // 2 - profile.offset)
+    left = round(gap) + size + gap
+    for column, width in zip(columns, widths, strict=True):
+        for lines, font_size, pitch, top, part in column:
+            text = Image.new("L", (length, part), 255)
+            draw_lines(ImageDraw.Draw(text), lines, font_size, pitch, left + width / 2, part)
+            image.paste(ImageChops.darker(image.crop((0, top, length, top + part)), text), (0, top))
+        left += width + gap
     return image, level
+
+
+def name_below(
+    identifier: str, name: str, profile: Media, room: float, sizes: range, difference: int,
+) -> list[tuple[list[str], int, float, int, int]] | None:
+    """The identifier on one line and the name below it in the first of sizes that holds the whole name.
+
+    In the last size the name is cut off if it has to be. None if the identifier doesn't fit on one line.
+    """
+    # draw_lines() keeps a dot of air above and below each text, which counts for the edge too.
+    edge = profile.dots(MIN_STACK_EDGE_MM) - 1
+    for name_size in sizes:
+        identifier_size = name_size + difference
+        while text_width([identifier], identifier_size) > room and identifier_size > sizes[-1]:
+            identifier_size -= 1
+        lines = [name] if text_width([name], name_size) <= room else name_lines(name, name_size, profile, floor(room))
+        identifier_height = ceil((CAP_TOP + descender("Q")) * identifier_size) + 2
+        name_height = ceil((NAME_ASCENT + (len(lines) - 1) * NAME_PITCH + NAME_DESCENT) * name_size) + 2
+        # What is left after both edges is shared by them and the space between the texts.
+        spare = profile.print_dots - identifier_height - name_height - 2 * edge
+        if spare < 0 or name_size > identifier_size or max(text_width([identifier], identifier_size), text_width(lines, name_size)) > room:
+            continue
+        if shows_whole_words(lines, name) or name_size == sizes[-1]:
+            top = edge + (spare - spare // 3) // 2
+            return [
+                ([identifier], identifier_size, IDENTIFIER_PITCH, top, identifier_height),
+                (lines, name_size, NAME_PITCH, top + identifier_height + spare // 3, name_height),
+            ]
+    return None
 
 
 def name_lines(name: str, font_size: int, profile: Media, room: int | None = None) -> list[str]:
@@ -523,35 +553,12 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
         floor((profile.print_dots - 2) / (NAME_ASCENT + NAME_PITCH + NAME_DESCENT)),
         floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT),
     )
-    if profile.length_dots is not None:
-        # The name gets smaller until it fits after the label, but not smaller than MIN_NAME_CAP_MM.
-        smallest = min(font_size, ceil(profile.dots(MIN_NAME_CAP_MM) / CAP_HEIGHT))
-        while True:
-            lines = name_lines(name, font_size, profile)
-            if not lines:
-                return image
-            width = max(len(line) for line in lines) * ADVANCE * font_size
-            left = image.width + round(ADVANCE * font_size / 2)
-            length = round(left + width + profile.trailing_dots)
-            if length <= profile.length_dots or font_size == smallest:
-                break
-            font_size -= 1
-        if length > profile.length_dots:
-            # Too long even at the smallest size: the name is cut off as on tape, in the room that
-            # is left. Without room for MIN_NAME_LINE_CHARACTERS the label is printed without it.
-            room = profile.length_dots - profile.trailing_dots - left
-            if room < MIN_NAME_LINE_CHARACTERS * ADVANCE * font_size:
-                return image
-            lines = name_lines(name, font_size, profile, room)
-            width = max(len(line) for line in lines) * ADVANCE * font_size
-        length = profile.length_dots
-    else:
-        lines = name_lines(name, font_size, profile)
-        if not lines:
-            return image
-        width = max(len(line) for line in lines) * ADVANCE * font_size
-        left = image.width + round(ADVANCE * font_size / 2)
-        length = round(left + width + profile.trailing_dots)
+    lines = name_lines(name, font_size, profile)
+    if not lines:
+        return image
+    width = max(len(line) for line in lines) * ADVANCE * font_size
+    left = image.width + round(ADVANCE * font_size / 2)
+    length = round(left + width + profile.trailing_dots)
     labelled = Image.new("L", (length, image.height), 255)
     labelled.paste(image, (0, 0))
     draw_lines(ImageDraw.Draw(labelled), lines, font_size, NAME_PITCH, left + width / 2, image.height)
