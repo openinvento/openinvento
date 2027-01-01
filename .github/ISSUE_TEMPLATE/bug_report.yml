@@ -37,6 +37,12 @@ body:
       label: Additional context
       description: Include system details, relevant logs, screenshots, or anything else that may help. Set DEBUG=True in the environment variables for detailed logs.
   - type: checkboxes
+    id: contribute
+    attributes:
+      label: Would you like to contribute?
+      options:
+        - label: I can help with this issue and want to create a PR for it
+  - type: checkboxes
     id: relevant-part
     attributes:
       label: Which part is relevant?

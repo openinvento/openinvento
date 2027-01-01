@@ -4,6 +4,10 @@
 
 <!-- For frontend/ UI related changes, including screenshots or demos if applicable. -->
 
+## Related issue
+
+<!-- Link the active issue for changes beyond a small fix. -->
+
 ## Breaking changes
 <!-- If your changes introduce breaking changes, please describe them FOR THE REVIEWERS here. -->
 <!-- If not, keep this empty -->
@@ -17,3 +21,4 @@
 
 - [ ] I have tested my changes.
 - [ ] I have checked that my changes do not introduce unnecessary breaking changes.
+- [ ] For changes beyond a small fix, I have a maintainer-approved active issue assigned to me.

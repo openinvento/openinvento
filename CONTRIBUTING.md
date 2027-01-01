@@ -43,13 +43,22 @@ Agreement accepted for that contribution.
 
 Please keep pull requests focused on a specific change whenever possible.
 
+For small fixes, such as typos, documentation corrections, or straightforward
+bug fixes, you may open a pull request directly. For larger changes, open an
+issue first and wait for a maintainer to approve the proposed work and assign
+the active issue to you before starting a pull request. This lets maintainers
+confirm the proposed change is wanted and avoid duplicate work. Pull requests
+for larger changes without an approved, active issue assigned to the
+contributor may be declined.
+
 Before submitting a pull request:
 
 1. Make sure your changes are tested.
 2. Update the documentation if necessary.
 3. Read the current Contributor License Agreement.
 4. Post the required CLA acceptance comment.
-5. Provide a clear description of what your pull request changes and why.
+5. Link the related issue for changes beyond a small fix.
+6. Provide a clear description of what your pull request changes and why.
 
 Pull requests may be reviewed, modified, or declined by the project maintainers.
 

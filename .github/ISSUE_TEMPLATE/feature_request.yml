@@ -24,6 +24,12 @@ body:
       label: Additional context
       description: Add any other context or screenshots about the feature request here.
   - type: checkboxes
+    id: contribute
+    attributes:
+      label: Would you like to contribute?
+      options:
+        - label: I can help with this issue and want to create a PR for it
+  - type: checkboxes
     id: relevant-part
     attributes:
       label: Which part is relevant?
