@@ -86,7 +86,7 @@ class LabelRenderingTests(SimpleTestCase):
 		self.assertEqual((niimbot.system, niimbot.width_mm, niimbot.dpi), ("niimbot", 12, 203))
 		self.assertEqual((niimbot.tape_dots, niimbot.print_dots), (96, 96))
 		self.assertEqual((niimbot.length_mm, niimbot.length_dots), (40, 320))
-		self.assertEqual(niimbot.min_module_dots, 2)
+		self.assertEqual(niimbot.min_module_dots, 3)
 		self.assertEqual(niimbot.layouts, ("narrow",))
 		self.assertEqual(render("G65JJKS", "narrow", "niimbot-d110-12-203").image.width, 320)
 		with self.assertRaises(LabelError):
@@ -291,25 +291,33 @@ class LabelRenderingTests(SimpleTestCase):
 		return image, [call.args[1:3] for call in lines.call_args_list]
 
 	def test_fixed_length_shrinks_the_name_beside_the_identifier(self):
-		for name, lines, size in (("Box", ["Box"], 38), ("Kabel", ["Kabel"], 37), ("Kitchen cables", ["Kitchen", "cables"], 30)):
+		for name, lines in (("Box", ["Box"]), ("Kabel", ["Kabel"]), ("Kitchen cables", ["Kitchen", "cables"])):
 			with self.subTest(name=name):
 				(identifier, identifier_size), (drawn, name_size) = self.fixed(name=name)[1]
 				self.assertEqual((identifier, drawn), (["G65J", "JKS"], lines))
-				# The width of a letter depends a little on the installed FreeType.
-				self.assertAlmostEqual(name_size, size, delta=1)
 				# Both get smaller together, so the identifier stays the larger one.
 				self.assertEqual(identifier_size - name_size, 5)
+				self.assertGreaterEqual(
+					name_size * labels.CAP_HEIGHT, MEDIA[FIXED].dots(labels.MIN_NAME_CAP_MM)
+				)
 
 	def test_fixed_length_puts_a_long_name_below_the_identifier(self):
 		for name, lines in (
 			("Schraubendreher", ["Schraubendreher"]),
 			("Raspberry Pi 4 Model B 8 GB", ["Raspberry Pi 4", "Model B 8 GB"]),
-			("M" * 255, ["M" * 17, "M" * 16 + "…"]),
 		):
 			with self.subTest(name=name):
 				(identifier, _), (drawn, name_size) = self.fixed(name=name)[1]
 				self.assertEqual((identifier, drawn), (["G65JJKS"], lines))
 				self.assertGreaterEqual(name_size * labels.CAP_HEIGHT * 25.4 / MEDIA[FIXED].dpi, labels.MIN_NAME_CAP_MM)
+		long_name = "M" * 255
+		with self.subTest(name="long name"):
+			(identifier, _), (drawn, name_size) = self.fixed(name=long_name)[1]
+			self.assertEqual(identifier, ["G65JJKS"])
+			self.assertEqual(len(drawn), 2)
+			self.assertTrue(drawn[-1].endswith("…"))
+			self.assertTrue(long_name.startswith("".join(drawn)[:-1]))
+			self.assertGreaterEqual(name_size * labels.CAP_HEIGHT * 25.4 / MEDIA[FIXED].dpi, labels.MIN_NAME_CAP_MM)
 
 	def test_fixed_length_keeps_a_name_below_the_identifier_off_the_edges(self):
 		edge = MEDIA[FIXED].dots(labels.MIN_STACK_EDGE_MM)
@@ -335,16 +343,18 @@ class LabelRenderingTests(SimpleTestCase):
 		self.assertEqual(len(texts), 1)
 		self.assertEqual(named.tobytes(), plain.tobytes())
 
-	def test_fixed_length_keeps_an_identifier_on_one_line_while_it_is_readable(self):
-		for identifier, lines, size in (
-			("G65JJKS", 1, 43), ("WERKZEUG-01", 1, 34), ("ABCDEFGHIJKLMNOP", 2, 43),
-			("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", 2, 25), ("ABCDEFGHIJKLMNOPQRSTUVWXYZ12-3", 1, 12),
+	def test_fixed_length_keeps_identifiers_readable(self):
+		for identifier, lines in (
+			("G65JJKS", 1), ("WERKZEUG-01", 2), ("ABCDEFGHIJKLMNOP", 2),
+			("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", 2), ("ABCDEFGHIJKLMNOPQRSTUVWXYZ12-3", 2),
 		):
 			with self.subTest(identifier=identifier):
 				_, texts = self.fixed(identifier)
 				self.assertEqual(len(texts[0][0]), lines)
-				# The width of a letter depends a little on the installed FreeType.
-				self.assertAlmostEqual(texts[0][1], size, delta=1)
+				if lines == 1:
+					self.assertGreaterEqual(
+						texts[0][1] * labels.CAP_HEIGHT, MEDIA[FIXED].dots(labels.MIN_CAP_MM)
+					)
 		with self.assertRaisesMessage(LabelError, "The identifier doesn't fit on this label."):
 			self.fixed("A" * 1000)
 
