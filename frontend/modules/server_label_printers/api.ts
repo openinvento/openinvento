@@ -4,7 +4,7 @@ import type { CodeLabelOptions } from "@/utils/api/inventory"
 // A printer as the members of its inventory see it: no address.
 export type Printer = { uuid: string; name: string; media: string }
 // A printer as instance administrators see it. The secret is never sent back, only whether one is set.
-export type ManagedPrinter = Printer & { driver: string; url: string; has_secret: boolean }
+export type ManagedPrinter = Printer & { driver: string; url: string; has_secret: boolean; verify_ssl: boolean }
 
 // Why sending stopped. status is the HTTP status of the receiver's answer, if there was one.
 export type PrintProblem = { code: string; status: number | null }
@@ -13,7 +13,7 @@ export type PrintResult = { sent: number; total: number; problem: PrintProblem |
 
 // What the label download sends, without the label size: the printer has one in it.
 export type PrintOrder = Pick<CodeLabelOptions, "uuids" | "layout" | "name" | "content" | "grouping">
-export type PrinterFields = { name: string; media: string; url: string; secret?: string }
+export type PrinterFields = { name: string; media: string; url: string; secret?: string; verify_ssl?: boolean }
 
 const BASE = "/api/server-label-printers"
 

@@ -4,6 +4,7 @@ import { Pencil, Plus, Send, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import type { SettingPageProps } from "@/slots/slot-manager"
 import { getCurrentSession } from "@/utils/api/auth"
@@ -13,7 +14,7 @@ import { mediaName, problemText, saveErrorText } from "./messages"
 
 // uuid is set while a printer is changed. The secret is never loaded: an empty field keeps the one that is set.
 // inventory is the one the form was opened in: after a switch to another inventory the form is closed.
-type Form = { inventory: string; uuid?: string; name: string; media: string; url: string; secret: string; hasSecret: boolean }
+type Form = { inventory: string; uuid?: string; name: string; media: string; url: string; secret: string; hasSecret: boolean; verifySsl: boolean }
 
 const isManaged = (printer: Printer | ManagedPrinter): printer is ManagedPrinter => "url" in printer
 
@@ -62,7 +63,13 @@ export default function PrinterSettings({ inventoryUuid }: SettingPageProps) {
     setSaving(true)
     setFormError("")
     try {
-      const fields = { name: form.name.trim(), media: form.media, url: form.url.trim(), ...(form.secret ? { secret: form.secret } : {}) }
+      const fields = {
+        name: form.name.trim(),
+        media: form.media,
+        url: form.url.trim(),
+        ...(form.secret ? { secret: form.secret } : {}),
+        verify_ssl: form.verifySsl,
+      }
       if (form.uuid) await serverLabelPrintersApi.update(form.uuid, fields)
       else await serverLabelPrintersApi.create(inventoryUuid, fields)
       setForm(null)
@@ -135,7 +142,7 @@ export default function PrinterSettings({ inventoryUuid }: SettingPageProps) {
             {isManaged(printer) && (
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => void test(printer)}><Send /> {t("serverLabelPrinters.test")}</Button>
-                <Button type="button" variant="outline" size="sm" disabled={saving} aria-label={t("serverLabelPrinters.edit", { name: printer.name })} onClick={() => { setFormError(""); setForm({ inventory: inventoryUuid, uuid: printer.uuid, name: printer.name, media: printer.media, url: printer.url, secret: "", hasSecret: printer.has_secret }) }}><Pencil /></Button>
+                <Button type="button" variant="outline" size="sm" disabled={saving} aria-label={t("serverLabelPrinters.edit", { name: printer.name })} onClick={() => { setFormError(""); setForm({ inventory: inventoryUuid, uuid: printer.uuid, name: printer.name, media: printer.media, url: printer.url, secret: "", hasSecret: printer.has_secret, verifySsl: printer.verify_ssl }) }}><Pencil /></Button>
                 <Button type="button" variant="outline" size="sm" disabled={saving} aria-label={t("serverLabelPrinters.delete", { name: printer.name })} onClick={() => void remove(printer)}><Trash2 /></Button>
               </div>
             )}
@@ -150,7 +157,7 @@ export default function PrinterSettings({ inventoryUuid }: SettingPageProps) {
 
       {admin && !form && (
         <div className="flex justify-end">
-          <Button type="button" size="lg" className="w-full px-14 sm:w-auto" disabled={!labelOptions} onClick={() => { setFormError(""); setForm({ inventory: inventoryUuid, name: "", media: labelOptions?.default_media ?? "", url: "", secret: "", hasSecret: false }) }}>
+          <Button type="button" size="lg" className="w-full px-14 sm:w-auto" disabled={!labelOptions} onClick={() => { setFormError(""); setForm({ inventory: inventoryUuid, name: "", media: labelOptions?.default_media ?? "", url: "", secret: "", hasSecret: false, verifySsl: true }) }}>
             <Plus /> {t("serverLabelPrinters.add")}
           </Button>
         </div>
@@ -182,6 +189,13 @@ export default function PrinterSettings({ inventoryUuid }: SettingPageProps) {
             <Input type="password" autoComplete="new-password" value={form.secret} maxLength={200} placeholder={form.hasSecret ? t("serverLabelPrinters.secretKept") : ""} onChange={(event) => setForm({ ...form, secret: event.target.value })} />
             <span className={hintClass}>{t("serverLabelPrinters.secretHint")}</span>
           </label>
+          <div className="flex items-start justify-between gap-4 text-sm">
+            <label htmlFor="printer-verify-ssl">
+              <span className="block font-medium">{t("serverLabelPrinters.verifySsl")}</span>
+              <span className="block text-xs font-normal text-muted-foreground">{t("serverLabelPrinters.verifySslHint")}</span>
+            </label>
+            <Switch id="printer-verify-ssl" checked={form.verifySsl} disabled={saving} onCheckedChange={(checked: boolean) => setForm({ ...form, verifySsl: checked })} />
+          </div>
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={saving || !form.name.trim() || !form.url.trim() || !form.media}>{t("serverLabelPrinters.save")}</Button>
