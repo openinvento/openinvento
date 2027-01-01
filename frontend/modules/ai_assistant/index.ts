@@ -1,5 +1,5 @@
 import { Bot, Sparkles } from "lucide-react"
-import AIChatPage from "@/routes/AIChat"
+import AIChatPage from "@/routes/ai-chat-page"
 import AIAssistantSettings from "@/components/inventory-settings/AIAssistantSettings"
 import { registerPage, registerSettingPage } from "@/slots/slot-manager"
 

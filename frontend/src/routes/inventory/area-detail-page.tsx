@@ -2,18 +2,18 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
-import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
-import { ShelfSection } from "@/components/inventory/ShelfSection"
-import { EntryActionBar, EntryListHeader } from "@/components/inventory/entry-action-bar"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
-import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
-import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
+import { ArticleCard, BoxCard } from "@/components/inventory/shared"
+import { ShelfSection } from "@/components/inventory/locations/ShelfSection"
+import { EntryActionBar, EntryListHeader } from "@/components/inventory/shared/entry-action-bar"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
+import { BoxLocationFields, type BoxLocation } from "@/components/inventory/locations/box-location-fields"
+import { DeleteBoxDialog } from "@/components/inventory/locations/delete-box-dialog"
 import { Button } from "@/components/ui/button"
-import { InventoryViewToggle } from "@/components/inventory/view-mode"
-import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
+import { InventoryViewToggle } from "@/components/inventory/shared/view-mode"
+import { InventoryDisplayOptions } from "@/components/inventory/shared/InventoryDisplayOptions"
 import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
-import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
-import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
+import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/shared"
+import { FloatingCreateButton } from "@/components/inventory/shared"
 import {
   inventoryApi,
   type Area,
@@ -34,7 +34,7 @@ function getLowStockBadge(article: Article, label: string) {
 }
 
 // The key gives every area a page of its own, so nothing of one stays when another one is opened.
-export default function AreaDetailScreen() {
+export default function AreaDetailPage() {
   const { areaId } = useParams()
   return <AreaContents key={areaId} areaId={areaId} />
 }

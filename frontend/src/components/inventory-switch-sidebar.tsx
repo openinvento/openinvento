@@ -20,7 +20,7 @@ import { logout } from "@/utils/api/auth"
 import { useNavigate } from "react-router"
 import { setSelectedInventory, type Inventory } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
-import { CreateInventoryDialog } from "@/components/inventory/create-inventory-dialog"
+import { CreateInventoryDialog } from "@/components/inventory/shared"
 import * as React from "react"
 
 export function AccountSidebarManager({

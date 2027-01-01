@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { inventoryApi, type Box } from "@/utils/api/inventory"
 
 /** Asks whether the contents of a box are deleted with it or move to its parent. Closed while box is null. */

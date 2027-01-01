@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { inventoryApi, type SearchResult } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
-import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { ArticleCard, BoxCard } from "@/components/inventory/shared"
 
 export default function SearchPage() {
   const { t } = useTranslation()

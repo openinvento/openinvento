@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus } from "lucide-react"
-import { CategoryCard, EmptyState, FieldRow, FormField } from "@/components/inventory/category-field-manager"
+import { CategoryCard, EmptyState, FieldRow, FormField } from "@/components/inventory/categories/category-field-manager"
 import { SectionHeader } from "@/components/ui/SectionHeader"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import {

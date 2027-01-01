@@ -3,35 +3,35 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider, Navigate, type RouteObject } from 'react-router' // 💡 Wichtig: aus 'react-router' importieren
 import './index.css'
 import StandaloneTopCover from './components/StandaloneTopCover.tsx'
-import LoginPage from './routes/auth/Login.tsx'
-import SignupPage from './routes/auth/Signup.tsx'
+import LoginPage from './routes/auth/login-page.tsx'
+import SignupPage from './routes/auth/signup-page.tsx'
 import AppLayout from './layouts/AppLayout.tsx'
-import Dashboard from './routes/Dashboard.tsx'
-import SettingsPage from './routes/Settings.tsx'
-import InventorySettingsPage from './routes/InventorySettings.tsx'
-import AreasPage from './routes/inventory/AreasPage.tsx'
-import AreaDetailScreen from './routes/inventory/AreaDetailScreen.tsx'
-import BoxPage from './routes/inventory/BoxPage.tsx'
-import ArticleCreateScreen from './routes/inventory/ArticleCreateScreen.tsx'
-import ArticlePage from './routes/inventory/ArticlePage.tsx'
+import DashboardPage from './routes/dashboard-page.tsx'
+import SettingsPage from './routes/settings-page.tsx'
+import InventorySettingsPage from './routes/inventory-settings-page.tsx'
+import AreasPage from './routes/inventory/areas-page.tsx'
+import AreaDetailPage from './routes/inventory/area-detail-page.tsx'
+import BoxPage from './routes/inventory/box-page.tsx'
+import ArticleCreatePage from './routes/inventory/article-create-page.tsx'
+import ArticlePage from './routes/inventory/article-page.tsx'
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 import './i18n.ts' // Initialize i18next
-import ErrorPage from './routes/Error.tsx'
-import SearchPage from './routes/inventory/SearchPage.tsx'
-import MagicArticleImportPage from './routes/inventory/MagicArticleImportPage.tsx'
+import ErrorPage from './routes/error-page.tsx'
+import SearchPage from './routes/inventory/search-page.tsx'
+import MagicArticleImportPage from './routes/inventory/magic-article-import-page.tsx'
 import { SessionGuard } from './components/auth/session-guard.tsx'
 import ProxyLoginDialog from './components/auth/proxy-login-dialog.tsx'
 import { initProxyAuth } from './utils/api/proxy-auth.ts'
-import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
-import ManageCodes from './routes/inventory/ManageCodes.tsx'
-import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
+import ManageCategoriesAndFieldsPage from './routes/inventory/manage-categories-and-fields-page.tsx'
+import ManageCodesPage from './routes/inventory/manage-codes-page.tsx'
+import ResetCredentialsPage from './routes/auth/reset-credentials-page.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
 import { getPageRegistrations, reserveCorePaths } from './slots/slot-manager'
 import ScanRoute from './slots/ScanRoute.tsx'
-import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
-import ScanCode from './routes/ScanCode.tsx'
+import BarcodeArticleImportPage from './routes/inventory/barcode-article-import-page.tsx'
+import ScanCodePage from './routes/scan-code-page.tsx'
 
 // Each module registers its slot components and pages in its own index.ts, see src/slots/slot-manager.ts.
 import.meta.glob('../modules/*/index.ts', { eager: true })
@@ -84,7 +84,7 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "dashboard",
-        element: <Dashboard />,
+        element: <DashboardPage />,
       },
       {
         path: "search",
@@ -104,15 +104,15 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "articles/new",
-        element: <ArticleCreateScreen />,
+        element: <ArticleCreatePage />,
       },
       {
         path: "areas/:areaId/articles/new",
-        element: <ArticleCreateScreen />,
+        element: <ArticleCreatePage />,
       },
       {
         path: "areas/:areaId",
-        element: <AreaDetailScreen />,
+        element: <AreaDetailPage />,
       },
       {
         path: "boxes/:boxId",
@@ -136,7 +136,7 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "codemanagement", 
-        element: <ManageCodes />,
+        element: <ManageCodesPage />,
       },
       {
         path: "manage-categories-and-fields", 
@@ -178,14 +178,14 @@ const router = createBrowserRouter([
     /* URL in QR codes with a label code; printed on labels, so it has to stay stable. */
     path: "/i/:code",
     element: <ScanRoute />,
-    children: [{ index: true, element: <ScanCode /> }],
+    children: [{ index: true, element: <ScanCodePage /> }],
   },
   {
     /* URL in QR codes with the identifier; printed on labels, so it has to stay stable. */
     path: "/i/:inventory/:identifier",
     // A module's scan handler can show a public page instead of the login (publicpage).
     element: <ScanRoute />,
-    children: [{ index: true, element: <ScanCode /> }],
+    children: [{ index: true, element: <ScanCodePage /> }],
   },
   {
     path: "/auth/reset",

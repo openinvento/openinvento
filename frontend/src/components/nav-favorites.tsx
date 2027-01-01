@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar"
 import { ChevronDownIcon, HomeIcon, MoreHorizontalIcon, PackageIcon, StarOffIcon } from "lucide-react"
 import type { Favorite } from "@/utils/favorites"
-import { InventoryDropTarget } from "@/components/inventory/inventory-dnd"
+import { InventoryDropTarget } from "@/components/inventory/shared"
 
 export function NavFavorites({
   favorites,

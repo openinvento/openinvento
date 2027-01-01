@@ -10,7 +10,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import type { Area } from "@/utils/api/inventory"
-import { InventoryDropTarget } from "@/components/inventory/inventory-dnd"
+import { InventoryDropTarget } from "@/components/inventory/shared"
 
 export function NavAreasList({ areas }: { areas: Area[] }) {
   const { t } = useTranslation()

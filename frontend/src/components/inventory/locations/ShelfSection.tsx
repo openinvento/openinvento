@@ -1,11 +1,11 @@
 import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { ArticleCard, BoxCard } from "@/components/inventory/shared"
 import { Button } from "@/components/ui/button"
 import {
   InventoryDraggable,
   InventoryDropTarget,
-} from "@/components/inventory/inventory-dnd"
+} from "@/components/inventory/shared"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
 import { getBoxSummary } from "@/utils/boxes"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"

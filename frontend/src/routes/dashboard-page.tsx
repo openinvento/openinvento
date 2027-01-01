@@ -32,7 +32,7 @@ function entryPath(item: DashboardData["last_added"][number]) {
   }
 }
 
-export default function Dashboard() {
+export default function DashboardPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [data, setData] = useState<DashboardData | null>(null)

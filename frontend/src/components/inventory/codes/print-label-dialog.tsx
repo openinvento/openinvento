@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
+import { LabelPrinterPanel, type LabelSettings } from "@/components/inventory/codes"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { inventoryApi, type InventoryEntry, type LabelCodeGrouping, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
