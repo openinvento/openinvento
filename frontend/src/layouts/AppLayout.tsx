@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from "react-router"
 import { AppSidebar } from "@/components/app-sidebar"
-import { InventoryDndBoundary } from "@/components/inventory/inventory-dnd"
+import { InventoryDndBoundary } from "@/components/inventory/shared"
 import { NavActions } from "@/components/nav-actions"
 import {
   Breadcrumb,

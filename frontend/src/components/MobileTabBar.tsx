@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router"
 import { DoorClosedIcon, HomeIcon, QrCodeIcon, SearchIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
-import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
+import { FloatingCreateButton } from "@/components/inventory/shared"
 import { inventoryApi, type Box } from "@/utils/api/inventory"
 
 const tabs = [
