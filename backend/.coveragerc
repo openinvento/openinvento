@@ -7,8 +7,10 @@ omit =
     build/*
     */migrations/*
     */tests/*
+    */__init__.py
     test_support.py
     manage.py
+    openinvento/wsgi.py
 
 [report]
 show_missing = False
