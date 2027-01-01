@@ -145,6 +145,15 @@ def _tls_context():
     return ssl.create_default_context()
 
 
+def _tls_context_for(verify_ssl):
+    if verify_ssl:
+        return _tls_context()
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return context
+
+
 def _connect(target, deadline):
     """A connection to one of the checked addresses, never to the name."""
     for address in target.addresses:
@@ -187,7 +196,7 @@ def signature(secret, body):
     return "sha256=" + hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
 
 
-def post(target, body, secret, deadline):
+def post(target, body, secret, deadline, verify_ssl=True):
     """Send one body to the target. Returns if the receiver answered with 2xx, raises Problem otherwise."""
     headers = {
         # As typed, with the port and with the brackets of an IPv6 address.
@@ -206,7 +215,7 @@ def post(target, body, secret, deadline):
         _limit(sock, deadline)
         if target.https:
             # The certificate has to be valid for the name, though the connection went to its address.
-            sock = _tls_context().wrap_socket(sock, server_hostname=target.url.hostname)
+            sock = _tls_context_for(verify_ssl).wrap_socket(sock, server_hostname=target.url.hostname)
         # In one piece, so the time limit set here holds for the whole request.
         _limit(sock, deadline)
         sock.sendall(head.encode("ascii") + body)
@@ -257,14 +266,14 @@ def send_labels(printer, payloads):
     sent = 0
     try:
         try:
-            url, secret = printer.url, printer.secret
+            url, secret, verify_ssl = printer.url, printer.secret, printer.verify_ssl
         except InvalidToken:
             # Stored with another SECRET_KEY: the printer has to be set up again.
             raise Problem(INVALID_URL) from None
         target = open_target(url, deadline)
         for payload in payloads:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            post(target, body, secret, min(deadline, time.monotonic() + LABEL_TIMEOUT))
+            post(target, body, secret, min(deadline, time.monotonic() + LABEL_TIMEOUT), verify_ssl)
             sent += 1
     except Problem as problem:
         return Result(sent, len(payloads), problem)

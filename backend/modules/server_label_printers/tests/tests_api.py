@@ -233,7 +233,17 @@ class ManageTests(PrinterTestCase):
         self.assertEqual(response.status_code, 200)
         [listed] = response.json()["printers"]
         self.assertTrue(listed.pop("has_secret"))
-        self.assertEqual(listed, {"uuid": str(self.printer.uuid), "name": "Tape printer", "media": "tze-12-360", "driver": "webhook", "url": URL})
+        self.assertEqual(
+            listed,
+            {
+                "uuid": str(self.printer.uuid),
+                "name": "Tape printer",
+                "media": "tze-12-360",
+                "driver": "webhook",
+                "url": URL,
+                "verify_ssl": True,
+            },
+        )
         self.assertNotIn(HMAC_CLIENT_VALUE, response.content.decode())
 
     def test_creates_a_printer_and_stores_address_and_secret_encrypted(self):
@@ -248,6 +258,18 @@ class ManageTests(PrinterTestCase):
         self.assertNotIn(CLIENT_VALUE, printer.encrypted_secret)
         self.assertTrue(response.json()["has_secret"])
         self.assertNotIn(CLIENT_VALUE, response.content.decode())
+
+    def test_ssl_validation_can_be_disabled_only_with_a_boolean(self):
+        response = self.create(verify_ssl=False)
+
+        self.assertEqual(response.status_code, 201, response.content)
+        printer = LabelPrinter.objects.get(pk=response.json()["uuid"])
+        self.assertFalse(printer.verify_ssl)
+        self.assertFalse(response.json()["verify_ssl"])
+
+        invalid = self.client.patch(f"{BASE}/manage/{printer.uuid}/", {"verify_ssl": "false"}, format="json")
+        self.assertEqual(invalid.status_code, 400, invalid.content)
+        self.assertEqual(invalid.json()["params"]["parameter"], "verify_ssl")
 
     def test_refuses_fields_that_are_not_valid(self):
         cases = (

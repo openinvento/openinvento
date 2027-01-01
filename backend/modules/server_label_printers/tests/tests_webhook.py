@@ -42,8 +42,8 @@ from .tests_addresses import answers
 MEDIA = "tze-12-360"
 
 
-def printer(url, secret=EMPTY_VALUE):
-    return SimpleNamespace(name="Workshop", media=MEDIA, url=url, secret=secret)
+def printer(url, secret=EMPTY_VALUE, verify_ssl=True):
+    return SimpleNamespace(name="Workshop", media=MEDIA, url=url, secret=secret, verify_ssl=verify_ssl)
 
 
 def payloads(count=1):
@@ -85,9 +85,12 @@ class WebhookTestCase(SimpleTestCase):
         self.addCleanup(receiver.close)
         return receiver
 
-    def send(self, receiver, count=1, *, url=None, secret=EMPTY_VALUE):
+    def send(self, receiver, count=1, *, url=None, secret=EMPTY_VALUE, verify_ssl=True):
         with receiver.reachable():
-            return webhook.send_labels(printer(url or f"http://{PRINTER_ADDRESS}:8123/api/webhook/abc?x=1", secret), payloads(count))
+            return webhook.send_labels(
+                printer(url or f"http://{PRINTER_ADDRESS}:8123/api/webhook/abc?x=1", secret, verify_ssl),
+                payloads(count),
+            )
 
     def assert_problem(self, result, code, status_code=None, sent=0):
         self.assertIsNotNone(result.problem, result)
@@ -303,6 +306,22 @@ class HttpsTests(WebhookTestCase):
         receiver = self.receiver(wrap=self.wrap)
         self.assert_problem(self.send_https(receiver, "printer.example", trusted=False), TLS)
         self.assertEqual(receiver.requests, [])
+
+    def test_ssl_validation_can_be_disabled_for_a_webhook(self):
+        receiver = self.receiver(wrap=self.wrap)
+        with mock.patch("socket.getaddrinfo", return_value=answers("1.1.1.1")):
+            result = self.send(receiver, url="https://printer.example/hook", verify_ssl=False)
+
+        self.assertEqual((result.sent, result.problem), (1, None))
+        self.assertEqual(receiver.requests[0].path, "/hook")
+
+    def test_disabling_ssl_validation_allows_a_self_signed_certificate_for_any_host(self):
+        receiver = self.receiver(wrap=self.wrap)
+        with mock.patch("socket.getaddrinfo", return_value=answers("1.1.1.1")):
+            result = self.send(receiver, url="https://other.example/hook", verify_ssl=False)
+
+        self.assertEqual((result.sent, result.problem), (1, None))
+        self.assertEqual(receiver.requests[0].path, "/hook")
 
     def test_a_certificate_for_another_name_is_refused(self):
         receiver = self.receiver(wrap=self.wrap)

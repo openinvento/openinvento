@@ -54,7 +54,12 @@ def printer_data(printer, *, manage=False):
     """A printer for the API. Members get no more than its name and label size."""
     data = {"uuid": str(printer.uuid), "name": printer.name, "media": printer.media}
     if manage:
-        data.update(driver=printer.driver, url=_readable_url(printer), has_secret=bool(printer.encrypted_secret))
+        data.update(
+            driver=printer.driver,
+            url=_readable_url(printer),
+            has_secret=bool(printer.encrypted_secret),
+            verify_ssl=printer.verify_ssl,
+        )
     return data
 
 
@@ -93,6 +98,11 @@ def _read_fields(data, inventory, printer=None):
         if not isinstance(secret, str) or len(secret) > MAX_SECRET_LENGTH:
             raise invalid_parameter("secret")
         fields["secret"] = secret
+    if "verify_ssl" in data:
+        verify_ssl = data["verify_ssl"]
+        if not isinstance(verify_ssl, bool):
+            raise invalid_parameter("verify_ssl")
+        fields["verify_ssl"] = verify_ssl
     return fields
 
 

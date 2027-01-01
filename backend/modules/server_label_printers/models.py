@@ -23,6 +23,7 @@ class LabelPrinter(models.Model):
     media = models.CharField(max_length=40)
     encrypted_url = models.TextField()
     encrypted_secret = models.TextField(blank=True)
+    verify_ssl = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
