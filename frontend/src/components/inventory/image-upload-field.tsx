@@ -28,7 +28,8 @@ export function ImageUploadField({
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border border-dashed bg-muted/10">
+      {/* contain-inline-size: a long file name must not widen the page. */}
+      <div className="contain-inline-size overflow-hidden rounded-xl border border-dashed bg-muted/10">
         <div className="flex items-center gap-3 p-2.5">
             {imageSrc ? (
             <FullscreenImagePreview
@@ -42,9 +43,10 @@ export function ImageUploadField({
             </div>
             )}
             <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2 justify-between pr-2">
-                <p className="min-w-0 truncate text-sm font-medium">{fileName || (imageSrc ? alt : chooseLabel)}</p>
-                <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 justify-between pr-2">
+                {/* The buttons move below the name when less than 6rem would be left for it. */}
+                <p className="min-w-0 flex-1 basis-24 truncate text-sm font-medium">{fileName || (imageSrc ? alt : chooseLabel)}</p>
+                <div className="flex flex-wrap items-center gap-2">
                 <label
                 htmlFor={inputId}
                 className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-secondary px-2.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 focus-within:ring-3 focus-within:ring-ring/50"
