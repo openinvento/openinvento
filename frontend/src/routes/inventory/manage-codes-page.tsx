@@ -240,7 +240,7 @@ export default function ManageCodesPage() {
 									grouping={grouping}
 									selectedGrouping={options.grouping}
 									defaultGrouping={defaultGrouping}
-									onGroupingChange={(value) => setOptions({ ...options, grouping: value })}
+									onGroupingChange={(value: CodeSheetOptions["grouping"]) => setOptions({ ...options, grouping: value })}
 									qrSettings={qrSettings}
 									isGenerating={isGenerating}
 									onGeneratingChange={setIsGenerating}
