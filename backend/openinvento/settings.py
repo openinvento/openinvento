@@ -227,6 +227,9 @@ def _env_flag(name, default):
 
 # HomeBox import is available by default and can be disabled per instance.
 ENABLE_HOMEBOX_IMPORT = _env_flag("ENABLE_HOMEBOX_IMPORT", True)
+ENABLE_SNIPEIT_IMPORT = _env_flag("ENABLE_SNIPEIT_IMPORT", True)
+ENABLE_GROCY_IMPORT = _env_flag("ENABLE_GROCY_IMPORT", True)
+ENABLE_PARTDB_IMPORT = _env_flag("ENABLE_PARTDB_IMPORT", True)
 
 # OpenID Connect login (mozilla-django-oidc, authorization code flow with PKCE).
 # Endpoints are discovered from OIDC_ISSUER unless they are set explicitly.

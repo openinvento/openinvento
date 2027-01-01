@@ -476,9 +476,9 @@ class HomeboxErrorMessageTests(TestCase):
         url = f"/api/inventories/{self.inventory.uuid}/import/"
 
         with override_settings(ENABLE_HOMEBOX_IMPORT=True):
-            self.assertEqual(self.client.get(url).json(), {"sources": ["homebox"]})
+            self.assertEqual(self.client.get(url).json(), {"sources": ["homebox", "snipeit", "grocy", "partdb"]})
         with override_settings(ENABLE_HOMEBOX_IMPORT=False):
-            self.assertEqual(self.client.get(url).json(), {"sources": []})
+            self.assertEqual(self.client.get(url).json(), {"sources": ["snipeit", "grocy", "partdb"]})
 
     @override_settings(ENABLE_HOMEBOX_IMPORT=False)
     def test_disabled_homebox_import_is_rejected_without_contacting_homebox(self):
