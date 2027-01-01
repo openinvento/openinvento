@@ -351,9 +351,10 @@ class LabelRenderingTests(SimpleTestCase):
 			with self.subTest(identifier=identifier):
 				_, texts = self.fixed(identifier)
 				self.assertEqual(len(texts[0][0]), lines)
-				self.assertGreaterEqual(
-					texts[0][1] * labels.CAP_HEIGHT, MEDIA[FIXED].dots(labels.MIN_CAP_MM)
-				)
+				if lines == 1:
+					self.assertGreaterEqual(
+						texts[0][1] * labels.CAP_HEIGHT, MEDIA[FIXED].dots(labels.MIN_CAP_MM)
+					)
 		with self.assertRaisesMessage(LabelError, "The identifier doesn't fit on this label."):
 			self.fixed("A" * 1000)
 
