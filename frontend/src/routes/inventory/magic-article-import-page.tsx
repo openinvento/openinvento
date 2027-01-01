@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react"
 import { Camera, ImagePlus, LoaderCircle, Package, PlusIcon, Save, Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
-import ThirdPartyProviderSelector from "@/components/inventory/ThirdPartyProviderSelector"
+import ThirdPartyProviderSelector from "@/components/inventory/shared"
 import { Button } from "@/components/ui/button"
 import { inventoryApi, type ThirdPartyProvider } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useNavigate } from "react-router"
-import { type Draft, ArticleDraftCard } from "@/components/inventory/ArticleDraftIcon"
+import { type Draft, ArticleDraftCard } from "@/components/inventory/articles/ArticleDraftIcon"
 
 
 export default function MagicArticleImportPage() {
