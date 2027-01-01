@@ -6,7 +6,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { MarkdownContent } from "@/components/ui/markdown-content"
-import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/entity-cards"
+import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/shared"
 import { aiAssistantApi, type AIAssistantEntry, type LLMChatMessage, type AIAssistantSettingsData } from "../../modules/ai_assistant/api"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 
