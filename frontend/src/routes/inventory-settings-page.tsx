@@ -26,7 +26,7 @@ import {
   type ThirdPartyProviderConfiguration,
 } from "@/utils/api/inventory"
 import { Input } from "@/components/ui/input"
-import { InventoryImportSection } from "@/components/inventory/InventoryImportSection"
+import { InventoryImportSection } from "@/components/inventory/shared"
 import { getCurrentSession } from "@/utils/api/auth"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
