@@ -22,6 +22,7 @@ from .models import (
     InventoryEntryType,
     Tag,
 )
+from .stock import is_low_stock
 
 
 def _trusted_media_url(request, media_path):
@@ -98,10 +99,12 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     barcodes_input = serializers.JSONField(required=False, write_only=True, source="_barcodes")
     # The fixed code on printed labels, or null until the entry is first printed with it.
     label_code = serializers.SerializerMethodField()
+    # Whether an article with stock tracking has no more than its minimum quantity left. Read only.
+    low_stock = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryEntry
-        fields = ("uuid", "identifier", "label_code", "inventory", "created_at", "updated_at", "name", "type", "parent",
+        fields = ("uuid", "identifier", "label_code", "low_stock", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
                   "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "tags", "tag_details")
         read_only_fields = ("uuid", "created_at", "updated_at")
@@ -227,6 +230,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
             return obj.label.code
         except ObjectDoesNotExist:
             return None
+
+    def get_low_stock(self, obj):
+        return is_low_stock(obj)
 
     def get_barcodes(self, obj):
         return [{"kind": barcode.kind, "value": barcode.value} for barcode in obj.barcodes.all()]

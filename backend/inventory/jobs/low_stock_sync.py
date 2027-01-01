@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from account_auth.models import Notification
 from account_auth.permissions import is_instance_admin
 from inventory.models import Inventory, InventoryEntry
+from inventory.stock import is_low_stock, minimum_quantity
 
 
 def sync_low_stock_notifications(user):
@@ -15,16 +16,9 @@ def sync_low_stock_notifications(user):
 
     active_source_keys = set()
     for article in articles:
-        minimum = next(
-            (
-                field_value.value
-                for field_value in article.field_values.all()
-                if field_value.field.key == "minimum_quantity"
-            ),
-            None,
-        )
-        if not isinstance(minimum, (int, float)) or article.quantity > minimum:
+        if not is_low_stock(article):
             continue
+        minimum = minimum_quantity(article)
 
         source_key = f"low-stock:article:{article.uuid}"
         active_source_keys.add(source_key)

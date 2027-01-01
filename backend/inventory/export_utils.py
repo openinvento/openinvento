@@ -73,7 +73,8 @@ def generate_inventory_csv_export(inventory):
         writer.writerow({field: _cell(value) for field, value in inventory_data.items()})
         archive.writestr("inventory.csv", output.getvalue().encode("utf-8-sig"))
 
-        entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
+        entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category")
+                       .prefetch_related("field_values__field").order_by("created_at"))
         write_table(archive, "entries.csv", InventoryEntrySerializer, entries,
                     extras={"image_archive_file": lambda entry, _record: archive_media(entry.image)})
         write_table(archive, "categories.csv", ArticleCategorySerializer,
