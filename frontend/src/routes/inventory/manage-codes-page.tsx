@@ -3,15 +3,15 @@ import { useNavigate } from "react-router"
 import { ScanBarcode, ScanLine } from "lucide-react"
 
 import Scanner from "@/components/qr-bar-code/Scanner"
-import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
+import ScanMatchesModal from "@/components/inventory/codes"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
-import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
-import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
+import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/codes"
+import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/codes"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
@@ -47,7 +47,7 @@ async function loadCodeItems(): Promise<CodeItem[]> {
 
 type Output = "sheet" | "tape"
 
-export default function ManageCodes() {
+export default function ManageCodesPage() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
 
