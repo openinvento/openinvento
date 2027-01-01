@@ -200,8 +200,8 @@ export type InventoryMembership = {
   can_invite: boolean
 }
 
-export type ImportInventoryResult = { created: number; area: number; article: number }
-export type InventoryImportPayload = { source: string; credentials: Record<string, string> }
+export type ImportInventoryResult = { preview: boolean; entries?: number; created?: number; area?: number; article?: number; box?: number; categories?: string[]; locations?: string[]; unmapped?: number; message?: string }
+export type InventoryImportPayload = { source: string; credentials: Record<string, string>; preview?: boolean }
 
 type EntityBase = {
   uuid: string
