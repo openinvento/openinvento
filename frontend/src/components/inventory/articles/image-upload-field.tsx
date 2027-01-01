@@ -1,7 +1,7 @@
 import { useId, type ChangeEvent } from "react"
 import { FileImage, ImagePlus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
+import { FullscreenImagePreview } from "@/components/inventory/articles/fullscreen-image-preview"
 
 type ImageUploadFieldProps = {
   imageSrc: string | null

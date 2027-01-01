@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { SearchableOptionPicker, type SearchableOption } from "@/components/inventory/searchable-option-picker"
+import { SearchableOptionPicker, type SearchableOption } from "@/components/inventory/shared/searchable-option-picker"
 import type { Box, Shelf } from "@/utils/api/inventory"
 import { getBoxOptions } from "@/utils/boxes"
 
