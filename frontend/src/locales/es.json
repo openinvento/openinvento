@@ -1125,5 +1125,18 @@
   },
   "breadcrumb": {
     "label": "Ruta de navegación"
+  },
+  "printContents": {
+    "action": "Imprimir contenido",
+    "title": "Imprimir contenido: {{name}}",
+    "description": "Crea un PDF con el nombre y el código QR, seguidos de todo lo que hay guardado aquí.",
+    "firstLevelOnly": "Solo el primer nivel",
+    "firstLevelOnlyHint": "Muestra las cajas y los estantes, pero no su contenido.",
+    "images": "Con fotos",
+    "imagesHint": "Muestra la foto principal de cada entrada. La lista se alarga.",
+    "shelf": "Imprimir el contenido de {{name}}",
+    "submit": "Crear PDF",
+    "generating": "Creando…",
+    "error": "No se pudo crear la lista de contenido."
   }
 }

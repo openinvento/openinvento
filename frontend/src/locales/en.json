@@ -1173,5 +1173,18 @@
     "settings": "Settings",
     "title": "Sidebar",
     "toggle": "Toggle Sidebar"
+  },
+  "printContents": {
+    "action": "Print contents",
+    "title": "Print contents: {{name}}",
+    "description": "Creates a PDF with the name and QR code, followed by everything stored here.",
+    "firstLevelOnly": "First level only",
+    "firstLevelOnlyHint": "Lists boxes and shelves, but not what is in them.",
+    "images": "With photos",
+    "imagesHint": "Shows the main photo of each entry. The list gets longer.",
+    "shelf": "Print contents of {{name}}",
+    "submit": "Create PDF",
+    "generating": "Creating…",
+    "error": "Could not create the contents list."
   }
 }

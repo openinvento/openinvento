@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Hash, MoreHorizontal, Pencil, Printer, QrCode, Trash2, type LucideIcon } from "lucide-react"
+import { ClipboardList, Hash, MoreHorizontal, Pencil, Printer, QrCode, Trash2, type LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { PrintContentsDialog } from "@/components/inventory/codes/print-contents-dialog"
 import { PrintLabelDialog } from "@/components/inventory/codes/print-label-dialog"
 import { QrCodeDialog } from "@/components/inventory/codes/qr-code-dialog"
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,8 @@ type Props = {
 }
 
 /**
- * The actions of an entry as icons, in the same order on every page: QR code, label, edit, modules, identifier.
+ * The actions of an entry as icons, in the same order on every page: QR code, label, contents (not for articles),
+ * edit, modules, identifier.
  * With a mouse they have tooltips, and "Delete" stands apart. On a phone or tablet the last button lists every
  * action by its name, also "Delete" and those that don't fit in the row.
  */
@@ -40,6 +42,7 @@ export function EntryActionBar({ entry, edit, onEditIdentifier, onDelete }: Prop
   const actions: EntryAction[] = [
     { key: "qr-code", label: t("entryActions.showQrCode"), icon: QrCode, onSelect: () => setOpened("qr-code") },
     { key: "label", label: t("entryActions.printLabel"), icon: Printer, onSelect: () => setOpened("label") },
+    ...(entry.type !== "article" ? [{ key: "contents", label: t("printContents.action"), icon: ClipboardList, onSelect: () => setOpened("contents") }] : []),
     ...(edit ? [{ key: "edit", label: edit.label, icon: Pencil, onSelect: edit.onSelect }] : []),
     ...moduleActions.map(({ key, labelKey, icon }) => ({ key, label: t(labelKey), icon, onSelect: () => setOpened(key) })),
     ...(onEditIdentifier ? [{ key: "identifier", label: t("navActions.editIdentifier"), icon: Hash, onSelect: onEditIdentifier }] : []),
@@ -60,6 +63,7 @@ export function EntryActionBar({ entry, edit, onEditIdentifier, onDelete }: Prop
       )}
       {opened === "qr-code" && <QrCodeDialog entry={entry} onClose={close} />}
       {opened === "label" && <PrintLabelDialog entry={entry} onClose={close} />}
+      {opened === "contents" && <PrintContentsDialog entry={entry} onClose={close} />}
       {ModuleDialog && <ModuleDialog entryUuid={entry.uuid} entryType={entry.type} inventoryUuid={entry.inventory} onClose={close} />}
     </>
   )

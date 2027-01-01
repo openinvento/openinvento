@@ -145,6 +145,16 @@ export type CodePdfOptions = {
   name: boolean
 }
 
+// The printed contents of a box, shelf or area.
+export type ContentsPdfOptions = {
+  size: "a4" | "a5" | "letter"
+  first_level_only: boolean
+  // With the main photo of each entry.
+  images: boolean
+  // The language of the PDF's fixed texts.
+  lang: string
+}
+
 // An entry whose name the label font can't draw, with the characters it lacks. A sheet leaves such a name out.
 export type UnprintableName = { uuid: string; name: string; characters: string }
 
@@ -454,6 +464,9 @@ export const inventoryApi = {
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
+  // Creates the container's label code if it has none yet.
+  generateContentsPdf: (uuid: string, options: ContentsPdfOptions) =>
+    postData<Blob>(`/api/entries/${uuid}/contents-pdf/`, options),
   // Asks which names a sheet would leave out. Creates no label codes and no PDF.
   checkCodeNames: (options: CodePdfOptions) =>
     postData<{ unprintable: UnprintableName[] }>("/api/codes/pdf/", { ...options, check_only: true }),

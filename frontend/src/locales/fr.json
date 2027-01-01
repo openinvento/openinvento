@@ -1125,5 +1125,18 @@
   },
   "breadcrumb": {
     "label": "Fil d’Ariane"
+  },
+  "printContents": {
+    "action": "Imprimer le contenu",
+    "title": "Imprimer le contenu : {{name}}",
+    "description": "Crée un PDF avec le nom et le code QR, suivis de tout ce qui est rangé ici.",
+    "firstLevelOnly": "Premier niveau uniquement",
+    "firstLevelOnlyHint": "Liste les boîtes et les étagères, mais pas leur contenu.",
+    "images": "Avec photos",
+    "imagesHint": "Affiche la photo principale de chaque entrée. La liste s’allonge.",
+    "shelf": "Imprimer le contenu de {{name}}",
+    "submit": "Créer le PDF",
+    "generating": "Création…",
+    "error": "Impossible de créer la liste du contenu."
   }
 }
