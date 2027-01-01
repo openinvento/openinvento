@@ -7,6 +7,8 @@ from django.db import transaction
 from ..models import ArticleCategory, InventoryEntry
 from ._common import field_values, preview_result
 
+MAX_EXPORT_BYTES = 64 * 1024 * 1024
+
 
 def _records(data):
     if isinstance(data, list):
@@ -51,10 +53,13 @@ def import_inventory(inventory, credentials, preview=True):
     raw = credentials.get("export_json") if isinstance(credentials, dict) else None
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError("Paste the Part-DB JSON export to continue.")
+    if len(raw.encode("utf-8")) > MAX_EXPORT_BYTES:
+        raise ValueError("The Part-DB export exceeds the 64 MB size limit.")
     try:
-        rows = _rows(json.loads(raw))
-    except json.JSONDecodeError as exc:
+        data = json.loads(raw)
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("The Part-DB export must be valid JSON.") from exc
+    rows = _rows(data)
     if preview:
         return preview_result(rows)
     created = 0

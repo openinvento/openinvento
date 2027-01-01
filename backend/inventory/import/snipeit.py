@@ -3,7 +3,7 @@
 from django.db import transaction
 
 from ..models import ArticleCategory, InventoryEntry, Tag
-from ._common import field_values, get_json, preview_result
+from ._common import UPSTREAM_UNAVAILABLE, field_values, get_json, preview_result, request_budget
 
 PAGE_SIZE = 500
 
@@ -16,11 +16,13 @@ def _all_assets(base_url, token):
                            {"Accept": "application/json", "Authorization": f"Bearer {token}"})
         rows = payload.get("rows") if isinstance(payload, dict) else None
         if not isinstance(rows, list):
-            raise ValueError("Snipe-IT returned an unsupported hardware response.")
+            raise ValueError(UPSTREAM_UNAVAILABLE)
         assets.extend(row for row in rows if isinstance(row, dict))
         if len(assets) > 10000:
-            raise ValueError("Snipe-IT import exceeds the 10,000 asset limit.")
+            raise ValueError(UPSTREAM_UNAVAILABLE)
         total = payload.get("total", len(assets))
+        if not isinstance(total, int) or isinstance(total, bool) or total < 0 or total > 10000:
+            raise ValueError(UPSTREAM_UNAVAILABLE)
         if not rows or len(assets) >= total:
             return assets
         offset += len(rows)
@@ -46,7 +48,8 @@ def import_inventory(inventory, credentials, preview=True):
     base_url, token = credentials.get("base_url"), credentials.get("token")
     if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
         raise ValueError("A Snipe-IT URL and API token are required.")
-    rows = _rows(_all_assets(base_url, token.strip()))
+    with request_budget():
+        rows = _rows(_all_assets(base_url, token.strip()))
     if preview:
         return preview_result(rows)
     created = 0

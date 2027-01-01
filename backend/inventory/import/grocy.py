@@ -3,12 +3,12 @@
 from django.db import transaction
 
 from ..models import ArticleCategory, InventoryEntry
-from ._common import field_values, get_json, preview_result
+from ._common import UPSTREAM_UNAVAILABLE, field_values, get_json, preview_result, request_budget
 
 
 def _list(data, label):
     if not isinstance(data, list):
-        raise ValueError(f"Grocy returned an unsupported {label} response.")
+        raise ValueError(UPSTREAM_UNAVAILABLE)
     return data
 
 
@@ -38,7 +38,7 @@ def _rows(base_url, token):
                 "category": groups.get(str(group_id), ""), "location": locations.get(str(location_id), ""),
                 "quantity": stock_item.get("amount", 0), "product": product, "stock": stock_item})
     if len(rows) > 10000:
-        raise ValueError("Grocy import exceeds the 10,000 stock row limit.")
+        raise ValueError(UPSTREAM_UNAVAILABLE)
     return rows
 
 
@@ -48,7 +48,8 @@ def import_inventory(inventory, credentials, preview=True):
     base_url, token = credentials.get("base_url"), credentials.get("token")
     if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
         raise ValueError("A Grocy URL and API key are required.")
-    rows = _rows(base_url, token.strip())
+    with request_budget():
+        rows = _rows(base_url, token.strip())
     if preview:
         return preview_result(rows)
     created = 0
