@@ -336,21 +336,26 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
     def get(self, request, inventory_uuid):
         self.get_inventory(request, inventory_uuid)
-        sources = ["homebox"] if settings.ENABLE_HOMEBOX_IMPORT else []
+        sources = []
+        for source in ("homebox", "snipeit", "grocy", "partdb"):
+            if getattr(settings, f"ENABLE_{source.upper()}_IMPORT", False if source != "homebox" else True):
+                sources.append(source)
         return Response({"sources": sources})
 
     def post(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
         source = request.data.get("source")
-        if source != "homebox":
+        allowed_sources = ("homebox", "snipeit", "grocy", "partdb")
+        if source not in allowed_sources:
             raise ValidationError({"source": "Unsupported import source."})
-        if not settings.ENABLE_HOMEBOX_IMPORT:
-            raise PermissionDenied("HomeBox import is disabled.")
+        if not getattr(settings, f"ENABLE_{source.upper()}_IMPORT", source == "homebox"):
+            label = "HomeBox" if source == "homebox" else source
+            raise PermissionDenied(f"{label} import is disabled.")
         credentials = request.data.get("credentials", {})
         if not isinstance(credentials, dict):
             raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
         try:
-            result = import_inventory(source, inventory, credentials)
+            result = import_inventory(source, inventory, credentials, preview=request.data.get("preview", True))
         except ValueError as exc:
             raise ValidationError({"import": str(exc)}) from exc
         return Response(result)
