@@ -787,6 +787,8 @@
     "adminOnly": "Solo los administradores de la instancia pueden configurar impresoras. Cualquier miembro del inventario puede imprimir en ellas desde la página «Códigos QR y códigos de barras».",
     "cancel": "Cancelar",
     "change": "Cambiar impresora",
+    "verifySsl": "Verificar certificados SSL",
+    "verifySslHint": "Desactiva esta opción solo si el webhook utiliza un certificado autofirmado o no confiable.",
     "delete": "Eliminar {{name}}",
     "deleteConfirm": "¿Eliminar la impresora {{name}}?",
     "description": "Impresoras a las que el servidor envía etiquetas",

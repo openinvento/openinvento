@@ -787,6 +787,8 @@
     "adminOnly": "Seuls les administrateurs de l’instance peuvent configurer des imprimantes. Chaque membre de l’inventaire peut y imprimer depuis la page « Codes QR et codes-barres ».",
     "cancel": "Annuler",
     "change": "Modifier l’imprimante",
+    "verifySsl": "Vérifier les certificats SSL",
+    "verifySslHint": "Désactivez cette option uniquement si le webhook utilise un certificat autosigné ou autrement non approuvé.",
     "delete": "Supprimer {{name}}",
     "deleteConfirm": "Supprimer l’imprimante {{name}} ?",
     "description": "Imprimantes auxquelles le serveur envoie des étiquettes",

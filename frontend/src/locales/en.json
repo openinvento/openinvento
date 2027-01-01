@@ -855,6 +855,8 @@
     "adminOnly": "Only instance administrators can set up printers. Every member of the inventory can print on them from the QR & barcodes page.",
     "cancel": "Cancel",
     "change": "Change printer",
+    "verifySsl": "Verify SSL certificates",
+    "verifySslHint": "Turn this off only if the webhook uses a self-signed or otherwise untrusted certificate.",
     "delete": "Delete {{name}}",
     "deleteConfirm": "Delete the printer {{name}}?",
     "description": "Printers the server sends labels to",

@@ -855,6 +855,8 @@
     "adminOnly": "Nur Instanz-Administratoren können Drucker einrichten. Drucken kann jedes Mitglied des Inventars, auf der Seite „QR-Codes und Barcodes“.",
     "cancel": "Abbrechen",
     "change": "Drucker ändern",
+    "verifySsl": "SSL-Zertifikate prüfen",
+    "verifySslHint": "Nur ausschalten, wenn der Webhook ein selbstsigniertes oder anderweitig nicht vertrauenswürdiges Zertifikat verwendet.",
     "delete": "{{name}} löschen",
     "deleteConfirm": "Den Drucker {{name}} löschen?",
     "description": "Drucker, an die der Server Etiketten sendet",
