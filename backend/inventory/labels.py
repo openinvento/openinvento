@@ -42,7 +42,7 @@ MIN_CAP_MM = 3.0
 QUIET_ZONE = 4
 # On narrow tape the code fills the tape width, and the blank space up to the tape edge may be a
 # little less than QUIET_ZONE: 3.5 modules read reliably in the test prints on 9 mm tape.
-NARROW_EDGE_QUIET_ZONE = 3.5
+NARROW_EDGE_QUIET_ZONE = 3.3
 # Blank tape before the code in the narrow layout, about the printer's 1 mm feed margin.
 NARROW_LEAD_MM = 1.0
 # The entry's name: at most two lines of this length, with capitals at most this high.
@@ -114,7 +114,7 @@ MEDIA = {
     "tze-9-360": Media("tze", 9, 360, tape_dots=128, print_dots=106, layouts=NARROW_LAYOUTS),
     "niimbot-d110-12-203": Media(
         "niimbot", 12, 203, tape_dots=96, print_dots=96, layouts=NARROW_LAYOUTS,
-        length_mm=40, min_module_dots=2, name="Niimbot 12 mm × 40 mm (203 dpi)"
+        length_mm=40, min_module_dots=3, name="Niimbot 12 mm × 40 mm (203 dpi)"
     ),
 }
 DEFAULT_MEDIA = "tze-36-360"

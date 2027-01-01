@@ -57,6 +57,8 @@ export type InventoryEntry = EntityBase & {
   description?: string | null
   quantity?: number
   stock_tracking?: boolean
+  // Set by the server: an article with stock tracking at or below its minimum quantity.
+  low_stock?: boolean
   icon?: string | null
   category?: string | null
   tags?: Tag[]
