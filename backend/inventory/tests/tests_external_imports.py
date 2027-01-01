@@ -2,7 +2,6 @@ import json
 from importlib import import_module
 from unittest.mock import patch
 
-import requests
 from django.test import TestCase
 from django.test import override_settings
 from rest_framework.test import APIClient
@@ -70,6 +69,14 @@ class ExternalImportTests(TestCase):
         with self.assertRaisesMessage(ValueError, "10,000 part limit"):
             import_inventory("partdb", self.inventory, payload)
 
+    def test_partdb_rejects_oversized_and_deeply_nested_exports(self):
+        partdb = import_module("inventory.import.partdb")
+        with patch.object(partdb, "MAX_EXPORT_BYTES", 4):
+            with self.assertRaisesMessage(ValueError, "64 MB size limit"):
+                import_inventory("partdb", self.inventory, {"export_json": '[{"name":"Item"}]'})
+        with self.assertRaisesMessage(ValueError, "must be valid JSON"):
+            import_inventory("partdb", self.inventory, {"export_json": "[" * 10000 + "]" * 10000})
+
     def test_partdb_apply_rolls_back_locations_and_categories_on_failure(self):
         data = [{"name": "Resistor", "category": "Passive", "location": "Drawer 1"}]
         original_create = InventoryEntry.objects.create
@@ -88,21 +95,15 @@ class ExternalImportTests(TestCase):
         self.assertEqual(InventoryEntry.objects.filter(inventory=self.inventory).count(), 0)
         self.assertEqual(ArticleCategory.objects.filter(inventory=self.inventory).count(), self.initial_category_count)
 
-    @patch("inventory.import._common.requests.get")
-    def test_grocy_reads_stock_api_with_api_key(self, get):
-        def response(data):
-            item = type("Response", (), {})()
-            item.status_code = 200
-            item.content = json.dumps(data).encode()
-            item.json = lambda: data
-            return item
-        get.side_effect = [response([{"id": 4, "name": "Milk"}]), response([{"product_id": 4, "amount": 2}]),
-                           response([{ "id": 2, "name": "Food", "active": 1}]), response([{ "id": 3, "name": "Pantry"}])]
+    @patch("inventory.import.grocy.get_json")
+    def test_grocy_reads_stock_api_with_api_key(self, get_json):
+        get_json.side_effect = [[{"id": 4, "name": "Milk"}], [{"product_id": 4, "amount": 2}],
+                                [{"id": 2, "name": "Food", "active": 1}], [{"id": 3, "name": "Pantry"}]]
         result = import_inventory("grocy", self.inventory,
             {"base_url": "https://grocy.example", "token": "secret"})
         self.assertEqual(result["entries"], 1)
-        self.assertEqual(get.call_args_list[0].kwargs["headers"]["GROCY-API-KEY"], "secret")
-        self.assertEqual([call.args[0].rsplit("/", 1)[-1] for call in get.call_args_list],
+        self.assertEqual(get_json.call_args_list[0].args[1]["GROCY-API-KEY"], "secret")
+        self.assertEqual([call.args[0].rsplit("/", 1)[-1] for call in get_json.call_args_list],
                          ["products", "stock", "product_groups", "locations"])
 
     @patch("inventory.import.grocy._read")
@@ -132,7 +133,7 @@ class ExternalImportTests(TestCase):
     @patch("inventory.import.grocy._read")
     def test_grocy_rejects_malformed_collection_response(self, read):
         read.return_value = {"rows": []}
-        with self.assertRaisesMessage(ValueError, "unsupported products response"):
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
             import_inventory("grocy", self.inventory, {"base_url": "https://grocy.example", "token": "key"})
 
     def test_snipeit_preview_has_counts_and_is_read_only(self):
@@ -190,10 +191,10 @@ class ExternalImportTests(TestCase):
     def test_snipeit_rejects_malformed_response_and_enforces_limit(self, get_json):
         snipeit = import_module("inventory.import.snipeit")
         get_json.return_value = {"rows": "no"}
-        with self.assertRaisesMessage(ValueError, "unsupported hardware response"):
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
             snipeit._all_assets("https://snipe.example", "key")
         get_json.return_value = {"rows": [{}] * 10001, "total": 20000}
-        with self.assertRaisesMessage(ValueError, "10,000 asset limit"):
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
             snipeit._all_assets("https://snipe.example", "key")
 
 
@@ -235,25 +236,84 @@ class ImportSourceRequestTests(TestCase):
         get_json = import_module("inventory.import._common").get_json
 
         for url in ("file:///etc/passwd", "https://user:pass@example.com", "invalid"):
-            with self.subTest(url=url), patch("inventory.import._common.requests.get") as get:
-                with self.assertRaisesMessage(ValueError, "valid source HTTP or HTTPS URL"):
+            with self.subTest(url=url), patch("inventory.import._common.requests.Session.get") as get:
+                with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
                     get_json(url, {})
                 get.assert_not_called()
 
-    @patch("inventory.import._common.requests.get")
-    def test_shared_json_reader_rejects_errors_redirects_oversize_and_invalid_json(self, get):
+    @patch("inventory.import._common._resolve_destination", return_value=["93.184.216.34"])
+    @patch("inventory.import._common.requests.Session.get")
+    def test_shared_json_reader_rejects_errors_redirects_oversize_and_invalid_json(self, get, resolve):
         get_json = import_module("inventory.import._common").get_json
 
         def response(status=200, content=b"{}", json_error=False):
             item = type("Response", (), {})()
-            item.status_code, item.content = status, content
-            item.json = (lambda: (_ for _ in ()).throw(requests.exceptions.JSONDecodeError("bad", "x", 0))) if json_error else lambda: {}
+            item.status_code = status
+            item.headers = {"Content-Type": "application/json"}
+            if json_error:
+                content = b"{"
+            item.iter_content = lambda chunk_size: [content]
+            item.close = lambda: None
             return item
-        for item in (response(status=302), response(status=500), response(content=b"x" * (64 * 1024 * 1024 + 1)), response(json_error=True)):
+        failures = []
+        for item in (response(status=302), response(status=500), response(content=b"x" * (8 * 1024 * 1024 + 1)), response(json_error=True)):
             get.return_value = item
-            with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+            with self.assertRaises(ValueError) as raised:
                 get_json("https://source.example/api", {})
+            failures.append(str(raised.exception))
+        self.assertEqual(failures, ["Could not retrieve source data. Check the URL, credentials and response format."] * 4)
         self.assertEqual(get.call_args.kwargs["allow_redirects"], False)
+        self.assertTrue(get.call_args.kwargs["stream"])
+        resolve.assert_called()
+
+    @patch("inventory.import._common._resolve_destination", side_effect=ValueError("blocked internal address"))
+    @patch("inventory.import._common.requests.Session.get")
+    def test_shared_reader_does_not_connect_when_destination_is_blocked(self, get, resolve):
+        get_json = import_module("inventory.import._common").get_json
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+            get_json("https://source.example/api", {"Authorization": "Bearer token"})
+        resolve.assert_called_once()
+        get.assert_not_called()
+
+    @patch("inventory.import._common._resolve_destination", return_value=["10.20.30.40"])
+    @patch("inventory.import._common.requests.Session.get")
+    def test_api_imports_block_private_host_and_container_addresses(self, get, _resolve):
+        get_json = import_module("inventory.import._common").get_json
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+            get_json("https://source.example/api", {})
+        get.assert_not_called()
+
+    @patch("inventory.import._common._resolve_destination", return_value=["93.184.216.34"])
+    @patch("inventory.import._common.requests.Session.get")
+    def test_api_imports_require_https_even_for_a_public_destination(self, get, _resolve):
+        get_json = import_module("inventory.import._common").get_json
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+            get_json("http://source.example/api", {})
+        get.assert_not_called()
+
+    @patch("inventory.import.homebox.socket.getaddrinfo")
+    @patch("inventory.import._common.requests.Session.get")
+    def test_shared_reader_blocks_metadata_and_link_local_addresses(self, get, getaddrinfo):
+        common = import_module("inventory.import._common")
+        getaddrinfo.return_value = [(2, 1, 6, "", ("169.254.169.254", 443))]
+        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+            common.get_json("https://source.example/api", {"Authorization": "Bearer token"})
+        getaddrinfo.assert_called_once()
+        get.assert_not_called()
+
+    @patch("inventory.import._common._resolve_destination", return_value=["93.184.216.34"])
+    @patch("inventory.import._common.requests.Session.get")
+    def test_shared_reader_accepts_json_and_clears_dns_pins(self, get, _resolve):
+        common = import_module("inventory.import._common")
+        item = type("Response", (), {})()
+        item.status_code = 200
+        item.headers = {"Content-Type": "application/problem+json", "Content-Length": "7"}
+        item.iter_content = lambda chunk_size: [b'{"ok":1}']
+        item.close = lambda: None
+        get.return_value = item
+        with common.request_budget():
+            self.assertEqual(common.get_json("https://source.example/api", {}), {"ok": 1})
+        self.assertEqual(common._DNS_PINS.hosts, {})
 
     def test_source_field_values_reuse_existing_global_field(self):
         field_values = import_module("inventory.import._common").field_values

@@ -1,25 +1,94 @@
 """Small shared helpers used by the source specific import adapters."""
 
 import json
+import ipaddress
+import threading
+import time
+from contextlib import contextmanager
 from urllib.parse import urlsplit
 
 import requests
 from django.utils.text import slugify
 
+from .homebox import _DNS_PINS, _PinnedHTTPAdapter, _resolve_destination
+
 MAX_ITEMS = 10000
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+MAX_IMPORT_BYTES = 128 * 1024 * 1024
+MAX_IMPORT_SECONDS = 600
+MAX_REQUEST_SECONDS = 90
+UPSTREAM_UNAVAILABLE = "Could not retrieve source data. Check the URL, credentials and response format."
+_BUDGET = threading.local()
+
+
+@contextmanager
+def request_budget():
+    """Bound aggregate bytes and duration across every API call in one import."""
+    _BUDGET.bytes_remaining = MAX_IMPORT_BYTES
+    _BUDGET.deadline = time.monotonic() + MAX_IMPORT_SECONDS
+    try:
+        yield
+    finally:
+        _BUDGET.bytes_remaining = None
+        _BUDGET.deadline = None
 
 
 def get_json(url, headers):
-    parsed = urlsplit(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Enter a valid source HTTP or HTTPS URL without embedded credentials.")
+    response = None
+    session = requests.Session()
+    session.trust_env = False
     try:
-        response = requests.get(url, headers=headers, timeout=(5, 30), allow_redirects=False)
-        if response.status_code != 200 or len(response.content) > 64 * 1024 * 1024:
+        parsed = urlsplit(url)
+        if (parsed.scheme not in {"http", "https"} or not parsed.netloc or not parsed.hostname
+                or parsed.username or parsed.password or parsed.query or parsed.fragment or "%" in parsed.hostname):
             raise ValueError
-        return response.json()
-    except (requests.RequestException, json.JSONDecodeError, ValueError) as exc:
-        raise ValueError("Could not retrieve source data. Check the URL, token and export format.") from exc
+        pinned_addresses = _resolve_destination(url)
+        # These importers must never contact an OpenInvento host, container, LAN device,
+        # loopback service, or link-local metadata endpoint. HomeBox permits local targets
+        # for its established self-hosted workflow, so apply this additional rule here.
+        if parsed.scheme != "https" or not all(ipaddress.ip_address(address).is_global for address in pinned_addresses):
+            raise ValueError
+        session.mount("http://", _PinnedHTTPAdapter())
+        session.mount("https://", _PinnedHTTPAdapter())
+        _DNS_PINS.hosts = {parsed.hostname: pinned_addresses}
+        remaining = getattr(_BUDGET, "bytes_remaining", None)
+        if remaining is None:
+            remaining = MAX_IMPORT_BYTES
+        import_deadline = getattr(_BUDGET, "deadline", None)
+        if import_deadline is None:
+            import_deadline = time.monotonic() + MAX_IMPORT_SECONDS
+        deadline = min(time.monotonic() + MAX_REQUEST_SECONDS, import_deadline)
+        remaining_time = deadline - time.monotonic()
+        if remaining <= 0 or remaining_time <= 0:
+            raise ValueError
+        response = session.get(url, headers=headers, timeout=(min(5, remaining_time), min(30, remaining_time)),
+                               allow_redirects=False, stream=True)
+        if response.status_code != 200:
+            raise ValueError
+        content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        if not (content_type == "application/json" or
+                (content_type.startswith("application/") and content_type.endswith("+json"))):
+            raise ValueError
+        response_length = response.headers.get("Content-Length")
+        if response_length is not None and (not response_length.isdecimal() or int(response_length) > min(MAX_RESPONSE_BYTES, remaining)):
+            raise ValueError
+        body = bytearray()
+        for chunk in response.iter_content(chunk_size=64 * 1024):
+            if time.monotonic() > deadline:
+                raise ValueError
+            if chunk:
+                body.extend(chunk)
+                if len(body) > min(MAX_RESPONSE_BYTES, remaining):
+                    raise ValueError
+        _BUDGET.bytes_remaining = remaining - len(body)
+        return json.loads(body)
+    except (requests.RequestException, json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError, OverflowError) as exc:
+        raise ValueError(UPSTREAM_UNAVAILABLE) from exc
+    finally:
+        _DNS_PINS.hosts = {}
+        if response is not None:
+            response.close()
+        session.close()
 
 
 def field_values(inventory, entry, pairs):
