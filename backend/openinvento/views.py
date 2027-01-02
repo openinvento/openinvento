@@ -26,6 +26,7 @@ from account_auth.permissions import (
 )
 from account_auth.serializers import InstanceSettingsSerializer
 from inventory.models import ArticleAttachment, InventoryEntry
+from modules.comments.models import EntryComment
 from modules.registry import get_available_modules
 
 from .api_errors import ApiError, api_error, field_error
@@ -205,9 +206,11 @@ def protected_media_view(request, path):
         raise Http404("File not found")
 
     accessible_inventories = InventoryEntry.objects.filter(inventory__users=request.user)
-    # Check if the file is either an inventory image or an article attachment related to accessible inventories
+    # Check if the file belongs to an accessible inventory entry, article attachment, or entry comment.
     if not accessible_inventories.filter(image=path).exists() and not ArticleAttachment.objects.filter(
         file=path, entry__in=accessible_inventories
+    ).exists() and not EntryComment.objects.filter(
+        photo=path, entry__in=accessible_inventories
     ).exists():
         raise Http404("File not found")
 

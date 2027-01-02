@@ -1063,6 +1063,20 @@
   },
   "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
   "aiQuickCreation": { "error": "Impossible de générer le brouillon de l’article.", "generate": "Remplir le formulaire", "generating": "Génération...", "open": "Création rapide avec l’IA", "promptLabel": "Décrivez l’article", "promptPlaceholder": "Par exemple : une perceuse sans fil avec deux batteries et une mallette", "speechError": "Impossible de démarrer la reconnaissance vocale. Vérifiez l’autorisation du microphone et réessayez.", "startListening": "Démarrer la dictée", "stopListening": "Arrêter la dictée" },
+  "comments": {
+    "title": "Commentaires",
+    "write": "Ajouter un commentaire",
+    "placeholder": "Partagez des informations utiles sur cet objet…",
+    "post": "Publier le commentaire",
+    "mentionHint": "Mentionnez un membre de l’inventaire avec @nom.",
+    "loading": "Chargement des commentaires…",
+    "empty": "Aucun commentaire pour le moment.",
+    "edit": "Modifier",
+    "delete": "Supprimer le commentaire",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "photoAlt": "Photo du commentaire"
+  },
   "sidebar": {
     "aiChat": "Chat IA",
     "areas": "Zones",

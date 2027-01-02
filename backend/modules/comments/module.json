@@ -1,0 +1,5 @@
+{
+  "name": "Comments",
+  "description": "Adds a discussion card to inventory entries.",
+  "uses": ["entry-card"]
+}

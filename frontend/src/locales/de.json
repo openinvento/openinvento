@@ -1150,6 +1150,20 @@
     "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberflächeneinstellungen.",
     "userTab": "Benutzereinstellungen"
   },
+  "comments": {
+    "title": "Kommentare",
+    "write": "Kommentar hinzufügen",
+    "placeholder": "Nützliche Informationen zu diesem Gegenstand teilen…",
+    "post": "Kommentar veröffentlichen",
+    "mentionHint": "Mit @Benutzername ein Inventarmitglied erwähnen.",
+    "loading": "Kommentare werden geladen…",
+    "empty": "Noch keine Kommentare.",
+    "edit": "Bearbeiten",
+    "delete": "Kommentar löschen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "photoAlt": "Kommentarfoto"
+  },
   "sidebar": {
     "aiChat": "KI-Chat",
     "areas": "Bereiche",

@@ -1063,6 +1063,20 @@
   },
   "aiChat": { "title": "Chat de IA", "description": "Pregunta sobre tu inventario y encuentra artículos.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios." },
   "aiQuickCreation": { "error": "No se pudo generar el borrador del artículo.", "generate": "Completar formulario", "generating": "Generando...", "open": "Creación rápida con IA", "promptLabel": "Describe el artículo", "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín", "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.", "startListening": "Iniciar dictado", "stopListening": "Detener dictado" },
+  "comments": {
+    "title": "Comentarios",
+    "write": "Añadir un comentario",
+    "placeholder": "Comparte información útil sobre este artículo…",
+    "post": "Publicar comentario",
+    "mentionHint": "Menciona a un miembro del inventario con @usuario.",
+    "loading": "Cargando comentarios…",
+    "empty": "Todavía no hay comentarios.",
+    "edit": "Editar",
+    "delete": "Eliminar comentario",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "photoAlt": "Foto del comentario"
+  },
   "sidebar": {
     "aiChat": "Chat de IA",
     "areas": "Áreas",
