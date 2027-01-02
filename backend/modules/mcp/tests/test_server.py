@@ -1,6 +1,6 @@
 import json
 
-import httpx
+import httpx2
 from asgiref.sync import sync_to_async
 from django.test import TestCase
 
@@ -25,8 +25,8 @@ class MCPServerTests(TestCase):
         instance.save()
 
     async def request(self, method, params, secret=None):
-        transport = httpx.ASGITransport(app=application)
-        async with httpx.AsyncClient(transport=transport, base_url="https://inventory.example.org") as client:
+        transport = httpx2.ASGITransport(app=application)
+        async with httpx2.AsyncClient(transport=transport, base_url="https://inventory.example.org") as client:
             return await client.post(
                 "/api/mcp/server",
                 headers={
