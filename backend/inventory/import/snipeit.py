@@ -12,8 +12,9 @@ def _all_assets(base_url, token):
     assets = []
     offset = 0
     while True:
-        payload = get_json(f"{base_url.rstrip('/')}/api/v1/hardware?limit={PAGE_SIZE}&offset={offset}",
-                           {"Accept": "application/json", "Authorization": f"Bearer {token}"})
+        payload = get_json(f"{base_url.rstrip('/')}/api/v1/hardware",
+                           {"Accept": "application/json", "Authorization": f"Bearer {token}"},
+                           params={"limit": PAGE_SIZE, "offset": offset})
         rows = payload.get("rows") if isinstance(payload, dict) else None
         if not isinstance(rows, list):
             raise ValueError(UPSTREAM_UNAVAILABLE)

@@ -183,8 +183,9 @@ class ExternalImportTests(TestCase):
         snipeit = import_module("inventory.import.snipeit")
         rows = snipeit._all_assets("https://snipe.example/", "secret")
         self.assertEqual([row["name"] for row in rows], ["One", "Two"])
-        self.assertIn("offset=0", get_json.call_args_list[0].args[0])
-        self.assertIn("offset=1", get_json.call_args_list[1].args[0])
+        self.assertEqual(get_json.call_args_list[0].args[0], "https://snipe.example/api/v1/hardware")
+        self.assertEqual(get_json.call_args_list[0].kwargs["params"], {"limit": 500, "offset": 0})
+        self.assertEqual(get_json.call_args_list[1].kwargs["params"], {"limit": 500, "offset": 1})
         self.assertEqual(get_json.call_args.args[1]["Authorization"], "Bearer secret")
 
     @patch("inventory.import.snipeit.get_json")
@@ -279,7 +280,7 @@ class ImportSourceRequestTests(TestCase):
     @patch("inventory.import._common.requests.Session.get")
     def test_api_imports_block_private_host_and_container_addresses(self, get, _resolve):
         get_json = import_module("inventory.import._common").get_json
-        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+        with self.assertRaisesMessage(ValueError, "require an HTTPS URL on a public address"):
             get_json("https://source.example/api", {})
         get.assert_not_called()
 
@@ -287,9 +288,31 @@ class ImportSourceRequestTests(TestCase):
     @patch("inventory.import._common.requests.Session.get")
     def test_api_imports_require_https_even_for_a_public_destination(self, get, _resolve):
         get_json = import_module("inventory.import._common").get_json
-        with self.assertRaisesMessage(ValueError, "Could not retrieve source data"):
+        with self.assertRaisesMessage(ValueError, "require an HTTPS URL on a public address"):
             get_json("http://source.example/api", {})
         get.assert_not_called()
+
+    @patch("inventory.import._common._resolve_destination", return_value=["10.20.30.40"])
+    @patch("inventory.import._common.requests.Session.get")
+    def test_api_import_error_explains_public_https_requirement(self, get, _resolve):
+        get_json = import_module("inventory.import._common").get_json
+        with self.assertRaisesMessage(ValueError, "require an HTTPS URL on a public address"):
+            get_json("https://source.example/api", {})
+        get.assert_not_called()
+
+    @patch("inventory.import._common._resolve_destination", return_value=["93.184.216.34"])
+    @patch("inventory.import._common.requests.Session.get")
+    def test_shared_json_reader_passes_query_parameters_separately(self, get, _resolve):
+        common = import_module("inventory.import._common")
+        item = type("Response", (), {})()
+        item.status_code = 200
+        item.headers = {"Content-Type": "application/json"}
+        item.iter_content = lambda chunk_size: [b"{}"]
+        item.close = lambda: None
+        get.return_value = item
+        common.get_json("https://source.example/api", {}, params={"offset": 500})
+        self.assertEqual(get.call_args.args[0], "https://source.example/api")
+        self.assertEqual(get.call_args.kwargs["params"], {"offset": 500})
 
     @patch("inventory.import.homebox.socket.getaddrinfo")
     @patch("inventory.import._common.requests.Session.get")

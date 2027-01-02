@@ -18,6 +18,7 @@ MAX_IMPORT_BYTES = 128 * 1024 * 1024
 MAX_IMPORT_SECONDS = 600
 MAX_REQUEST_SECONDS = 90
 UPSTREAM_UNAVAILABLE = "Could not retrieve source data. Check the URL, credentials and response format."
+PUBLIC_HTTPS_REQUIRED = "Grocy and Snipe-IT imports require an HTTPS URL on a public address."
 _BUDGET = threading.local()
 
 
@@ -33,7 +34,7 @@ def request_budget():
         _BUDGET.deadline = None
 
 
-def get_json(url, headers):
+def get_json(url, headers, params=None):
     response = None
     session = requests.Session()
     session.trust_env = False
@@ -47,7 +48,7 @@ def get_json(url, headers):
         # loopback service, or link-local metadata endpoint. HomeBox permits local targets
         # for its established self-hosted workflow, so apply this additional rule here.
         if parsed.scheme != "https" or not all(ipaddress.ip_address(address).is_global for address in pinned_addresses):
-            raise ValueError
+            raise ValueError(PUBLIC_HTTPS_REQUIRED)
         session.mount("http://", _PinnedHTTPAdapter())
         session.mount("https://", _PinnedHTTPAdapter())
         _DNS_PINS.hosts = {parsed.hostname: pinned_addresses}
@@ -61,7 +62,7 @@ def get_json(url, headers):
         remaining_time = deadline - time.monotonic()
         if remaining <= 0 or remaining_time <= 0:
             raise ValueError
-        response = session.get(url, headers=headers, timeout=(min(5, remaining_time), min(30, remaining_time)),
+        response = session.get(url, headers=headers, params=params, timeout=(min(5, remaining_time), min(30, remaining_time)),
                                allow_redirects=False, stream=True)
         if response.status_code != 200:
             raise ValueError
@@ -83,7 +84,8 @@ def get_json(url, headers):
         _BUDGET.bytes_remaining = remaining - len(body)
         return json.loads(body)
     except (requests.RequestException, json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError, OverflowError) as exc:
-        raise ValueError(UPSTREAM_UNAVAILABLE) from exc
+        message = str(exc) if str(exc) in {UPSTREAM_UNAVAILABLE, PUBLIC_HTTPS_REQUIRED} else UPSTREAM_UNAVAILABLE
+        raise ValueError(message) from exc
     finally:
         _DNS_PINS.hosts = {}
         if response is not None:
