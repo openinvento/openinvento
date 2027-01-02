@@ -1,9 +1,43 @@
+import { useEffect, useRef, useState } from "react"
 import { Archive, Box, DoorOpen, type LucideIcon } from "lucide-react"
 import { EntityContextMenu } from "./entity-context-menu"
 import { getArticleIcon } from "@/utils/article-icons"
 import { getMediaUrl } from "@/utils/api/base"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import type { Tag } from "@/utils/api/inventory"
+
+function ArticleImage({ src, alt, className, Icon, iconClass }: { src: string; alt: string; className: string; Icon: LucideIcon; iconClass: string }) {
+  const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    setAttempt(0)
+    setFailed(false)
+    return () => {
+      if (retryTimer.current !== null) clearTimeout(retryTimer.current)
+    }
+  }, [src])
+
+  if (failed) return <Icon className={iconClass} />
+  return (
+    <img
+      key={attempt}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={className}
+      onError={() => {
+        if (attempt >= 2) {
+          setFailed(true)
+          return
+        }
+        retryTimer.current = setTimeout(() => setAttempt((current) => current + 1), 750 * (attempt + 1))
+      }}
+    />
+  )
+}
 
 type CardProps = { name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
 
@@ -17,7 +51,7 @@ function EntityCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDel
       <article onClick={onOpen} className={`group relative cursor-pointer transition ${compact ? "flex min-h-12 items-center gap-3 border-b px-2 py-2 last:border-b-0 hover:bg-muted/50" : list ? "flex min-h-16 items-center gap-3 rounded-2xl border bg-card p-3 hover:border-foreground/20" : "min-h-32 rounded-2xl border bg-card p-4 hover:border-foreground/20"}`}>
         <div className={list ? "flex shrink-0 items-center" : "mb-5 flex items-start justify-between"}>
           <span className={`grid place-items-center overflow-hidden bg-primary/10 text-primary ${compact ? "size-8 rounded-lg" : "size-10 rounded-xl"}`}>
-            {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <Icon className={compact ? "size-4" : "size-5"} />}
+            {imageUrl ? <ArticleImage src={imageUrl} alt="" className="size-full object-cover" Icon={Icon} iconClass={compact ? "size-4" : "size-5"} /> : <Icon className={compact ? "size-4" : "size-5"} />}
           </span>
           {badge && !list && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
         </div>
