@@ -57,7 +57,7 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
               aria-label={name}
               aria-pressed={name === value}
               onClick={() => onChange(name)}
-              className={`grid aspect-square place-items-center rounded-lg transition hover:bg-primary/10 hover:text-primary ${name === value ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : ""}`}
+              className={`grid aspect-square place-items-center rounded-lg transition ${name === value ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : "hover:bg-primary/10 hover:text-primary"}`}
             >
               <Icon className="size-5" />
             </button>
