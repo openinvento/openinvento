@@ -3,6 +3,7 @@ import { Mic, MicOff, Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover"
+import { getEnabledModules } from "@/utils/api/modules"
 import { aiAssistantApi, type AIQuickCreationResult } from "./api"
 
 interface SpeechRecognitionResultLike {
@@ -62,7 +63,11 @@ export default function AIQuickCreation({
     let active = true
     if (!inventoryUuid) return
 
-    void aiAssistantApi.getSettings(inventoryUuid).then((settings) => {
+    void getEnabledModules().then((modules) => {
+      if (!active || !modules.includes("ai_assistant")) return null
+      return aiAssistantApi.getSettings(inventoryUuid)
+    }).then((settings) => {
+      if (!settings) return
       if (active && settings.quick_creation_enabled && settings.quick_creation_provider) {
         setEnabledInventory(inventoryUuid)
       } else if (active) {
