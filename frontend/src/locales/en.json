@@ -1150,6 +1150,20 @@
     "userSettingsDescription": "Manage your account, API access, and interface preferences.",
     "userTab": "User settings"
   },
+  "comments": {
+    "title": "Comments",
+    "write": "Add a comment",
+    "placeholder": "Share useful details about this item…",
+    "post": "Post comment",
+    "mentionHint": "Mention an inventory member with @username.",
+    "loading": "Loading comments…",
+    "empty": "No comments yet.",
+    "edit": "Edit",
+    "delete": "Delete comment",
+    "save": "Save",
+    "cancel": "Cancel",
+    "photoAlt": "Comment photo"
+  },
   "sidebar": {
     "aiChat": "AI Chat",
     "areas": "Areas",
