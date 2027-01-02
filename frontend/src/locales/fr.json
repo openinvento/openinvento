@@ -757,11 +757,12 @@
     "description": "Pointez votre caméra vers un code-barres ou un code QR.",
     "errors": {
       "lookup": "Impossible de trouver l’élément correspondant au code scanné.",
+      "startTimeout": "Le démarrage de la caméra a pris trop de temps.",
       "unavailable": "L’accès à la caméra n’est pas disponible dans ce navigateur."
     },
     "lookingUp": "Recherche de l’élément dans l’inventaire...",
     "preparing": "Préparation de la caméra...",
-    "retry": "Réessayer la recherche",
+    "retry": "Réessayer",
     "starting": "Démarrage de la caméra...",
     "title": "Scanner un code"
   },

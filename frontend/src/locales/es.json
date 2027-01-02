@@ -757,11 +757,12 @@
     "description": "Apunta la cámara a un código de barras o código QR.",
     "errors": {
       "lookup": "No se pudo encontrar el elemento escaneado.",
+      "startTimeout": "La cámara tardó demasiado en iniciarse.",
       "unavailable": "El acceso a la cámara no está disponible en este navegador."
     },
     "lookingUp": "Buscando el elemento del inventario...",
     "preparing": "Preparando la cámara...",
-    "retry": "Reintentar búsqueda",
+    "retry": "Intentar de nuevo",
     "starting": "Iniciando la cámara...",
     "title": "Escanear un código"
   },

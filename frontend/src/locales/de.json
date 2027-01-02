@@ -825,11 +825,12 @@
     "description": "Richte die Kamera auf einen Barcode oder QR-Code.",
     "errors": {
       "lookup": "Das gescannte Element konnte nicht gefunden werden.",
+      "startTimeout": "Die Kamera hat zu lange zum Starten gebraucht.",
       "unavailable": "Kamerazugriff ist in diesem Browser nicht verfügbar."
     },
     "lookingUp": "Inventarelement wird gesucht...",
     "preparing": "Kamera wird vorbereitet...",
-    "retry": "Suche wiederholen",
+    "retry": "Erneut versuchen",
     "starting": "Kamera wird gestartet...",
     "title": "Code scannen"
   },
