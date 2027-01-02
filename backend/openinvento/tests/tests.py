@@ -109,7 +109,12 @@ class InstanceBackupTests(TransactionTestCase):
 	def test_contains_the_other_files_of_the_data_directory(self):
 		(self.data_dir / "media").mkdir()
 		(self.data_dir / "media" / "photo.jpg").write_bytes(b"jpeg")
-		(self.data_dir / "outside.txt").symlink_to(__file__)
+		try:
+			(self.data_dir / "outside.txt").symlink_to(__file__)
+		except OSError as exc:
+			if getattr(exc, "winerror", None) == 1314:
+				self.skipTest("Creating symlinks requires Windows Developer Mode or the symlink privilege.")
+			raise
 
 		names = self.download().namelist()
 
@@ -209,6 +214,9 @@ class InstanceBackupTests(TransactionTestCase):
 def load_settings(**env):
 	"""Execute settings.py with only the given APP_URL/APP_URLS/SCAN_BASE_URL values in the environment."""
 	base = {key: value for key, value in os.environ.items() if key not in {"APP_URL", "APP_URLS", "SCAN_BASE_URL"}}
+	base["APP_URL"] = ""
+	base["APP_URLS"] = ""
+	base["SCAN_BASE_URL"] = ""
 	base.setdefault("SECRET_KEY", SETTINGS_SIGNING_VALUE)
 	with patch.dict(os.environ, {**base, **env}, clear=True):
 		return runpy.run_module("openinvento.settings")
