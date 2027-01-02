@@ -825,11 +825,12 @@
     "description": "Point your camera at a barcode or QR code.",
     "errors": {
       "lookup": "Unable to find the scanned item.",
+      "startTimeout": "The camera took too long to start.",
       "unavailable": "Camera access is not available in this browser."
     },
     "lookingUp": "Finding the inventory item...",
     "preparing": "Preparing the camera...",
-    "retry": "Retry lookup",
+    "retry": "Try again",
     "starting": "Starting camera...",
     "title": "Scan a code"
   },

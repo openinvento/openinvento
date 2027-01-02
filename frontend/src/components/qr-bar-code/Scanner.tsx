@@ -36,6 +36,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 	const hasDetectedCodeRef = useRef(false)
 	const [status, setStatus] = useState<"starting" | "scanning" | "looking-up" | "error">("starting")
 	const [error, setError] = useState<string | null>(null)
+	const [startAttempt, setStartAttempt] = useState(0)
 
 	// Error texts only: a change of the language must not restart the camera.
 	const translate = useEffectEvent((key: string) => t(key))
@@ -93,18 +94,36 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 		}
 
 		const startScanner = async () => {
+			let timedOut = false
+			let timeoutId: ReturnType<typeof setTimeout> | null = null
 			try {
 				if (!navigator.mediaDevices?.getUserMedia) {
 					throw new Error(translate("scanner.errors.unavailable"))
 				}
 
-				const stream = await navigator.mediaDevices.getUserMedia({
+				const cameraRequest = navigator.mediaDevices.getUserMedia({
 					video: { facingMode: { ideal: "environment" } },
 					audio: false,
 				})
+				void cameraRequest.then((lateStream) => {
+					if (!isActive || timedOut) lateStream.getTracks().forEach((track) => track.stop())
+				}).catch(() => undefined)
+				const stream = await Promise.race([
+					cameraRequest,
+					new Promise<never>((_, reject) => {
+						timeoutId = setTimeout(() => {
+							timedOut = true
+							reject(new Error(translate("scanner.errors.startTimeout")))
+						}, 15000)
+					}),
+				])
+				if (timeoutId !== null) clearTimeout(timeoutId)
 				streamRef.current = stream
 
-				if (!videoRef.current || !isActive) return
+				if (!videoRef.current || !isActive) {
+					stream.getTracks().forEach((track) => track.stop())
+					return
+				}
 				videoRef.current.srcObject = stream
 				await videoRef.current.play()
 				setStatus("scanning")
@@ -112,9 +131,12 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 				const detector = new BarcodeDetector()
 				void scan(detector)
 			} catch (cameraError) {
+				if (timeoutId !== null) clearTimeout(timeoutId)
 				stopScanner()
-				setStatus("error")
-				setError(cameraError instanceof Error ? cameraError.message : translate("scanner.errors.access"))
+				if (isActive) {
+					setStatus("error")
+					setError(cameraError instanceof Error ? cameraError.message : translate("scanner.errors.access"))
+				}
 			}
 		}
 
@@ -124,7 +146,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			isActive = false
 			stopScanner()
 		}
-	}, [onCodeDetected, onClose])
+	}, [onCodeDetected, onClose, startAttempt])
 
 	return (
 		<div className="w-full">
@@ -180,9 +202,14 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			</div>
 
 			{status === "error" && (
-				<Button className="mt-4" variant="outline" onClick={onClose}>
-					{t("scanner.close")}
-				</Button>
+				<div className="mt-4 flex gap-2">
+					<Button variant="outline" onClick={() => {
+						setError(null)
+						setStatus("starting")
+						setStartAttempt((attempt) => attempt + 1)
+					}}>{t("scanner.retry")}</Button>
+					<Button variant="outline" onClick={onClose}>{t("scanner.close")}</Button>
+				</div>
 			)}
 		</div>
 	)
