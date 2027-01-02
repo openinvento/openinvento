@@ -22,7 +22,7 @@ jobs:
           client-id: ${{ secrets.BOT_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
 
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@v8
         with:
           token: ${{ steps.get-bot-token.outputs.token }}
           config-name: release-drafter.yml
