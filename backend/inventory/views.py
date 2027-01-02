@@ -46,6 +46,7 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
 from .label_codes import (
@@ -784,6 +785,45 @@ class QrCodeView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScope
         get_or_create_label(entry)
         value = qr_code_value(entry, InstanceSettings.get_solo().qr_codes_include_url, CONTENT_LABEL_CODE)
         return Response({"svg": qr_code_svg(value), "code": printed_code(entry, CONTENT_LABEL_CODE)})
+
+
+class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """The contents of a box, shelf or area as PDF, with the label code of the container as QR code.
+
+    Creates the container's label code on first use, like printing its label. Entries in the list never get one.
+    lang sets the language of the fixed texts. Without it, or with an unknown one, they are English.
+    """
+
+    def post(self, request, entry_uuid, *args, **kwargs):
+        if not isinstance(request.data, Mapping):
+            raise api_error(ApiError.VALIDATION_ERROR)
+        size = str(request.data.get("size", "a4")).lower()
+        first_level_only = request.data.get("first_level_only", False)
+        images = request.data.get("images", False)
+        if size not in PAGE_SIZES:
+            raise invalid_parameter("size", allowed=list(PAGE_SIZES))
+        for option, value in (("first_level_only", first_level_only), ("images", images)):
+            if not isinstance(value, bool):
+                raise invalid_parameter(option)
+
+        container = get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            uuid=entry_uuid,
+            type__in=CONTAINER_TYPES,
+            inventory__in=self.get_accessible_inventories(),
+        )
+        get_or_create_label(container)
+        pdf_buffer = generate_contents_pdf(
+            container,
+            size,
+            first_level_only=first_level_only,
+            images=images,
+            language=str(request.data.get("lang", "")).lower(),
+            use_urls=InstanceSettings.get_solo().qr_codes_include_url,
+        )
+        response = FileResponse(pdf_buffer, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="openinvento-contents.pdf"'
+        return response
 
 
 class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):

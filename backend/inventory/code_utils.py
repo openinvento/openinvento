@@ -144,6 +144,17 @@ def fit_name(text: str, font_name: str, font_size: float, max_width: float) -> s
         else:
             high = middle - 1
     return best or ""
+
+
+def qr_drawing(value: str, size: float, error_correction: str = "M") -> Drawing:
+    """A QR code scaled to a square with sides of the given size in points."""
+    code = QrCodeWidget(value, barLevel=error_correction)
+    left, bottom, right, top = code.getBounds()
+    drawing = Drawing(size, size, transform=[size / (right - left), 0, 0, size / (top - bottom), 0, 0])
+    drawing.add(code)
+    return drawing
+
+
 def generate_codes_pdf(
     selected_items,
     code_type: str,
@@ -187,17 +198,8 @@ def generate_codes_pdf(
         pdf.drawCentredString(origin_x + cell_width / 2, origin_y + 10, f"{object_type}: {printed_code(item, content, grouping)}")
 
         if code_type == "qr":
-            code = QrCodeWidget(qr_code_value(item, use_urls, content), barLevel=error_correction)
-            bounds = code.getBounds()
-            code_width = bounds[2] - bounds[0]
-            code_height = bounds[3] - bounds[1]
             drawing_size = min(cell_width, cell_height) * PDF_CODE_SCALE
-            drawing = Drawing(
-                drawing_size,
-                drawing_size,
-                transform=[drawing_size / code_width, 0, 0, drawing_size / code_height, 0, 0],
-            )
-            drawing.add(code)
+            drawing = qr_drawing(qr_code_value(item, use_urls, content), drawing_size, error_correction)
             renderPDF.draw(
                 drawing,
                 pdf,

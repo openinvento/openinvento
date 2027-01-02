@@ -3,6 +3,7 @@ import { ArrowLeft, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/shared"
+import { PrintContentsDialog } from "@/components/inventory/codes/print-contents-dialog"
 import { ShelfSection } from "@/components/inventory/locations/ShelfSection"
 import { EntryActionBar, EntryListHeader } from "@/components/inventory/shared/entry-action-bar"
 import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
@@ -64,6 +65,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
   const [articles, setArticles] = useState<Article[]>([])
   const [modal, setModal] = useState<{ kind: CreateKind; item?: Shelf | Box } | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
+  const [printedShelf, setPrintedShelf] = useState<Shelf | null>(null)
   // What of the area itself the dialog changes
   const [editedField, setEditedField] = useState<"name" | "identifier" | null>(null)
   const [error, setError] = useState("")
@@ -287,6 +289,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
           onCreateArticle={() =>
             navigate(`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`)
           }
+          onPrintShelf={() => setPrintedShelf(shelf)}
           onEditShelf={() => {
             setEditAreaId(shelf.area)
             setModal({ kind: "shelf", item: shelf })
@@ -416,8 +419,10 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
 
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
+    {printedShelf && <PrintContentsDialog entry={printedShelf} onClose={() => setPrintedShelf(null)} />}
+
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
-    {area && !modal && !editedField && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
+    {area && !modal && !editedField && !printedShelf && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
 
   </section>)
 }

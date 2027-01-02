@@ -8,6 +8,7 @@ from .views import (
     CategoryFieldViewSet,
     CodeLookupView,
     CodePdfView,
+    ContentsPdfView,
     DashboardView,
     ExportInventoryView,
     ImportInventoryView,
@@ -33,6 +34,7 @@ router.register(r"tags", TagViewSet, basename="tag")
 
 urlpatterns = [
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),
+    path("entries/<uuid:entry_uuid>/contents-pdf/", ContentsPdfView.as_view(), name="entry-contents-pdf"),
     path("article-attachments/", ArticleAttachmentsView.as_view(), name="article-attachments"),
     path("inventories/<uuid:inventory_uuid>/members/", InventoryMembersView.as_view(), name="inventory-members"),
     path("inventories/<uuid:inventory_uuid>/members/<uuid:user_uuid>/", InventoryMembersView.as_view(), name="inventory-member-delete"),
