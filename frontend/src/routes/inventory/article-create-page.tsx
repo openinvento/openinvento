@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { getSelectedInventoryUuid, inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel } from "@/utils/i18n-labels"
@@ -134,7 +134,9 @@ export default function ArticleCreatePage() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!inventory) {
+    // The list of inventories may still be loading. The selection of the last visit is known before.
+    const inventoryUuid = inventory?.uuid ?? getSelectedInventoryUuid()
+    if (!inventoryUuid) {
       setError(t("articles.page.errors.noInventory"))
       return
     }
@@ -161,7 +163,7 @@ export default function ArticleCreatePage() {
       const payload = new FormData()
       payload.append("name", name)
       /* payload.append("identifier", form.get("identifier")?.toString().trim() || "") */
-      payload.append("inventory", inventory.uuid)
+      payload.append("inventory", inventoryUuid)
       payload.append("area", area)
       payload.append("shelf", selectedShelf)
       payload.append("box", selectedBox)
