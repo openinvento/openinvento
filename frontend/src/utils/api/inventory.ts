@@ -252,7 +252,9 @@ export function getSelectedInventory(inventories: Inventory[] = availableInvento
   const storedUuid = localStorage.getItem(SELECTED_INVENTORY_KEY)
   const selected = inventories.find((inventory) => inventory.uuid === storedUuid)
   const fallback = selected ?? inventories[0] ?? null
-  if (fallback && fallback.uuid !== storedUuid) {
+  // Another tab may have selected an inventory this tab has not loaded yet.
+  // Keep that stored choice so this tab cannot overwrite it with its stale fallback.
+  if (!storedUuid && fallback) {
     localStorage.setItem(SELECTED_INVENTORY_KEY, fallback.uuid)
   }
   return fallback
