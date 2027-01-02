@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import Q
 from rest_framework_api_key.models import AbstractAPIKey
 
+from .api_key_scopes import ApiKeyScope
+
 
 class CustomUserManager(UserManager):
     @classmethod
@@ -50,6 +52,7 @@ class OIDCIdentity(models.Model):
 
 class UserAPIKey(AbstractAPIKey):
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="api_keys")
+    scope = models.CharField(max_length=10, choices=ApiKeyScope.choices, default=ApiKeyScope.WRITE)
 
 
 class InstanceSettings(models.Model):

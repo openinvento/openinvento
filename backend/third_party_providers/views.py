@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.params import validate_inventory_uuid_param
 from inventory.permissions import IsInventoryMember
@@ -13,6 +14,7 @@ from .serializers import ThirdPartyProviderSerializer
 
 
 class ThirdPartyProviderViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+    api_key_scope = READ_WRITE
     serializer_class = ThirdPartyProviderSerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
     http_method_names = ("get", "post", "patch", "delete", "head", "options")
