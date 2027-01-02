@@ -10,7 +10,7 @@ def generate_reply(model: str, messages: list[dict], tools=None) -> dict:
     response = requests.post(
         f"{base_url}/chat/completions",
         json={"model": model, "messages": messages, **({"tools": tools, "tool_choice": "auto"} if tools else {})},
-        timeout=60,
+        timeout=300,
         allow_redirects=False,
     )
     if 300 <= response.status_code < 400:
